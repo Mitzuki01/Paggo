@@ -105,14 +105,26 @@ export function Dashboard({
   const summary = useMonthFinance(month, chartMonths);
   const { balance: currentBalance, savingsRate, categoryBudgets, series } = summary;
 
-  // Cotações do dia (Firecrawl no backend, cache de 30min; some o card se a API não responder)
+  // Dados de mercado via Firecrawl (cache 30min no backend; falhas somem sem quebrar a tela)
   const [quotes, setQuotes] = useState<{ code: string; label: string; price: number; changePct: number }[]>([]);
+  // Preço atual no site oficial por serviço: { spotify: { 'Universitário': 12.9, ... }, ... }
+  const [subPrices, setSubPrices] = useState<Record<string, Record<string, number>>>({});
   useEffect(() => {
     if (!readAuthToken()) return;
     let active = true;
     apiRequest<{ quotes: { code: string; label: string; price: number; changePct: number }[] }>('/market/quotes')
       .then((res) => {
         if (active) setQuotes(res.quotes);
+      })
+      .catch(() => {});
+    apiRequest<{
+      services: { service: string; plans: { name: string; price: number }[] }[];
+    }>('/market/subscriptions')
+      .then((res) => {
+        if (!active) return;
+        const map: Record<string, Record<string, number>> = {};
+        for (const s of res.services) map[s.service] = Object.fromEntries(s.plans.map((p) => [p.name, p.price]));
+        setSubPrices(map);
       })
       .catch(() => {});
     return () => {
@@ -446,6 +458,15 @@ export function Dashboard({
             {subscriptions.slice(0, 3).map((s) => {
               const meta = SUB_ICONS[s.service] || { icon: LuSparkles, color: s.color || '#176b58' };
               const Icon = meta.icon;
+              // Casa o plano pelo nome ("Netflix com anúncios" → "Padrão com anúncios")
+              const sitePlans = subPrices[s.service];
+              const sitePrice = sitePlans
+                ? Object.entries(sitePlans).find(([plan]) =>
+                    plan
+                      .split(' ')
+                      .some((w) => w.length >= 4 && s.name.toLowerCase().includes(w.toLowerCase())),
+                  )?.[1]
+                : undefined;
               return (
                 <div key={s.id} className={styles.sub}>
                   <span className={styles.subLogo}>
@@ -453,6 +474,14 @@ export function Dashboard({
                   </span>
                   <b>{s.name.split(' ')[0]}</b>
                   <small>{brl(s.price)}</small>
+                  {sitePrice != null && sitePrice !== s.price && (
+                    <small
+                      className={`${styles.sitePrice} ${sitePrice > s.price ? styles.textWarn : styles.textOk}`}
+                      title={`Preço atual no site oficial: ${brl(sitePrice)}`}
+                    >
+                      site {brl(sitePrice)}
+                    </small>
+                  )}
                 </div>
               );
             })}

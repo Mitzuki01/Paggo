@@ -114,3 +114,31 @@ test('GET /market/quotes exige login e devolve quotes + source + updatedAt', asy
     await close();
   }
 });
+
+test('assinaturas sem chave: fallback local com planos por serviço', async () => {
+  const { getSubscriptionPrices } = await import('../src/utils/firecrawl.js');
+  env.firecrawlApiKey = '';
+  clearFirecrawlCache();
+  const res = await getSubscriptionPrices();
+  const spotify = res.services.find((s) => s.service === 'spotify');
+  assert.ok(spotify);
+  assert.equal(spotify.source, 'local');
+  assert.ok(spotify.plans.some((p) => p.name === 'Universitário' && p.price > 0));
+});
+
+test('assinaturas: parse do markdown do Spotify e fallback por serviço', async () => {
+  const { getSubscriptionPrices } = await import('../src/utils/firecrawl.js');
+  env.firecrawlApiKey = 'fc-teste';
+  stubFirecrawl('Plano Universitário R$ 12,90/mês. Plano Individual R$ 23,90/mês. Família R$ 40,90/mês.');
+  clearFirecrawlCache();
+  const res = await getSubscriptionPrices();
+  const spotify = res.services.find((s) => s.service === 'spotify');
+  assert.ok(spotify);
+  assert.equal(spotify.source, 'firecrawl');
+  assert.deepEqual(
+    spotify.plans.find((p) => p.name === 'Universitário'),
+    { name: 'Universitário', price: 12.9 },
+  );
+  // Netflix e Prime não estão nesse markdown → caem no fallback local por serviço
+  assert.equal(res.services.find((s) => s.service === 'netflix')?.source, 'local');
+});

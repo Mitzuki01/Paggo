@@ -86,3 +86,117 @@ export async function getCurrencyQuotes(): Promise<{ quotes: Quote[]; source: 'f
 export function clearFirecrawlCache(): void {
   cache.clear();
 }
+
+/* ---------- Preços de assinaturas ---------- */
+
+export interface SubscriptionPlan {
+  name: string;
+  price: number;
+}
+
+export interface ServicePricing {
+  service: string;
+  label: string;
+  plans: SubscriptionPlan[];
+  source: 'firecrawl' | 'local';
+  pageUrl: string;
+}
+
+interface ServiceSource {
+  service: string;
+  label: string;
+  url: string;
+  /** Planos esperados: nome de exibição + palavras que o identificam na página. */
+  plans: { name: string; keywords: string[] }[];
+}
+
+const SUBSCRIPTION_SOURCES: ServiceSource[] = [
+  {
+    service: 'spotify',
+    label: 'Spotify',
+    url: 'https://www.spotify.com/br-pt/premium/',
+    plans: [
+      { name: 'Universitário', keywords: ['universit'] },
+      { name: 'Individual', keywords: ['individual'] },
+      { name: 'Duo', keywords: ['duo'] },
+      { name: 'Família', keywords: ['família', 'familia', 'family'] },
+    ],
+  },
+  {
+    service: 'netflix',
+    label: 'Netflix',
+    url: 'https://help.netflix.com/pt/node/24926',
+    plans: [
+      { name: 'Padrão com anúncios', keywords: ['anúncio', 'anuncio'] },
+      { name: 'Padrão', keywords: ['padrão', 'padrao', 'standard'] },
+      { name: 'Premium', keywords: ['premium'] },
+    ],
+  },
+  {
+    service: 'prime',
+    label: 'Amazon Prime',
+    url: 'https://www.amazon.com.br/amazonprime',
+    plans: [{ name: 'Mensal', keywords: ['mensal', 'mês'] }],
+  },
+];
+
+/** Procura "R$ 21,90" ou "R$21.90" num raio curto após uma palavra-chave do plano. */
+function findPlanPrice(markdown: string, keywords: string[]): number | null {
+  const lower = markdown.toLowerCase();
+  for (const kw of keywords) {
+    let from = 0;
+    for (;;) {
+      const at = lower.indexOf(kw, from);
+      if (at < 0) break;
+      const near = markdown.slice(at, at + 200);
+      const m = near.match(/R\$\s?(\d{1,3})[.,](\d{2})/);
+      if (m) {
+        const price = Number(`${m[1]}.${m[2]}`);
+        if (price > 0 && price < 500) return price;
+      }
+      from = at + kw.length;
+    }
+  }
+  return null;
+}
+
+/** Tabela local de referência (preços praticados em nov/2026 — ajuste se necessário). */
+function localServicePricing(src: ServiceSource): ServicePricing {
+  const local: Record<string, Record<string, number>> = {
+    spotify: { Universitário: 11.9, Individual: 21.9, Duo: 27.9, Família: 34.9 },
+    netflix: { 'Padrão com anúncios': 20.9, Padrão: 44.9, Premium: 59.9 },
+    prime: { Mensal: 19.9 },
+  };
+  const table = local[src.service] ?? {};
+  return {
+    service: src.service,
+    label: src.label,
+    plans: src.plans.filter((p) => table[p.name] != null).map((p) => ({ name: p.name, price: table[p.name] })),
+    source: 'local',
+    pageUrl: src.url,
+  };
+}
+
+const SUBSCRIPTIONS_CACHE_KEY = 'market-subscriptions';
+
+/** Preços atuais das assinaturas conhecidas: scrape das páginas oficiais, fallback local por serviço. */
+export async function getSubscriptionPrices(): Promise<{ services: ServicePricing[]; updatedAt: string }> {
+  const hit = cached<{ services: ServicePricing[]; updatedAt: string }>(SUBSCRIPTIONS_CACHE_KEY);
+  if (hit) return hit;
+
+  const services = await Promise.all(
+    SUBSCRIPTION_SOURCES.map(async (src): Promise<ServicePricing> => {
+      const markdown = await scrapeMarkdown(src.url);
+      if (!markdown) return localServicePricing(src);
+      const plans = src.plans
+        .map((p) => ({ name: p.name, price: findPlanPrice(markdown, p.keywords) }))
+        .filter((p): p is SubscriptionPlan => p.price !== null);
+      if (!plans.length) return localServicePricing(src);
+      return { service: src.service, label: src.label, plans, source: 'firecrawl', pageUrl: src.url };
+    }),
+  );
+
+  const result = { services, updatedAt: new Date().toISOString() };
+  cache.set(SUBSCRIPTIONS_CACHE_KEY, { at: Date.now(), data: result });
+  return result;
+}
