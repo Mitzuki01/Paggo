@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { z } from 'zod';
 
 export interface EnvConfig {
   port: number;
@@ -16,22 +17,114 @@ export interface EnvConfig {
   demoPassword: string;
 }
 
-export const env: EnvConfig = {
-  port: Number(process.env.PORT) || 3001,
-  databaseUrl:
-    process.env.DATABASE_URL?.trim() ||
-    'postgresql://paggo:paggo_dev_password@localhost:5432/paggo?schema=public',
-  jwtSecret: process.env.JWT_SECRET?.trim() || 'paggo-dev-jwt-secret-change-in-prod',
-  lgpdEncryptionKey:
-    process.env.LGPD_ENCRYPTION_KEY?.trim() || 'paggo-dev-lgpd-aes256-secret-key-32b',
-  lgpdHashSecret: process.env.LGPD_HASH_SECRET?.trim() || 'paggo-dev-lgpd-hmac-secret-key',
-  googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || '',
-  corsOrigin: process.env.CORS_ORIGIN?.trim() || 'http://localhost:5173',
-  geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
-  geminiModel: process.env.GEMINI_MODEL?.trim() || 'gemini-2.0-flash',
-  enableDemo: process.env.ENABLE_DEMO === 'true',
-  demoPassword: process.env.DEMO_PASSWORD?.trim() || '',
-};
+const DEV_DEFAULTS = {
+  databaseUrl: 'postgresql://paggo:paggo_dev_password@localhost:5432/paggo?schema=public',
+  jwtSecret: 'paggo-dev-jwt-secret-change-in-prod',
+  lgpdEncryptionKey: 'paggo-dev-lgpd-aes256-secret-key-32b',
+  lgpdHashSecret: 'paggo-dev-lgpd-hmac-secret-key',
+  corsOrigin: 'http://localhost:5173',
+} as const;
+
+const rawSchema = z.object({
+  NODE_ENV: z.string().optional(),
+  PORT: z.coerce.number().int().positive().optional(),
+  DATABASE_URL: z.string().trim().min(1).optional(),
+  JWT_SECRET: z.string().trim().optional(),
+  LGPD_ENCRYPTION_KEY: z.string().trim().optional(),
+  LGPD_HASH_SECRET: z.string().trim().optional(),
+  GOOGLE_CLIENT_ID: z.string().trim().optional(),
+  CORS_ORIGIN: z.string().trim().optional(),
+  GEMINI_API_KEY: z.string().trim().optional(),
+  GEMINI_MODEL: z.string().trim().optional(),
+  ENABLE_DEMO: z.string().optional(),
+  DEMO_PASSWORD: z.string().optional(),
+});
+
+/** Segredos que precisam ser explícitos, fortes e únicos em produção. */
+const SECRET_VARS = ['JWT_SECRET', 'LGPD_ENCRYPTION_KEY', 'LGPD_HASH_SECRET'] as const;
+
+/**
+ * Monta a configuração validada. Em produção, qualquer problema reúne
+ * todas as falhas numa única mensagem e interrompe a inicialização.
+ */
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
+  const parsed = rawSchema.safeParse(source);
+  if (!parsed.success) {
+    throw new Error(
+      `[env] Variáveis de ambiente inválidas:\n${parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n')}`,
+    );
+  }
+  const raw = parsed.data;
+  const isProd = raw.NODE_ENV === 'production';
+
+  const problems: string[] = [];
+  const pick = (
+    key: 'DATABASE_URL' | 'JWT_SECRET' | 'LGPD_ENCRYPTION_KEY' | 'LGPD_HASH_SECRET' | 'CORS_ORIGIN',
+    devValue: string,
+  ): string => {
+    const value = raw[key];
+    if (value) return value;
+    if (isProd) problems.push(`${key} é obrigatório em produção.`);
+    return devValue;
+  };
+
+  const databaseUrl = pick('DATABASE_URL', DEV_DEFAULTS.databaseUrl);
+  const jwtSecret = pick('JWT_SECRET', DEV_DEFAULTS.jwtSecret);
+  const lgpdEncryptionKey = pick('LGPD_ENCRYPTION_KEY', DEV_DEFAULTS.lgpdEncryptionKey);
+  const lgpdHashSecret = pick('LGPD_HASH_SECRET', DEV_DEFAULTS.lgpdHashSecret);
+  const corsOrigin = pick('CORS_ORIGIN', DEV_DEFAULTS.corsOrigin);
+
+  if (isProd) {
+    const secrets: Record<(typeof SECRET_VARS)[number], [string, string]> = {
+      JWT_SECRET: [jwtSecret, DEV_DEFAULTS.jwtSecret],
+      LGPD_ENCRYPTION_KEY: [lgpdEncryptionKey, DEV_DEFAULTS.lgpdEncryptionKey],
+      LGPD_HASH_SECRET: [lgpdHashSecret, DEV_DEFAULTS.lgpdHashSecret],
+    };
+    for (const key of SECRET_VARS) {
+      const [value, devValue] = secrets[key];
+      if (value === devValue && raw[key]) problems.push(`${key} está igual ao valor de desenvolvimento.`);
+      else if (value.length > 0 && value.length < 32) problems.push(`${key} precisa ter pelo menos 32 caracteres.`);
+    }
+    if (raw.DATABASE_URL && databaseUrl === DEV_DEFAULTS.databaseUrl)
+      problems.push('DATABASE_URL está igual ao valor de desenvolvimento.');
+    if (raw.CORS_ORIGIN && corsOrigin === DEV_DEFAULTS.corsOrigin)
+      problems.push('CORS_ORIGIN está igual ao valor de desenvolvimento.');
+    if (corsOrigin.split(',').some((o) => o.trim() === '*')) problems.push('CORS_ORIGIN não aceita curinga (*) em produção.');
+    if (problems.length > 0) {
+      throw new Error(`[env] Configuração insegura para produção:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    }
+  } else {
+    const defaulted = (
+      [
+        ['DATABASE_URL', databaseUrl],
+        ['JWT_SECRET', jwtSecret],
+        ['LGPD_ENCRYPTION_KEY', lgpdEncryptionKey],
+        ['LGPD_HASH_SECRET', lgpdHashSecret],
+        ['CORS_ORIGIN', corsOrigin],
+      ] as const
+    ).filter(([key]) => !raw[key]);
+    if (defaulted.length > 0) {
+      console.warn(
+        `[env] Usando valores padrão de desenvolvimento para: ${defaulted.map(([k]) => k).join(', ')}. ` +
+          'Configure o .env — esses valores não servem para produção.',
+      );
+    }
+  }
+
+  return {
+    port: raw.PORT ?? 3001,
+    databaseUrl,
+    jwtSecret,
+    lgpdEncryptionKey,
+    lgpdHashSecret,
+    googleClientId: raw.GOOGLE_CLIENT_ID ?? '',
+    corsOrigin,
+    geminiApiKey: raw.GEMINI_API_KEY ?? '',
+    geminiModel: raw.GEMINI_MODEL ?? 'gemini-2.0-flash',
+    enableDemo: raw.ENABLE_DEMO === 'true',
+    demoPassword: raw.DEMO_PASSWORD ?? '',
+  };
+}
 
 /**
  * Login Google simulado: desligado por padrão e nunca válido em produção,
@@ -40,3 +133,13 @@ export const env: EnvConfig = {
  */
 export const isGoogleMockAllowed = () =>
   process.env.ALLOW_GOOGLE_MOCK === 'true' && process.env.NODE_ENV !== 'production';
+
+let loadedEnv: EnvConfig;
+try {
+  loadedEnv = loadEnv();
+} catch (err) {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+}
+
+export const env: EnvConfig = loadedEnv;
