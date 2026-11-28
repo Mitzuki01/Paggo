@@ -59,10 +59,8 @@ function cacheAccount(user: AuthUser) {
 
 export const findAccountByEmail = (email: string) => readAccounts().find((acc) => sameEmail(acc.email, email));
 
-export const isDemoEmail = (email: string) => sameEmail(email, DEMO_EMAIL);
-
 export const isEmailRegistered = (email: string) =>
-  isDemoEmail(email) || readAccounts().some((acc) => sameEmail(acc.email, email.trim()));
+  readAccounts().some((acc) => sameEmail(acc.email, email.trim()));
 
 export const isCpfRegistered = (cpf: string) => readAccounts().some((acc) => acc.cpf === cpf);
 
@@ -167,7 +165,6 @@ export async function loginRemote(email: string, password: string): Promise<Auth
     if (err instanceof ApiUnavailableError) {
       const found = findAccountByEmail(email);
       if (found) return found;
-      if (isDemoEmail(email)) return buildDemoUser();
       return null;
     }
     throw err;

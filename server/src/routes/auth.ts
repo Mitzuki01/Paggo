@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { DEMO_ALIAS_EMAIL, DEMO_ALIAS_PASSWORD, DEMO_EMAIL } from '../data/demoSeed.js';
+import { DEMO_ALIAS_EMAIL, DEMO_EMAIL } from '../data/demoSeed.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { toPublicUser, type UserStore } from '../repositories/userRepository.js';
 import { signSessionToken } from '../utils/jwt.js';
@@ -59,10 +59,6 @@ export function createAuthRouter(store: UserStore): Router {
       const email = String(req.query.email ?? '').trim().toLowerCase();
       if (!email) {
         res.status(400).json({ error: 'E-mail é obrigatório.' });
-        return;
-      }
-      if (email === DEMO_EMAIL || email === DEMO_ALIAS_EMAIL) {
-        res.json({ registered: true });
         return;
       }
       const existing = await store.findByEmail(email);
@@ -141,9 +137,12 @@ export function createAuthRouter(store: UserStore): Router {
 
       const { email, password } = parsed.data;
 
+      // Login demo: só existe com ENABLE_DEMO=true e exige a senha de DEMO_PASSWORD (nunca fixa no código).
       if (
-        (email === DEMO_ALIAS_EMAIL && password === DEMO_ALIAS_PASSWORD) ||
-        email === DEMO_EMAIL
+        env.enableDemo &&
+        env.demoPassword.length > 0 &&
+        (email === DEMO_EMAIL || email === DEMO_ALIAS_EMAIL) &&
+        password === env.demoPassword
       ) {
         const demo = await store.upsertDemoUser();
         const token = signSessionToken({ sub: demo.id, email: demo.email, isDemo: true });
@@ -235,6 +234,10 @@ export function createAuthRouter(store: UserStore): Router {
 
   router.post('/demo', async (_req, res, next) => {
     try {
+      if (!env.enableDemo) {
+        res.status(404).json({ error: 'Modo demonstração desabilitado neste ambiente.' });
+        return;
+      }
       const demo = await store.upsertDemoUser();
       const token = signSessionToken({ sub: demo.id, email: demo.email, isDemo: true });
       res.json({ token, user: toPublicUser(demo) });

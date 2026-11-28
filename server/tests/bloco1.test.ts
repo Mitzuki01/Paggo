@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createApp } from '../src/app.js';
+import { env } from '../src/config/env.js';
 import { InMemoryUserStore } from '../src/repositories/userRepository.js';
 import { decryptSensitive, encryptSensitive, hashIdentifier, sanitizeForAi } from '../src/utils/lgpd.js';
 
@@ -76,6 +77,7 @@ test('LGPD: sanitizeForAi remove CPF, nome, e-mail e IDs antes de enviar para IA
 });
 
 test('Fluxo ponta a ponta Bloco 1: cadastro -> login -> Google mock -> demo -> POST /api/onboarding', async () => {
+  env.enableDemo = true;
   const srv = await startTestServer();
   try {
     // 1. Health
@@ -183,5 +185,6 @@ test('Fluxo ponta a ponta Bloco 1: cadastro -> login -> Google mock -> demo -> P
     assert.equal(demoBody.user.name, 'Carlos Oliveira');
   } finally {
     await srv.close();
+    env.enableDemo = false;
   }
 });

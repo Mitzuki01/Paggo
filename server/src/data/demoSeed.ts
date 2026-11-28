@@ -3,7 +3,7 @@ import type { UserFinancialProfile } from '../types/domain.js';
 export const DEMO_USER_ID = 'demo_user_01';
 export const DEMO_EMAIL = 'demo@consumiq.com';
 export const DEMO_ALIAS_EMAIL = 'teste@paggo.com';
-export const DEMO_ALIAS_PASSWORD = 'paggo123';
+// A senha demo NÃO fica no código: vem da env DEMO_PASSWORD (server/src/config/env.ts).
 
 export const DEMO_PROFILE: UserFinancialProfile = {
   salary: 7500,

@@ -24,14 +24,9 @@ import { readText, removeItem, writeText } from '../../services/storage';
 import { usePrefs } from '../../hooks/usePrefs';
 import { AccessibilityBar, GoogleIcon } from './AuthWidgets';
 import { SignupPage } from './SignupPage';
+import { ApiError } from '../../services/apiClient';
 import styles from './AuthPage.module.css';
 import { legalHref } from '../Legal/legalRoute';
-
-/** Credenciais fictícias para entrar no protótipo (abrem o perfil demonstrativo). */
-const TEST_CREDENTIALS = {
-  email: 'teste@paggo.com',
-  password: 'paggo123',
-} as const;
 
 export const AuthPage: React.FC = () => {
   const { login, loginWithGoogle, loginAsDemo } = useAuth();
@@ -49,6 +44,8 @@ export const AuthPage: React.FC = () => {
   const [info, setInfo] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
+  // Se a API diz que a demo está desligada (404), o botão some em vez de insistir
+  const [demoHidden, setDemoHidden] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleSignup, setGoogleSignup] = useState<GoogleProfile | null>(null);
 
@@ -72,9 +69,7 @@ export const AuthPage: React.FC = () => {
   const handleGoogle = async () => {
     resetMessages();
     if (!isGoogleConfigured() && !isGoogleMockEnabled()) {
-      setInfo(
-        'O login com Google ainda não foi configurado neste ambiente. Use o acesso de teste ou o Modo Demonstração.',
-      );
+      setInfo('O login com Google ainda não foi configurado neste ambiente.');
       return;
     }
     setGoogleLoading(true);
@@ -106,7 +101,11 @@ export const AuthPage: React.FC = () => {
     try {
       await loginAsDemo();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Não foi possível abrir o Modo Demonstração.');
+      if (e instanceof ApiError && e.status === 404) {
+        setDemoHidden(true);
+      } else {
+        setError(e instanceof Error ? e.message : 'Não foi possível abrir o Modo Demonstração.');
+      }
     } finally {
       setDemoLoading(false);
     }
@@ -128,13 +127,7 @@ export const AuthPage: React.FC = () => {
 
     setSubmitting(true);
     try {
-      if (cleanEmail === TEST_CREDENTIALS.email && password === TEST_CREDENTIALS.password) {
-        persistRemember(cleanEmail);
-        await loginAsDemo();
-        return;
-      }
-
-      if (cleanEmail !== TEST_CREDENTIALS.email && (await login(cleanEmail, password))) {
+      if (await login(cleanEmail, password)) {
         persistRemember(cleanEmail);
         return;
       }
@@ -149,9 +142,7 @@ export const AuthPage: React.FC = () => {
 
   const handleForgot = () => {
     resetMessages();
-    setInfo(
-      `A recuperação de senha ainda não está disponível no protótipo. Para testar, use ${TEST_CREDENTIALS.email} com a senha ${TEST_CREDENTIALS.password}.`,
-    );
+    setInfo('A recuperação de senha ainda não está disponível no protótipo. Tente o Modo Demonstração ou crie uma conta grátis.');
   };
 
   // "Criar conta grátis" abre a tela de cadastro em 2 passos (mesmas preferências de acessibilidade).
@@ -357,16 +348,18 @@ export const AuthPage: React.FC = () => {
             </button>
           </form>
 
-          <button
-            type="button"
-            className={styles.demoBtn}
-            onClick={handleDemo}
-            disabled={demoLoading}
-            aria-busy={demoLoading}
-          >
-            {demoLoading ? <LuLoader className={styles.spin} size={18} /> : <LuSparkles size={18} aria-hidden="true" />}
-            Entrar no Modo Demonstração (1 clique)
-          </button>
+          {!demoHidden && (
+            <button
+              type="button"
+              className={styles.demoBtn}
+              onClick={handleDemo}
+              disabled={demoLoading}
+              aria-busy={demoLoading}
+            >
+              {demoLoading ? <LuLoader className={styles.spin} size={18} /> : <LuSparkles size={18} aria-hidden="true" />}
+              Entrar no Modo Demonstração (1 clique)
+            </button>
+          )}
 
           <p className={styles.switchText}>
             Ainda não tem conta?{' '}

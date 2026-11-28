@@ -11,6 +11,10 @@ export interface EnvConfig {
   corsOrigin: string;
   geminiApiKey: string;
   geminiModel: string;
+  /** Liga a conta demo (/auth/demo e login demo). Desligada por padrão. */
+  enableDemo: boolean;
+  /** Senha da conta demo — obrigatória para login demo quando ENABLE_DEMO=true. */
+  demoPassword: string;
 }
 
 export const env: EnvConfig = {
@@ -27,4 +31,6 @@ export const env: EnvConfig = {
   corsOrigin: process.env.CORS_ORIGIN?.trim() || 'http://localhost:5173',
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
   geminiModel: process.env.GEMINI_MODEL?.trim() || 'gemini-2.0-flash',
+  enableDemo: process.env.ENABLE_DEMO === 'true',
+  demoPassword: process.env.DEMO_PASSWORD?.trim() || '',
 };
