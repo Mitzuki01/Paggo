@@ -178,7 +178,7 @@ gantt
 
 #### ☀️ Dia 8 — Roteiro da Demo e Testes E2E
 - **Pessoa 1 & Pessoa 2 em Par (Trabalho Conjunto):**
-  - [ ] Executar o checklist da **Hora da Demo (Slide 4)**:
+  - [x] Executar o checklist da **Hora da Demo (Slide 4)** — validado na API real em 28/11:
     1. Entrar com Google (ou perfil demo de 1 clique).
     2. Responder o onboarding de 4 passos.
     3. Ver o dashboard com os gastos categorizados.

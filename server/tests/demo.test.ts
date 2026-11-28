@@ -70,16 +70,20 @@ test('demo ligada: login exige DEMO_PASSWORD e o token não escreve em lugar nen
     const read = await fetch(`${srv.baseUrl}/transactions`, { headers: { Authorization: `Bearer ${token}` } });
     assert.equal(read.status, 200);
 
-    // …mas nenhuma escrita passa (transação, onboarding, cofrinho, IA)
-    for (const path of ['/transactions', '/onboarding', '/piggy-banks', '/assistant/chat', '/ai/plan']) {
+    // …mas nenhuma escrita passa (transação, onboarding, cofrinho)
+    for (const path of ['/transactions', '/onboarding', '/piggy-banks']) {
       const res = await post(srv.baseUrl, path, {}, token);
       assert.equal(res.status, 403, `${path} deveria bloquear escrita do demo`);
       assert.equal(((await res.json()) as { readOnly?: boolean }).readOnly, true);
     }
 
-    // Exceção do roteiro da demo: aporte/resgate do cofrinho são liberados
+    // Exceções do roteiro da demo: cofrinho, plano da IA e chat são liberados
     const deposit = await post(srv.baseUrl, '/piggy-banks/1/deposit', { amount: 50 }, token);
     assert.equal(deposit.status, 200);
+    const plan = await post(srv.baseUrl, '/ai/plan', {}, token);
+    assert.notEqual(plan.status, 403, '/ai/plan é do roteiro da demo');
+    const chat = await post(srv.baseUrl, '/assistant/chat', { message: 'Posso pedir pizza?' }, token);
+    assert.notEqual(chat.status, 403, '/assistant/chat é do roteiro da demo');
     const withdraw = await post(srv.baseUrl, '/piggy-banks/1/withdraw', { amount: 10 }, token);
     assert.equal(withdraw.status, 200);
   } finally {
