@@ -22,6 +22,20 @@ export class ApiUnavailableError extends Error {
 
 export const readAuthToken = (): string | null => readText(STORAGE_KEYS.authToken);
 
+/** Decodifica o payload do JWT local (sem verificar assinatura — só leitura de UI). */
+export function readTokenClaims(): { isDemo?: boolean; exp?: number; sub?: string } | null {
+  const token = readAuthToken();
+  if (!token) return null;
+  try {
+    return JSON.parse(atob(token.split('.')[1])) as { isDemo?: boolean; exp?: number; sub?: string };
+  } catch {
+    return null;
+  }
+}
+
+/** Sessão da conta de demonstração (somente leitura no servidor). */
+export const isDemoSession = (): boolean => readTokenClaims()?.isDemo === true;
+
 export function writeAuthToken(token: string | null): void {
   if (token) writeText(STORAGE_KEYS.authToken, token);
   else removeItem(STORAGE_KEYS.authToken);

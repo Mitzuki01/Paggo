@@ -1,0 +1,193 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { createApp } from '../src/app.js';
+import { rateLimit } from '../src/middleware/rateLimit.js';
+import { InMemoryUserStore } from '../src/repositories/userRepository.js';
+import { currentMonthKey } from '../src/utils/dashboard.js';
+
+async function startTestServer() {
+  const store = new InMemoryUserStore();
+  const app = createApp(store);
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  const { port } = server.address() as AddressInfo;
+  const baseUrl = `http://127.0.0.1:${port}/api`;
+  return {
+    store,
+    baseUrl,
+    close: () => new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))),
+  };
+}
+
+const REGISTER_BODY = {
+  name: 'Maria Conta',
+  email: 'maria.conta@paggo.com',
+  password: 'SenhaForte123',
+  cpf: '529.982.247-25',
+  birthDate: '1998-01-20',
+  provider: 'email',
+};
+
+async function register(baseUrl: string, email = REGISTER_BODY.email) {
+  const res = await fetch(`${baseUrl}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...REGISTER_BODY, email }),
+  });
+  assert.equal(res.status, 201);
+  return ((await res.json()) as { token: string }).token;
+}
+
+test('month key usa fuso America/Sao_Paulo (não UTC)', () => {
+  const key = currentMonthKey(new Date('2025-02-01T01:30:00Z')); // 31/jan 22:30 BRT
+  assert.equal(key, '2025-01');
+  assert.equal(currentMonthKey(new Date('2025-02-01T04:00:00Z')), '2025-02');
+});
+
+test('recuperação de senha: forgot genérico + reset redefine e login antigo falha', async () => {
+  const srv = await startTestServer();
+  try {
+    await register(srv.baseUrl);
+
+    // e-mail inexistente: mesma resposta genérica, sem token
+    const ghost = await fetch(`${srv.baseUrl}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'naoexiste@paggo.com' }),
+    });
+    const ghostBody = (await ghost.json()) as { devResetToken?: string };
+    assert.equal(ghost.status, 200);
+    assert.equal(ghostBody.devResetToken, undefined);
+
+    const forgot = await fetch(`${srv.baseUrl}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: REGISTER_BODY.email }),
+    });
+    const { devResetToken } = (await forgot.json()) as { devResetToken?: string };
+    assert.ok(devResetToken);
+
+    // token inválido -> 400
+    const bad = await fetch(`${srv.baseUrl}/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: 'lixo', password: 'NovaSenha123' }),
+    });
+    assert.equal(bad.status, 400);
+
+    const reset = await fetch(`${srv.baseUrl}/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: devResetToken, password: 'NovaSenha123' }),
+    });
+    assert.equal(reset.status, 200);
+
+    // senha antiga não entra; nova entra
+    const oldLogin = await fetch(`${srv.baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: REGISTER_BODY.email, password: REGISTER_BODY.password }),
+    });
+    assert.equal(oldLogin.status, 401);
+    const newLogin = await fetch(`${srv.baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: REGISTER_BODY.email, password: 'NovaSenha123' }),
+    });
+    assert.equal(newLogin.status, 200);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('exclusão de conta: apaga dados, /me falha e re-login é negado', async () => {
+  const srv = await startTestServer();
+  try {
+    const token = await register(srv.baseUrl, 'maria.delete@paggo.com');
+    const auth = { Authorization: `Bearer ${token}` };
+
+    // sem auth -> 401
+    const noAuth = await fetch(`${srv.baseUrl}/auth/account`, { method: 'DELETE' });
+    assert.equal(noAuth.status, 401);
+
+    // grava uma transação para provar que os dados vão junto
+    await fetch(`${srv.baseUrl}/transactions`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...auth },
+      body: JSON.stringify({
+        items: [{ id: 't1', date: '2025-01-10', description: 'Mercado', amount: 100, type: 'despesa', category: 'alimentacao' }],
+      }),
+    });
+
+    const del = await fetch(`${srv.baseUrl}/auth/account`, { method: 'DELETE', headers: auth });
+    assert.equal(del.status, 200);
+
+    const me = await fetch(`${srv.baseUrl}/auth/me`, { headers: auth });
+    assert.ok([401, 404].includes(me.status));
+
+    const login = await fetch(`${srv.baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'maria.delete@paggo.com', password: REGISTER_BODY.password }),
+    });
+    assert.equal(login.status, 401);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('conta demo compartilhada não pode ser excluída', async () => {
+  const { env } = await import('../src/config/env.js');
+  const { DEMO_EMAIL } = await import('../src/data/demoSeed.js');
+  env.enableDemo = true;
+  env.demoPassword = 'segredo-demo-123';
+  const srv = await startTestServer();
+  try {
+    const login = await fetch(`${srv.baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: DEMO_EMAIL, password: 'segredo-demo-123' }),
+    });
+    assert.equal(login.status, 200);
+    const { token } = (await login.json()) as { token: string };
+    const del = await fetch(`${srv.baseUrl}/auth/account`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(del.status, 403);
+  } finally {
+    env.enableDemo = false;
+    env.demoPassword = '';
+    await srv.close();
+  }
+});
+
+test('rate limit: 11ª requisição retorna 429 quando não está em modo teste', async () => {
+  const prev = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'development';
+  try {
+    const limiter = rateLimit({ windowMs: 60_000, max: 10 });
+    const req = { ip: '10.0.0.1', baseUrl: '/api/auth', path: '/login' } as Parameters<typeof limiter>[0];
+    let lastStatus = 200;
+    for (let i = 0; i < 11; i++) {
+      const res = {
+        status(code: number) {
+          lastStatus = code;
+          return this;
+        },
+        json() {},
+        set() {
+          return this;
+        },
+      } as unknown as Parameters<typeof limiter>[1];
+      limiter(req, res, () => {
+        lastStatus = 200;
+      });
+    }
+    assert.equal(lastStatus, 429);
+  } finally {
+    process.env.NODE_ENV = prev;
+  }
+});

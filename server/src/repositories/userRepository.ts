@@ -22,6 +22,10 @@ export interface UserStore {
   createUser(input: CreateUserInput): Promise<StoredUserRecord>;
   saveOnboardingProfile(userId: string, profile: UserFinancialProfile): Promise<StoredUserRecord>;
   upsertDemoUser(): Promise<StoredUserRecord>;
+  /** Redefinição de senha via ticket assinado. */
+  updatePassword(userId: string, passwordHash: string): Promise<boolean>;
+  /** LGPD: elimina a conta e todos os dados associados (direito de exclusão). */
+  deleteUser(id: string): Promise<boolean>;
 }
 
 export function toPublicUser(record: StoredUserRecord): PublicAuthUser {
@@ -205,6 +209,22 @@ export class PrismaUserStore implements UserStore {
     return mapPrismaUser(row);
   }
 
+  async updatePassword(userId: string, passwordHash: string): Promise<boolean> {
+    try {
+      await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async deleteUser(id: string): Promise<boolean> {
+    const existing = await this.prisma.user.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) return false;
+    await this.prisma.user.delete({ where: { id } });
+    return true;
+  }
+
   async upsertDemoUser(): Promise<StoredUserRecord> {
     const row = await this.prisma.$transaction(async (tx) => {
       await tx.user.upsert({
@@ -363,4 +383,16 @@ export class InMemoryUserStore implements UserStore {
     this.users.set(DEMO_USER_ID, demo);
     return demo;
   }
+
+  async updatePassword(userId: string, passwordHash: string): Promise<boolean> {
+    const user = this.users.get(userId);
+    if (!user) return false;
+    this.users.set(userId, { ...user, passwordHash });
+    return true;
+  }
+
+  async deleteUser(id: string): Promise<boolean> {
+    return this.users.delete(id);
+  }
+
 }

@@ -7,6 +7,7 @@ import { FaCalendar } from 'react-icons/fa';
 import { FiChevronDown } from 'react-icons/fi';
 import { CiUser } from 'react-icons/ci';
 import { useAuth } from '../../../context/AuthContext';
+import { deleteAccountRemote } from '../../../services/authService';
 import { useDismiss } from '../../../hooks/useDismiss';
 import { usePrefs } from '../../../hooks/usePrefs';
 import { CHART_PALETTES, FONT_STEPS } from '../../../constants/palettes';
@@ -47,6 +48,9 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
   const { user, logout } = useAuth();
   const [monthOpen, setMonthOpen] = useState(false);
   const monthRef = useRef<HTMLDivElement>(null);
+  // Menu do perfil: sair e excluir a conta (LGPD)
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
   // Acessibilidade (Slide 7): menu da engrenagem com letra A±, fonte de leitura e cores
   const [a11yOpen, setA11yOpen] = useState(false);
   const a11yRef = useRef<HTMLDivElement>(null);
@@ -61,6 +65,21 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
   // Fecha o seletor de meses ao clicar fora ou apertar Esc
   useDismiss(monthOpen, [monthRef], () => setMonthOpen(false), { escape: true });
   useDismiss(a11yOpen, [a11yRef], () => setA11yOpen(false), { escape: true });
+  useDismiss(profileOpen, [profileRef], () => setProfileOpen(false), { escape: true });
+
+  const deleteAccount = async () => {
+    setProfileOpen(false);
+    const ok = window.confirm(
+      'Excluir sua conta apaga TODOS os seus dados (transações, metas, boletos) sem volta. Continuar?',
+    );
+    if (!ok) return;
+    try {
+      await deleteAccountRemote();
+    } catch {
+      /* mesmo se a API falhar, a sessão local é encerrada abaixo */
+    }
+    logout();
+  };
 
   const openPicker = () => {
     setPickerYear(selYear);
@@ -236,9 +255,29 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
         >
           <MdOutlineDarkMode size={20} />
         </button>
-        <button type="button" className={`${styles.iconBtn} ${styles.profileBtn}`} title={`${displayName} · Perfil calibrado`} aria-label={`Perfil de ${displayName}`}>
-          <CiUser size={22} />
-        </button>
+        <div className={styles.monthWrap} ref={profileRef}>
+          <button
+            type="button"
+            className={`${styles.iconBtn} ${styles.profileBtn}`}
+            title={`${displayName} · Perfil`}
+            aria-label={`Perfil de ${displayName}`}
+            aria-expanded={profileOpen}
+            aria-haspopup="menu"
+            onClick={() => setProfileOpen((v) => !v)}
+          >
+            <CiUser size={22} />
+          </button>
+          {profileOpen && (
+            <div className={styles.monthMenu} role="menu">
+              <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={logout}>
+                Sair da conta
+              </button>
+              <button type="button" role="menuitem" className={`${styles.profileMenuItem} ${styles.profileDanger}`} onClick={deleteAccount}>
+                Excluir minha conta
+              </button>
+            </div>
+          )}
+        </div>
         <button
           type="button"
           className={`${styles.iconBtn} ${styles.logout}`}

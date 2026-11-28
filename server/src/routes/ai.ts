@@ -117,7 +117,8 @@ export function createAiRouter(users: UserStore, transactions: TransactionStore)
         transactions.list(userId, currentMonthKey()),
       ]);
       if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
-      const blocked = consumeAiQuota(userId, user.plan, 'plan');
+      // Conta demo é compartilhada (banca): isenta da cota para nunca "bloquear" no meio da apresentação.
+      const blocked = req.auth?.isDemo ? null : consumeAiQuota(userId, user.plan, 'plan');
       if (blocked) { res.status(403).json({ error: blocked, upgrade: true }); return; }
       const result = await generatePlan(aiContext(user, monthTx));
       res.json(result);
@@ -139,7 +140,7 @@ export function createAiRouter(users: UserStore, transactions: TransactionStore)
         transactions.list(userId, currentMonthKey()),
       ]);
       if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
-      const blocked = consumeAiQuota(userId, user.plan, 'chat');
+      const blocked = req.auth?.isDemo ? null : consumeAiQuota(userId, user.plan, 'chat');
       if (blocked) { res.status(403).json({ error: blocked, upgrade: true }); return; }
 
       const ctx = aiContext(user, monthTx);

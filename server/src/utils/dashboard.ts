@@ -7,7 +7,20 @@ export const WARN_AT = 0.8;
 export type LimitStatus = 'ok' | 'warn' | 'bad';
 export const limitStatus = (used: number): LimitStatus => (used > 1 ? 'bad' : used >= WARN_AT ? 'warn' : 'ok');
 
-export const currentMonthKey = () => new Date().toISOString().slice(0, 7);
+/**
+ * Mês "de hoje" no fuso do usuário (America/Sao_Paulo). UTC puro erra a virada:
+ * entre 21h e 23:59 do último dia do mês em Brasília já seria o mês seguinte.
+ */
+export const currentMonthKey = (now = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(now);
+  const y = parts.find((p) => p.type === 'year')!.value;
+  const m = parts.find((p) => p.type === 'month')!.value;
+  return `${y}-${m}`;
+};
 
 /** R$ 420,00 — formato amigável das mensagens de alerta. */
 export const brl = (v: number) =>

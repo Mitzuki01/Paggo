@@ -1,7 +1,7 @@
 import { buildSeed, withDemoHistory } from '../data/transactionSeed';
 import type { Transaction } from '../types/transactions';
 import type { AuthUser, UserFinancialProfile } from '../types/auth';
-import { ApiUnavailableError, apiRequest, readAuthToken } from './apiClient';
+import { ApiUnavailableError, apiRequest, isDemoSession, readAuthToken } from './apiClient';
 import { STORAGE_KEYS, readText, writeJson } from './storage';
 
 /**
@@ -45,11 +45,28 @@ export async function loadTransactionsRemote(user: AuthUser, profile: UserFinanc
   }
 }
 
-/** Salva a lista inteira: cache local sempre; espelho na API quando houver token. */
+/** Enfileira o espelho na API: se a rede falhar, marca a sessão como "pendente"
+ * e a próxima gravação (ou a próxima carga remota) já reenvia a lista inteira. */
+let syncPending = false;
+
+async function mirrorToApi(items: Transaction[], attempt = 0): Promise<void> {
+  try {
+    await apiRequest('/transactions', { method: 'PUT', body: JSON.stringify({ items }) });
+    syncPending = false;
+  } catch {
+    syncPending = true;
+    console.warn('[paggo] transações não sincronizadas — nova tentativa agendada.');
+    if (attempt < 2) setTimeout(() => void mirrorToApi(items, attempt + 1), 3000 * (attempt + 1));
+  }
+}
+
+/** Salva a lista inteira: cache local sempre; espelho na API quando houver token.
+ * Conta demo é somente leitura no servidor — nem tenta sincronizar (evita 403). */
 export function saveTransactions(userId: string, items: Transaction[]) {
   writeJson(STORAGE_KEYS.transactions(userId), items);
-  if (!readAuthToken()) return;
-  apiRequest('/transactions', { method: 'PUT', body: JSON.stringify({ items }) }).catch(() => {
-    /* API fora do ar: o cache local segue como fonte até a próxima gravação */
-  });
+  if (!readAuthToken() || isDemoSession()) return;
+  void mirrorToApi(items);
 }
+
+/** Indica se a última tentativa de sincronizar transações falhou (UI pode mostrar aviso). */
+export const hasPendingSync = () => syncPending;

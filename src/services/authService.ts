@@ -279,3 +279,29 @@ export async function saveProfileRemote(user: AuthUser, profile: UserFinancialPr
     return localUpdated;
   }
 }
+
+/** Direito de exclusão (LGPD): apaga a conta no servidor e limpa a sessão local. */
+export async function deleteAccountRemote(): Promise<void> {
+  try {
+    await apiRequest('/auth/account', { method: 'DELETE' });
+  } finally {
+    writeAuthToken(null);
+  }
+}
+
+export async function forgotPasswordRemote(email: string): Promise<string | null> {
+  const res = await apiRequest<{ devResetToken?: string }>('/auth/forgot-password', {
+    method: 'POST',
+    skipAuth: true,
+    body: JSON.stringify({ email }),
+  });
+  return res.devResetToken ?? null;
+}
+
+export async function resetPasswordRemote(token: string, password: string): Promise<void> {
+  await apiRequest('/auth/reset-password', {
+    method: 'POST',
+    skipAuth: true,
+    body: JSON.stringify({ token, password }),
+  });
+}

@@ -25,6 +25,7 @@ import { usePrefs } from '../../hooks/usePrefs';
 import { AccessibilityBar, GoogleIcon } from './AuthWidgets';
 import { SignupPage } from './SignupPage';
 import { ApiError } from '../../services/apiClient';
+import { forgotPasswordRemote, resetPasswordRemote } from '../../services/authService';
 import styles from './AuthPage.module.css';
 import { legalHref } from '../Legal/legalRoute';
 
@@ -140,9 +141,35 @@ export const AuthPage: React.FC = () => {
     }
   };
 
-  const handleForgot = () => {
+  const handleForgot = async () => {
     resetMessages();
-    setInfo('A recuperação de senha ainda não está disponível no protótipo. Tente o Modo Demonstração ou crie uma conta grátis.');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isValidEmail(cleanEmail)) {
+      setError('Digite o e-mail da sua conta no campo acima para redefinir a senha.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      // Fluxo sem provedor de e-mail: o backend devolve um ticket de 15 min
+      // (apenas em dev/teste) e o usuário define a nova senha aqui mesmo.
+      const token = await forgotPasswordRemote(cleanEmail);
+      if (!token) {
+        setInfo('Se este e-mail existir, enviaremos um link de redefinição.');
+        return;
+      }
+      const newPassword = window.prompt('Digite sua nova senha (mínimo 8 caracteres):') ?? '';
+      if (newPassword.length < 8) {
+        setError('A senha precisa ter pelo menos 8 caracteres.');
+        return;
+      }
+      await resetPasswordRemote(token, newPassword);
+      setInfo('Senha redefinida! Faça login com a nova senha.');
+      setPassword('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível redefinir a senha agora.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // "Criar conta grátis" abre a tela de cadastro em 2 passos (mesmas preferências de acessibilidade).

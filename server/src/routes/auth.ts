@@ -4,7 +4,13 @@ import { env, isGoogleMockAllowed } from '../config/env.js';
 import { DEMO_ALIAS_EMAIL, DEMO_EMAIL } from '../data/demoSeed.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { toPublicUser, type UserStore } from '../repositories/userRepository.js';
-import { signGoogleSignupToken, signSessionToken, verifyGoogleSignupToken } from '../utils/jwt.js';
+import {
+  signGoogleSignupToken,
+  signPasswordResetToken,
+  signSessionToken,
+  verifyGoogleSignupToken,
+  verifyPasswordResetToken,
+} from '../utils/jwt.js';
 import { encryptSensitive, hashIdentifier, hashPassword, verifyPassword } from '../utils/lgpd.js';
 
 const registerSchema = z.object({
@@ -22,6 +28,15 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   email: z.string().trim().email('E-mail inválido.').transform((v) => v.toLowerCase()),
   password: z.string().default(''),
+});
+
+const forgotSchema = z.object({
+  email: z.string().trim().email('E-mail inválido.').transform((v) => v.toLowerCase()),
+});
+
+const resetSchema = z.object({
+  token: z.string().min(1, 'Link de redefinição inválido.'),
+  password: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres.'),
 });
 
 const googleSchema = z.object({
@@ -317,6 +332,82 @@ export function createAuthRouter(store: UserStore): Router {
         return;
       }
       res.json({ user: toPublicUser(user) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /** DELETE /account — direito de exclusão (LGPD art. 18): apaga a conta e todos os dados. */
+  router.delete('/account', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const userId = req.auth?.sub;
+      if (!userId) {
+        res.status(401).json({ error: 'Sessão inválida.' });
+        return;
+      }
+      // A conta demo é compartilhada entre jurados — nunca pode ser excluída.
+      if (req.auth?.isDemo) {
+        res.status(403).json({ error: 'A conta de demonstração não pode ser excluída.' });
+        return;
+      }
+      const deleted = await store.deleteUser(userId);
+      if (!deleted) {
+        res.status(404).json({ error: 'Usuário não encontrado.' });
+        return;
+      }
+      res.json({ deleted: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /**
+   * Recuperação de senha: resposta genérica para não enumerar contas.
+   * Sem provedor de e-mail configurado — em dev/teste o ticket volta no corpo
+   * para permitir o fluxo; em produção integrar SES/SMTP e remover o campo.
+   */
+  router.post('/forgot-password', async (req, res, next) => {
+    try {
+      const body = forgotSchema.parse(req.body);
+      const user = await store.findByEmail(body.email);
+      const generic = { message: 'Se este e-mail existir, enviaremos um link de redefinição.' };
+      if (!user || !user.passwordHash) {
+        res.json(generic);
+        return;
+      }
+      const resetToken = signPasswordResetToken({ sub: user.id, email: user.email });
+      // TODO(prod): enviar link por e-mail (SES/SMTP). Em dev/test devolvemos o
+      // ticket para o front montar o link local sem expor existência da conta.
+      if (process.env.NODE_ENV !== 'production') {
+        res.json({ ...generic, devResetToken: resetToken });
+        return;
+      }
+      console.info(`[auth] reset de senha solicitado para ${user.id}`);
+      res.json(generic);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /** Redefine a senha com ticket assinado de 15 min (uso único prático via janela curta). */
+  router.post('/reset-password', async (req, res, next) => {
+    try {
+      const body = resetSchema.parse(req.body);
+      let payload;
+      try {
+        payload = verifyPasswordResetToken(body.token);
+      } catch {
+        res.status(400).json({ error: 'Link de redefinição inválido ou expirado.' });
+        return;
+      }
+      const user = await store.findById(payload.sub);
+      if (!user || user.email !== payload.email) {
+        res.status(400).json({ error: 'Link de redefinição inválido ou expirado.' });
+        return;
+      }
+      const passwordHash = await hashPassword(body.password);
+      await store.updatePassword(user.id, passwordHash);
+      res.json({ ok: true });
     } catch (err) {
       next(err);
     }
