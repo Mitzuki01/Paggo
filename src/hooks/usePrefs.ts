@@ -34,10 +34,20 @@ export function usePrefs({ sync = 'listen' }: UsePrefsOptions = {}) {
       return;
     }
     savePrefs(prefs);
+    // Avisa as outras telas/hooks da mesma aba (o menu de Acessibilidade do TopNav
+    // muda paleta e letra que o HomeLayout e as páginas precisam refletir na hora).
+    notifyPrefsChanged();
   }, [prefs, sync]);
 
   // Se a pessoa mudar tema ou letra na página de Termos e Privacidade, a tela acompanha ao voltar.
-  useEffect(() => (sync === 'listen' ? onPrefsChanged(setPrefs) : undefined), [sync]);
+  // A comparação evita loop: o aviso disparado pela própria gravação volta com o mesmo conteúdo.
+  useEffect(
+    () =>
+      sync === 'listen'
+        ? onPrefsChanged((next) => setPrefs((p) => (JSON.stringify(p) === JSON.stringify(next) ? p : next)))
+        : undefined,
+    [sync],
+  );
 
   /** Muda só os campos informados, mantendo o resto. */
   const updatePrefs = useCallback((next: Partial<Prefs>) => setPrefs((p) => ({ ...p, ...next })), []);
