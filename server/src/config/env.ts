@@ -11,6 +11,8 @@ export interface EnvConfig {
   corsOrigin: string;
   geminiApiKey: string;
   geminiModel: string;
+  /** Firecrawl (scraping) — cotações e insights. Sem chave, usa fallback local. */
+  firecrawlApiKey: string;
   /** Liga a conta demo (/auth/demo e login demo). Desligada por padrão. */
   enableDemo: boolean;
   /** Senha da conta demo — obrigatória para login demo quando ENABLE_DEMO=true. */
@@ -36,6 +38,7 @@ const rawSchema = z.object({
   CORS_ORIGIN: z.string().trim().optional(),
   GEMINI_API_KEY: z.string().trim().optional(),
   GEMINI_MODEL: z.string().trim().optional(),
+  FIRECRAWL_API_KEY: z.string().trim().optional(),
   ENABLE_DEMO: z.string().optional(),
   DEMO_PASSWORD: z.string().optional(),
 });
@@ -121,6 +124,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
     corsOrigin,
     geminiApiKey: raw.GEMINI_API_KEY ?? '',
     geminiModel: raw.GEMINI_MODEL ?? 'gemini-3-flash-preview',
+    firecrawlApiKey: raw.FIRECRAWL_API_KEY ?? '',
     enableDemo: raw.ENABLE_DEMO === 'true',
     demoPassword: raw.DEMO_PASSWORD ?? '',
   };

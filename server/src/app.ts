@@ -11,6 +11,7 @@ import { createTransactionsRouter } from './routes/transactions.js';
 import { createDashboardRouter } from './routes/dashboard.js';
 import { createPiggyBanksRouter } from './routes/piggyBanks.js';
 import { createAiRouter } from './routes/ai.js';
+import { createMarketRouter } from './routes/market.js';
 
 export function createApp(store: UserStore, transactions: TransactionStore = new InMemoryTransactionStore()) {
   const app = express();
@@ -31,6 +32,7 @@ export function createApp(store: UserStore, transactions: TransactionStore = new
   app.use('/api', createDashboardRouter(store, transactions));
   app.use('/api', createPiggyBanksRouter(store, transactions));
   app.use('/api', createAiRouter(store, transactions));
+  app.use('/api', createMarketRouter());
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     void _next;

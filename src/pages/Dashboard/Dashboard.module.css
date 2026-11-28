@@ -704,3 +704,27 @@
     display: none;
   }
 }
+
+/* Mercado hoje: cotações via Firecrawl */
+.quoteList {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.quoteList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.quoteList li span {
+  flex: 1;
+}
+
+.quoteList li small {
+  font-weight: 700;
+}

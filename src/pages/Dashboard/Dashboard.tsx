@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import type { IconType } from 'react-icons';
@@ -18,6 +18,7 @@ import { buildLimitRows } from '../Transactions/limitUtils';
 import type { AiPlanAction, FixedBillItem } from '../../types/auth';
 import { AiPlanModal } from '../../components/ai/AiPlanModal';
 import { buildAiUiContext, fetchAiPlan } from '../../services/aiService';
+import { apiRequest, readAuthToken } from '../../services/apiClient';
 import { brl, pct, signedBrl } from '../../utils/format';
 import { Pill } from '../../components/finance/Pill';
 import { BalanceDelta, ExpenseCard, IncomeCard } from '../../components/finance/MonthCards';
@@ -103,6 +104,21 @@ export function Dashboard({
   // Entradas, saídas, saldo, limites e gráfico vêm das transações (as mesmas da tela de Transações)
   const summary = useMonthFinance(month, chartMonths);
   const { balance: currentBalance, savingsRate, categoryBudgets, series } = summary;
+
+  // Cotações do dia (Firecrawl no backend, cache de 30min; some o card se a API não responder)
+  const [quotes, setQuotes] = useState<{ code: string; label: string; price: number; changePct: number }[]>([]);
+  useEffect(() => {
+    if (!readAuthToken()) return;
+    let active = true;
+    apiRequest<{ quotes: { code: string; label: string; price: number; changePct: number }[] }>('/market/quotes')
+      .then((res) => {
+        if (active) setQuotes(res.quotes);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const firstName = user?.name ? user.name.split(' ')[0] : 'Visitante';
 
@@ -303,6 +319,26 @@ export function Dashboard({
             Criar lembrete
           </button>
         </motion.article>
+
+        {/* Mercado hoje: cotações via Firecrawl (cache 30min no backend) */}
+        {quotes.length > 0 && (
+          <motion.article {...fade(5)} className={`${styles.card} ${styles.insight}`}>
+            <span className={styles.insightTag}>
+              <TbWorld size={15} /> MERCADO HOJE
+            </span>
+            <ul className={styles.quoteList}>
+              {quotes.map((q) => (
+                <li key={q.code}>
+                  <span>{q.label}</span>
+                  <b>{brl(q.price, 2)}</b>
+                  <small className={q.changePct >= 0 ? styles.textOk : styles.textWarn}>
+                    {q.changePct >= 0 ? '▲' : '▼'} {Math.abs(q.changePct).toFixed(1)}%
+                  </small>
+                </li>
+              ))}
+            </ul>
+          </motion.article>
+        )}
 
         {/* Limites por categoria */}
         <motion.article {...fade(6)} className={`${styles.card} ${styles.listCard}`}>
