@@ -21,7 +21,10 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
   }
 
   // Conta demo é somente leitura: é compartilhada, então ninguém pode apagar os dados da apresentação.
-  if (req.auth.isDemo && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+  // Exceção: aporte/resgate do cofrinho — o gesto "encher o cofrinho" é parte do roteiro da demo,
+  // e o seed é recriado a cada login, então o estado sempre volta ao original.
+  const demoPiggyMove = req.method === 'POST' && /^\/piggy-banks\/[^/]+\/(deposit|withdraw)$/.test(req.path);
+  if (req.auth.isDemo && !demoPiggyMove && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
     res.status(403).json({ error: 'A conta de demonstração é somente leitura.', readOnly: true });
     return;
   }

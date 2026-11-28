@@ -76,6 +76,12 @@ test('demo ligada: login exige DEMO_PASSWORD e o token não escreve em lugar nen
       assert.equal(res.status, 403, `${path} deveria bloquear escrita do demo`);
       assert.equal(((await res.json()) as { readOnly?: boolean }).readOnly, true);
     }
+
+    // Exceção do roteiro da demo: aporte/resgate do cofrinho são liberados
+    const deposit = await post(srv.baseUrl, '/piggy-banks/1/deposit', { amount: 50 }, token);
+    assert.equal(deposit.status, 200);
+    const withdraw = await post(srv.baseUrl, '/piggy-banks/1/withdraw', { amount: 10 }, token);
+    assert.equal(withdraw.status, 200);
   } finally {
     await srv.close();
     env.enableDemo = false;
