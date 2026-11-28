@@ -557,6 +557,7 @@
   .main {
     flex: 1;
     min-height: 0;
+    overflow-y: auto;
   }
 
   .hello {
@@ -568,7 +569,9 @@
     flex: 1;
     min-height: 0;
     grid-auto-rows: auto;
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr);
+    /* Pisos mínimos: com pouco espaço (ex.: banner de verificação visível) a página
+       passa a rolar dentro de .main em vez de sobrepor os cartões. */
+    grid-template-rows: minmax(148px, 1fr) minmax(148px, 1fr) minmax(240px, 1.8fr);
     gap: 16px;
   }
 

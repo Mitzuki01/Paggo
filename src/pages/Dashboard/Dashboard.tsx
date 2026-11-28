@@ -20,6 +20,7 @@ import { AiPlanModal } from '../../components/ai/AiPlanModal';
 import { buildAiUiContext, fetchAiPlan } from '../../services/aiService';
 import { apiRequest, readAuthToken } from '../../services/apiClient';
 import { sendEmailVerificationRemote, verifyEmailRemote } from '../../services/authService';
+import { isDemoSession } from '../../services/apiClient';
 import { brl, pct, signedBrl } from '../../utils/format';
 import { Pill } from '../../components/finance/Pill';
 import { BalanceDelta, ExpenseCard, IncomeCard } from '../../components/finance/MonthCards';
@@ -214,7 +215,7 @@ export function Dashboard({
 
   return (
     <main className={styles.main}>
-      {user && user.provider === 'email' && user.emailVerified === false && verifyState !== 'done' && (
+      {user && !isDemoSession() && user.provider === 'email' && user.emailVerified === false && verifyState !== 'done' && (
         <div className={styles.verifyBanner} role="status">
           Confirme seu e-mail para proteger a conta.
           {verifyState === 'sent' ? (
