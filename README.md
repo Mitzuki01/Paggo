@@ -1,73 +1,96 @@
-# React + TypeScript + Vite
+# Paggo
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Seu dinheiro, simples de ver e fácil de planejar.**
 
-Currently, two official plugins are available:
+App de finanças pessoais criado para o hackathon (Trilha 05 · Pagamentos & Finanças): dashboard claro, limites por categoria, boletos e assinaturas, cofrinhos com aporte real, plano do mês e assistente com IA — tudo em linguagem simples e acessível.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Stack
 
-## React Compiler
+| Camada | Tecnologia |
+|---|---|
+| Frontend (`/`) | React 19 + TypeScript + Vite, Tailwind 4, Recharts, CSS Modules |
+| Backend (`server/`) | Node + Express 5 + TypeScript, Prisma 6, PostgreSQL, JWT |
+| IA | Google Gemini via REST (com fallback local determinístico) |
+| Banco | PostgreSQL via `docker-compose.yml` |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Como rodar
 
-## Expanding the ESLint configuration
+### 1. Banco de dados
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+docker compose up -d
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Sobe o Postgres `paggo` em `localhost:5432` (container `paggo-postgres`).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### 2. Backend
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cp server/.env.example server/.env   # ajuste se necessário
+cd server
+npm install
+npx prisma migrate dev               # cria as tabelas
+npm run dev                          # API em http://localhost:3001
+```
+
+Testes (usam repositórios InMemory — não precisam de banco):
+
+```bash
+cd server && npm test
+```
+
+### 3. Frontend
+
+```bash
+cp .env.example .env                 # ajuste se necessário
+npm install
+npm run dev                          # app em http://localhost:5173
+```
+
+O Vite faz proxy de `/api` para `http://localhost:3001`, então o front funciona
+com o backend local sem configurar nada. Sem backend, o app cai no fallback
+local (localStorage) — útil para demo offline.
+
+## Configuração (.env)
+
+### Raiz — `.env` (copie de `.env.example`)
+
+| Variável | Uso |
+|---|---|
+| `VITE_API_URL` | URL da API (padrão `http://localhost:3001/api`) |
+| `VITE_GOOGLE_CLIENT_ID` | Client ID do Google OAuth (vazio = mock local) |
+| `VITE_ENABLE_GOOGLE_MOCK` | Habilita o mock de login Google |
+
+### `server/.env` (copie de `server/.env.example`)
+
+| Variável | Uso |
+|---|---|
+| `PORT` | Porta da API (3001) |
+| `DATABASE_URL` | Conexão do Postgres |
+| `JWT_SECRET` | Segredo dos tokens de sessão |
+| `LGPD_ENCRYPTION_KEY` | Chave AES-256-GCM dos dados sensíveis |
+| `LGPD_HASH_SECRET` | Segredo do índice cego de CPF |
+| `GOOGLE_CLIENT_ID` / `ALLOW_GOOGLE_MOCK` | OAuth real / mock |
+| `CORS_ORIGIN` | Origens permitidas (separadas por vírgula) |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | IA real; sem chave, responde com fallback local |
+
+> Os valores dos exemplos são apenas para desenvolvimento — troque tudo em produção.
+
+## CI
+
+`.github/workflows/ci.yml` roda em push/PR: lint + typecheck + build do front e
+testes + build do backend (Node LTS, cache de npm, sem banco — os testes usam stores InMemory).
+
+## Deploy
+
+- `render.yaml`: blueprint do backend + Postgres gerenciado no Render.
+- `vercel.json`: build do front na Vercel (apontar `VITE_API_URL` para a API em produção).
+
+## Estrutura
+
+```
+src/          Frontend React (páginas, componentes, contexts, services)
+server/       API Express (rotas, repositórios Prisma/InMemory, utils LGPD/IA)
+server/tests/ Testes node:test por bloco do roadmap
+ROADMAP.md    Plano de execução do hackathon
 ```
