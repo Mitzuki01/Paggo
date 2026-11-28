@@ -671,7 +671,8 @@
   }
 
   .bento {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.65fr);
+    /* Mesmos pisos da regra principal: abaixo deles .main rola em vez de sobrepor. */
+    grid-template-rows: minmax(140px, 1fr) minmax(140px, 1fr) minmax(220px, 1.65fr);
   }
 
   .row {
