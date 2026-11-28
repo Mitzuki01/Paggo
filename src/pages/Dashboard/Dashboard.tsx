@@ -65,7 +65,7 @@ function billStatusText(bill: FixedBillItem) {
   return { days, text: `Vence dia ${String(bill.dueDay).padStart(2, '0')}`, cls: '' };
 }
 
-const GOAL_COLORS = ['#176b58', '#22c55e', '#d68a58', '#4fa98f', '#d68a58'];
+const GOAL_COLORS = ['#176b58', '#4fa98f', '#d68a58', '#125847', '#b3642a'];
 
 /**
  * Página principal. As cores dos gráficos seguem a paleta escolhida no onboarding
@@ -422,8 +422,8 @@ export function Dashboard({
             })}
           </div>
           <div className={styles.row}>
-            <span className={styles.rowIcon} style={{ background: '#eab3081f' }}>
-              <LuSparkles size={17} color="#eab308" />
+            <span className={styles.rowIcon} style={{ background: '#d68a581f' }}>
+              <LuSparkles size={17} color="#d68a58" />
             </span>
             <div className={`${styles.rowText} ${styles.tip}`}>
               Suas assinaturas somam {brl(subsTotal * 12, 0)} por ano. Revise as que você não usa.

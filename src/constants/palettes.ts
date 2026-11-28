@@ -8,7 +8,7 @@ export const FONT_STEPS = [0.875, 1, 1.125, 1.25, 1.375];
  * [principal, atenção, positivo, negativo]. As paletas protan/tritan seguem Okabe-Ito / IBM.
  */
 export const CHART_PALETTES: Record<PaletteId, { light: string[]; dark: string[] }> = {
-  padrao: { light: ['#176b58', '#f59e0b', '#16a34a', '#dc2626'], dark: ['#8ed2bb', '#fbbf24', '#4ade80', '#f87171'] },
+  padrao: { light: ['#176b58', '#d68a58', '#4fa98f', '#b94a48'], dark: ['#8ed2bb', '#dda36e', '#5ec5a7', '#d98886'] },
   protan: { light: ['#0072b2', '#e69f00', '#56b4e9', '#999999'], dark: ['#56b4e9', '#e69f00', '#7fc8f0', '#bbbbbb'] },
   tritan: { light: ['#1e88e5', '#d81b60', '#004d40', '#ffc107'], dark: ['#64b5f6', '#f06292', '#4db6ac', '#ffd54f'] },
   contraste: { light: ['#111111', '#555555', '#999999', '#dddddd'], dark: ['#ffffff', '#bbbbbb', '#888888', '#555555'] },
