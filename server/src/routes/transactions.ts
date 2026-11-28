@@ -15,11 +15,17 @@ const isCalendarDate = (iso: string) => {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 };
 
+/** Hoje em America/Sao_Paulo como aaaa-mm-dd — datas futuras não entram no livro-caixa. */
+const todaySp = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+const isCalendarDateNotFuture = (iso: string) => isCalendarDate(iso) && iso <= todaySp();
+
 const transactionSchema = z.object({
   kind: z.enum(['receita', 'despesa']),
   /** Teto: Decimal(12,2) no banco e evita distorção dos agregados. */
   amount: z.number().positive('Informe um valor maior que zero.').max(99_999_999.99, 'Valor grande demais.'),
-  date: z.string().refine(isCalendarDate, 'Data inválida (use aaaa-mm-dd).'),
+  date: z.string().refine(isCalendarDateNotFuture, 'Data inválida ou futura (use aaaa-mm-dd até hoje).'),
   description: z.string().trim().min(1).max(200),
   /** Categoria opcional: vazia ou desconhecida, a descrição decide (categorização automática). */
   category: z.string().trim().optional(),
@@ -162,8 +168,20 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
         res.status(422).json({ error: 'Não encontrei transações nesse arquivo. Use OFX ou CSV com data, descrição e valor.' });
         return;
       }
+      // Dedup: pula linhas já importadas (mesmo externalId) — reimportar o extrato
+      // do mês ou o arquivo inteiro de novo não duplica lançamentos.
+      const seen = new Set<string>();
+      const fresh = parsed.filter((t) => {
+        if (seen.has(t.externalId)) return false;
+        seen.add(t.externalId);
+        return true;
+      });
+      const existing = await transactions.listExternalIds(userId, [...seen]);
+      const today = todaySp();
+      // Extrato às vezes traz lançamentos agendados — futuros não entram no livro-caixa.
+      const toCreate = fresh.filter((t) => !existing.has(t.externalId) && t.date <= today);
       const items = [];
-      for (const t of parsed) {
+      for (const t of toCreate) {
         items.push(
           await transactions.create(userId, {
             ...t,
@@ -173,7 +191,8 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
           }),
         );
       }
-      res.status(201).json({ imported: items.length, items });
+      const skipped = parsed.length - items.length;
+      res.status(201).json({ imported: items.length, skipped, items });
     } catch (err) { next(err); }
   });
 

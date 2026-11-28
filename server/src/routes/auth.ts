@@ -16,6 +16,7 @@ import {
   verifyPasswordResetToken,
 } from '../utils/jwt.js';
 import { encryptSensitive, hashIdentifier, hashPassword, verifyPassword } from '../utils/lgpd.js';
+import { resetPasswordLink, sendMail, verifyEmailLink } from '../utils/mailer.js';
 
 /** CPF: 11 dígitos + dígitos verificadores (rejeita 111.111.111-11 e sequências). */
 function isValidCpf(digits: string): boolean {
@@ -379,7 +380,7 @@ export function createAuthRouter(store: UserStore): Router {
 
   /**
    * POST /send-verification — emite o ticket de confirmação de e-mail.
-   * Sem provedor de e-mail: em dev/teste o ticket volta no corpo.
+   * Com SMTP_URL envia o link por e-mail; sem SMTP (dev/teste) o ticket volta no corpo.
    */
   router.post('/send-verification', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
@@ -393,13 +394,23 @@ export function createAuthRouter(store: UserStore): Router {
         return;
       }
       const token = signEmailVerifyToken({ sub: user.id, email: user.email });
-      // TODO(prod): enviar por e-mail (SES/SMTP); em dev/test devolvemos no corpo.
-      if (process.env.NODE_ENV !== 'production') {
+      const sent = await sendMail(
+        user.email,
+        'Paggo — confirme seu e-mail',
+        `Olá, ${user.name}!
+
+Confirme seu e-mail no Paggo abrindo este link (vale por 24h):
+${verifyEmailLink(token)}
+
+Se não foi você, ignore este e-mail.`,
+      );
+      // Em dev/teste sem SMTP o ticket volta no corpo para o fluxo local continuar;
+      // em produção (SMTP obrigatório) nunca sai por aqui nem vai para o log.
+      if (!sent && process.env.NODE_ENV !== 'production') {
         res.json({ message: 'Link de confirmação gerado.', devVerifyToken: token });
         return;
       }
-      console.info(`[auth] verificação de e-mail solicitada para ${user.id}`);
-      res.json({ message: 'Link de confirmação gerado.' });
+      res.json({ message: sent ? 'Enviamos o link de confirmação para seu e-mail.' : 'Link de confirmação gerado.' });
     } catch (err) {
       next(err);
     }
@@ -434,8 +445,8 @@ export function createAuthRouter(store: UserStore): Router {
 
   /**
    * Recuperação de senha: resposta genérica para não enumerar contas.
-   * Sem provedor de e-mail configurado — em dev/teste o ticket volta no corpo
-   * para permitir o fluxo; em produção integrar SES/SMTP e remover o campo.
+   * Com SMTP_URL envia o link por e-mail; sem SMTP (dev/teste) o ticket volta
+   * no corpo para permitir o fluxo local. Produção exige SMTP (env.ts).
    */
   router.post('/forgot-password', async (req, res, next) => {
     try {
@@ -447,13 +458,22 @@ export function createAuthRouter(store: UserStore): Router {
         return;
       }
       const resetToken = signPasswordResetToken({ sub: user.id, email: user.email });
-      // TODO(prod): enviar link por e-mail (SES/SMTP). Em dev/test devolvemos o
-      // ticket para o front montar o link local sem expor existência da conta.
-      if (process.env.NODE_ENV !== 'production') {
+      const sent = await sendMail(
+        user.email,
+        'Paggo — redefinir sua senha',
+        `Olá, ${user.name}!
+
+Redefina sua senha abrindo este link (vale por 15 min):
+${resetPasswordLink(resetToken)}
+
+Se não foi você, ignore este e-mail — sua senha não muda.`,
+      );
+      // Dev/teste sem SMTP: ticket no corpo. Produção exige SMTP (env.ts) —
+      // o token nunca aparece na resposta nem em log.
+      if (!sent && process.env.NODE_ENV !== 'production') {
         res.json({ ...generic, devResetToken: resetToken });
         return;
       }
-      console.info(`[auth] reset de senha solicitado para ${user.id}`);
       res.json(generic);
     } catch (err) {
       next(err);

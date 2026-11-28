@@ -20,17 +20,23 @@ export interface StoredTransaction {
   recurring: boolean;
   /** Id do template que gerou este lançamento (só nas cópias). */
   originId?: string;
+  /** ID externo do extrato (import) — deduplica reimportações. */
+  externalId?: string;
 }
 
 export type TransactionInput = Omit<StoredTransaction, 'id' | 'originId' | 'recurring'> & {
   recurring?: boolean;
   accountId?: string | null;
+  /** ID externo do extrato (import) — usado para deduplicar reimportações. */
+  externalId?: string;
 };
 
 export interface TransactionStore {
   list(userId: string, month?: string): Promise<StoredTransaction[]>;
   /** Gera os lançamentos do mês para cada template recorrente (idempotente via originId). */
   materializeRecurring(userId: string, month: string): Promise<void>;
+  /** externalIds do usuário já gravados (dedup de import). */
+  listExternalIds(userId: string, ids: string[]): Promise<Set<string>>;
   /** Substitui a lista inteira (espelho da lista do cliente — mesmo papel do saveTransactions local). */
   replaceAll(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]>;
   create(userId: string, input: TransactionInput & { id?: string }): Promise<StoredTransaction>;
@@ -110,37 +116,49 @@ export class PrismaTransactionStore implements TransactionStore {
 
   async materializeRecurring(userId: string, month: string): Promise<void> {
     const [y, m] = month.split('-').map(Number);
-    const start = new Date(Date.UTC(y, m - 1, 1));
     const end = new Date(Date.UTC(y, m, 1));
     const templates = await this.prisma.transaction.findMany({
-      where: { userId, recurring: true, date: { lt: start } },
+      where: { userId, recurring: true, date: { lt: end } },
     });
+    if (!templates.length) return;
+    // Todas as cópias já geradas desses templates — qualquer mês faltante é preenchido,
+    // não só o consultado: abrir dezembro cobre outubro e novembro pulados.
     const copies = await this.prisma.transaction.findMany({
-      where: { userId, originId: { in: templates.map((t) => t.id) }, date: { gte: start, lt: end } },
-      select: { originId: true },
+      where: { userId, originId: { in: templates.map((t) => t.id) } },
+      select: { originId: true, date: true },
     });
-    const done = new Set(copies.map((c) => c.originId));
+    const done = new Set(copies.map((c) => `${c.originId}|${c.date.toISOString().slice(0, 7)}`));
+    const creates = [];
     for (const t of templates) {
-      if (done.has(t.id)) continue;
-      // Mantém o dia do mês do template (limitado ao último dia do mês alvo).
-      const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
-      const day = Math.min(new Date(t.date).getUTCDate(), lastDay);
-      await this.prisma.transaction.create({
-        data: {
-          userId,
-          accountId: t.accountId,
-          categoryId: t.categoryId,
-          kind: t.kind,
-          amount: t.amount,
-          date: new Date(Date.UTC(y, m - 1, day, 12)),
-          description: t.description,
-          method: t.method,
-          impulse: t.impulse,
-          recurring: false,
-          originId: t.id,
-        },
-      });
+      // Meses entre o mês seguinte ao do template e o mês alvo (inclusive).
+      const tDate = new Date(t.date);
+      let cy = tDate.getUTCFullYear();
+      let cm = tDate.getUTCMonth() + 1; // próximo mês
+      if (cm === 12) { cm = 0; cy += 1; }
+      while (cy < y || (cy === y && cm <= m - 1)) {
+        const key = `${t.id}|${cy}-${String(cm + 1).padStart(2, '0')}`;
+        if (!done.has(key)) {
+          const lastDay = new Date(Date.UTC(cy, cm + 1, 0)).getUTCDate();
+          const day = Math.min(tDate.getUTCDate(), lastDay);
+          creates.push({
+            userId,
+            accountId: t.accountId,
+            categoryId: t.categoryId,
+            kind: t.kind,
+            amount: t.amount,
+            date: new Date(Date.UTC(cy, cm, day, 12)),
+            description: t.description,
+            method: t.method,
+            impulse: t.impulse,
+            recurring: false,
+            originId: t.id,
+          });
+        }
+        cm += 1;
+        if (cm === 12) { cm = 0; cy += 1; }
+      }
     }
+    if (creates.length) await this.prisma.transaction.createMany({ data: creates });
   }
 
   async replaceAll(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]> {
@@ -171,9 +189,20 @@ export class PrismaTransactionStore implements TransactionStore {
     return this.list(userId);
   }
 
+  /** externalIds já gravados do usuário — o import pula os que repetirem. */
+  async listExternalIds(userId: string, ids: string[]): Promise<Set<string>> {
+    if (!ids.length) return new Set();
+    const rows = await this.prisma.transaction.findMany({
+      where: { userId, externalId: { in: ids } },
+      select: { externalId: true },
+    });
+    return new Set(rows.map((r) => r.externalId!));
+  }
+
   async create(userId: string, input: TransactionInput & { id?: string }): Promise<StoredTransaction> {
     const data = {
       accountId: input.accountId || (await this.primaryAccountId(userId)),
+      externalId: input.externalId ?? null,
       categoryId: await this.categoryId(userId, input.category),
       kind: input.kind,
       amount: input.amount,
@@ -232,22 +261,38 @@ export class InMemoryTransactionStore implements TransactionStore {
     return [...filtered].sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
   }
 
+  async listExternalIds(userId: string, ids: string[]): Promise<Set<string>> {
+    const items = this.byUser.get(userId) ?? [];
+    const wanted = new Set(ids);
+    return new Set(items.filter((t) => t.externalId && wanted.has(t.externalId)).map((t) => t.externalId!));
+  }
+
   async materializeRecurring(userId: string, month: string): Promise<void> {
     const items = this.byUser.get(userId) ?? [];
+    const [y, m] = month.split('-').map(Number);
     const templates = items.filter((t) => t.recurring && t.date < `${month}-01`);
+    const done = new Set(items.filter((t) => t.originId).map((t) => `${t.originId}|${t.date.slice(0, 7)}`));
     for (const t of templates) {
-      const exists = items.some((c) => c.originId === t.id && c.date.startsWith(month));
-      if (exists) continue;
-      const lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
-      const day = Math.min(Number(t.date.slice(8)), lastDay);
-      const copy: StoredTransaction = {
-        ...t,
-        id: `tx_mem_${this.seq++}`,
-        recurring: false,
-        originId: t.id,
-        date: `${month}-${String(day).padStart(2, '0')}`,
-      };
-      items.push(copy);
+      let cy = Number(t.date.slice(0, 4));
+      let cm = Number(t.date.slice(5, 7)) + 1; // mês seguinte ao do template (1-12)
+      if (cm === 13) { cm = 1; cy += 1; }
+      while (cy < y || (cy === y && cm <= m)) {
+        const key = `${t.id}|${cy}-${String(cm).padStart(2, '0')}`;
+        if (!done.has(key)) {
+          const lastDay = new Date(cy, cm, 0).getDate();
+          const day = Math.min(Number(t.date.slice(8)), lastDay);
+          items.push({
+            ...t,
+            id: `tx_mem_${this.seq++}`,
+            recurring: false,
+            originId: t.id,
+            date: `${cy}-${String(cm).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+          });
+          done.add(key);
+        }
+        cm += 1;
+        if (cm === 13) { cm = 1; cy += 1; }
+      }
     }
     this.byUser.set(userId, items);
   }

@@ -186,6 +186,17 @@ export function Dashboard({
 
   // Banner suave de confirmação de e-mail (contas criadas por e-mail não verificadas)
   const [verifyState, setVerifyState] = useState<'idle' | 'sent' | 'done'>('idle');
+
+  // Chegou pelo link do e-mail antes de logar (?verify=): o AuthPage guardou o
+  // ticket e aqui, já autenticado, concluímos a confirmação.
+  useEffect(() => {
+    const pending = sessionStorage.getItem('paggo:pending-verify');
+    if (!pending) return;
+    sessionStorage.removeItem('paggo:pending-verify');
+    void verifyEmailRemote(pending)
+      .then(() => setVerifyState('done'))
+      .catch(() => {});
+  }, []);
   const verifyEmail = async () => {
     try {
       const token = await sendEmailVerificationRemote();

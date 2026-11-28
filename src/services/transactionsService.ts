@@ -61,9 +61,23 @@ export async function loadTransactionsRemote(user: AuthUser, profile: UserFinanc
   }
 }
 
+/** Assinantes do estado de sync pendente (a UI mostra o aviso "não sincronizado"). */
+type SyncListener = (pending: boolean) => void;
+const syncListeners = new Set<SyncListener>();
+const setSyncPending = (value: boolean) => {
+  if (syncPending === value) return;
+  syncPending = value;
+  for (const l of syncListeners) l(value);
+};
+/** Escuta mudanças do estado "há alterações não sincronizadas". Devolve a limpeza. */
+export const onSyncPending = (listener: SyncListener) => {
+  syncListeners.add(listener);
+  return () => syncListeners.delete(listener);
+};
+
 /** Falhou remoto? Volta para 'bulk': a próxima gravação reenvia a lista inteira. */
 const failToBulk = () => {
-  syncPending = true;
+  setSyncPending(true);
   remoteSync = 'bulk';
 };
 
@@ -72,7 +86,7 @@ export function pushRemoteTransaction(t: Transaction): void {
   if (remoteSync !== 'per-id' || !readAuthToken() || isDemoSession()) return;
   apiRequest('/transactions', { method: 'POST', body: JSON.stringify(t) })
     .then(() => {
-      syncPending = false;
+      setSyncPending(false);
     })
     .catch(failToBulk);
 }
@@ -81,7 +95,7 @@ export function patchRemoteTransaction(t: Transaction): void {
   if (remoteSync !== 'per-id' || !readAuthToken() || isDemoSession()) return;
   apiRequest(`/transactions/${encodeURIComponent(t.id)}`, { method: 'PUT', body: JSON.stringify(t) })
     .then(() => {
-      syncPending = false;
+      setSyncPending(false);
     })
     .catch(failToBulk);
 }
@@ -90,7 +104,7 @@ export function removeRemoteTransaction(id: string): void {
   if (remoteSync !== 'per-id' || !readAuthToken() || isDemoSession()) return;
   apiRequest(`/transactions/${encodeURIComponent(id)}`, { method: 'DELETE' })
     .then(() => {
-      syncPending = false;
+      setSyncPending(false);
     })
     .catch(failToBulk);
 }
@@ -102,10 +116,10 @@ let syncPending = false;
 async function mirrorToApi(items: Transaction[], attempt = 0): Promise<void> {
   try {
     await apiRequest('/transactions', { method: 'PUT', body: JSON.stringify({ items }) });
-    syncPending = false;
+    setSyncPending(false);
     remoteSync = 'per-id';
   } catch {
-    syncPending = true;
+    setSyncPending(true);
     console.warn('[paggo] transações não sincronizadas — nova tentativa agendada.');
     if (attempt < 2) setTimeout(() => void mirrorToApi(items, attempt + 1), 3000 * (attempt + 1));
   }
@@ -121,3 +135,9 @@ export function saveTransactions(userId: string, items: Transaction[]) {
 
 /** Indica se a última tentativa de sincronizar transações falhou (UI pode mostrar aviso). */
 export const hasPendingSync = () => syncPending;
+
+/** Tenta sincronizar agora (banner "tentar de novo" / evento 'online'). */
+export function retrySyncNow(userId: string, items: Transaction[]): void {
+  if (!readAuthToken() || isDemoSession()) return;
+  void mirrorToApi(items);
+}

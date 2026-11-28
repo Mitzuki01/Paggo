@@ -5,11 +5,14 @@ import { activeProfile } from '../data/defaultFinancialProfile';
 import type { Transaction, TransactionInput } from '../types/transactions';
 import { newId } from '../data/transactionSeed';
 import {
+  hasPendingSync,
   loadTransactions,
   loadTransactionsRemote,
+  onSyncPending,
   patchRemoteTransaction,
   pushRemoteTransaction,
   removeRemoteTransaction,
+  retrySyncNow,
   saveTransactions,
 } from '../services/transactionsService';
 import { readAuthToken } from '../services/apiClient';
@@ -23,6 +26,10 @@ interface TransactionsContextType {
   restoreTransaction: (t: Transaction) => void;
   /** Recarrega a lista do servidor (usado depois de importar extrato). */
   refreshRemote: () => void;
+  /** Há alterações que ainda não subiram para o servidor (falha de rede/API). */
+  syncPending: boolean;
+  /** Tenta sincronizar de novo agora (banner de aviso / volta da rede). */
+  retrySync: () => void;
 }
 
 const TransactionsContext = createContext<TransactionsContextType | undefined>(undefined);
@@ -107,6 +114,14 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     [setItems],
   );
 
+  // Aviso de sync pendente: o service avisa quando uma gravação falha/recupera.
+  const [syncPending, setSyncPending] = useState(hasPendingSync());
+  useEffect(() => onSyncPending(setSyncPending), []);
+
+  const retrySync = useCallback(() => {
+    retrySyncNow(state.userId, items);
+  }, [state.userId, items]);
+
   const refreshRemote = useCallback(() => {
     if (!user || !readAuthToken()) return;
     void loadTransactionsRemote(user, profile).then((remote) => {
@@ -116,8 +131,11 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [userId]);
 
   const value = useMemo(
-    () => ({ transactions: items, addTransaction, updateTransaction, removeTransaction, restoreTransaction, refreshRemote }),
-    [items, addTransaction, updateTransaction, removeTransaction, restoreTransaction, refreshRemote],
+    () => ({
+      transactions: items, addTransaction, updateTransaction, removeTransaction,
+      restoreTransaction, refreshRemote, syncPending, retrySync,
+    }),
+    [items, addTransaction, updateTransaction, removeTransaction, restoreTransaction, refreshRemote, syncPending, retrySync],
   );
 
   return <TransactionsContext.Provider value={value}>{children}</TransactionsContext.Provider>;

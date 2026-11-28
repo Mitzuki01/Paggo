@@ -17,6 +17,12 @@ export interface EnvConfig {
   enableDemo: boolean;
   /** Senha da conta demo — obrigatória para login demo quando ENABLE_DEMO=true. */
   demoPassword: string;
+  /** SMTP transacional (ex.: smtps://user:pass@host). Obrigatório em produção — verificação e reset dependem dele. */
+  smtpUrl: string;
+  /** Remetente dos e-mails transacionais. */
+  mailFrom: string;
+  /** URL pública do app — base dos links de verificação/reset enviados por e-mail. */
+  appUrl: string;
 }
 
 const DEV_DEFAULTS = {
@@ -41,6 +47,9 @@ const rawSchema = z.object({
   FIRECRAWL_API_KEY: z.string().trim().optional(),
   ENABLE_DEMO: z.string().optional(),
   DEMO_PASSWORD: z.string().optional(),
+  SMTP_URL: z.string().trim().optional(),
+  MAIL_FROM: z.string().trim().optional(),
+  APP_URL: z.string().trim().optional(),
 });
 
 /** Segredos que precisam ser explícitos, fortes e únicos em produção. */
@@ -93,6 +102,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
     if (raw.CORS_ORIGIN && corsOrigin === DEV_DEFAULTS.corsOrigin)
       problems.push('CORS_ORIGIN está igual ao valor de desenvolvimento.');
     if (corsOrigin.split(',').some((o) => o.trim() === '*')) problems.push('CORS_ORIGIN não aceita curinga (*) em produção.');
+    // Sem SMTP os fluxos de verificação e recuperação de senha não funcionam de verdade.
+    if (!raw.SMTP_URL) problems.push('SMTP_URL é obrigatório em produção (verificação de e-mail e reset de senha).');
+    if (!raw.APP_URL) problems.push('APP_URL é obrigatório em produção (links enviados por e-mail).');
     if (problems.length > 0) {
       throw new Error(`[env] Configuração insegura para produção:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
     }
@@ -127,6 +139,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
     firecrawlApiKey: raw.FIRECRAWL_API_KEY ?? '',
     enableDemo: raw.ENABLE_DEMO === 'true',
     demoPassword: raw.DEMO_PASSWORD ?? '',
+    smtpUrl: raw.SMTP_URL ?? '',
+    mailFrom: raw.MAIL_FROM ?? 'Paggo <noreply@paggo.app>',
+    appUrl: (raw.APP_URL ?? 'http://localhost:5173').replace(/\/$/, ''),
   };
 }
 

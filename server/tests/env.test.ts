@@ -9,6 +9,8 @@ const PROD_SECRETS = {
   LGPD_ENCRYPTION_KEY: 'chave-lgpd-de-producao-com-mais-de-32-chars',
   LGPD_HASH_SECRET: 'hash-lgpd-de-producao-com-mais-de-32-chars',
   CORS_ORIGIN: 'https://paggo.exemplo.com',
+  SMTP_URL: 'smtps://user:pass@smtp.exemplo.com',
+  APP_URL: 'https://paggo.exemplo.com',
 };
 
 test('produção: falha sem segredos e lista todos os problemas', () => {

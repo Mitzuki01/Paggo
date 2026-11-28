@@ -127,6 +127,8 @@ model Transaction {
   recurring   Boolean         @default(false)
   /** Lançamento gerado a partir de um template recorrente (deduplica a materialização). */
   originId    String?         @map("origin_id")
+  /** ID externo do extrato (OFX FITID ou hash CSV) — impede reimportar a mesma linha. */
+  externalId  String?         @map("external_id")
 
   user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   account     Account?        @relation(fields: [accountId], references: [id], onDelete: SetNull)

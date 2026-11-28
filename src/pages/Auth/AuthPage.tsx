@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   LuArrowRight,
   LuCheck,
@@ -24,8 +24,8 @@ import { readText, removeItem, writeText } from '../../services/storage';
 import { usePrefs } from '../../hooks/usePrefs';
 import { AccessibilityBar, GoogleIcon } from './AuthWidgets';
 import { SignupPage } from './SignupPage';
-import { ApiError } from '../../services/apiClient';
-import { forgotPasswordRemote, resetPasswordRemote } from '../../services/authService';
+import { ApiError, readAuthToken } from '../../services/apiClient';
+import { forgotPasswordRemote, resetPasswordRemote, verifyEmailRemote } from '../../services/authService';
 import styles from './AuthPage.module.css';
 import { legalHref } from '../Legal/legalRoute';
 
@@ -54,6 +54,40 @@ export const AuthPage: React.FC = () => {
     setError('');
     setInfo('');
   };
+
+  // Links enviados por e-mail (?reset= e ?verify=): tratados uma vez ao abrir a tela.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reset = params.get('reset');
+    const verify = params.get('verify');
+    if (!reset && !verify) return;
+    window.history.replaceState({}, '', window.location.pathname);
+    // Assíncrono: setState fora do caminho síncrono do efeito (regra react-hooks).
+    queueMicrotask(() => {
+    if (reset) {
+      const newPassword = window.prompt('Digite sua nova senha (mínimo 8 caracteres):') ?? '';
+      if (newPassword.length < 8) {
+        setError('A senha precisa ter pelo menos 8 caracteres.');
+        return;
+      }
+      resetPasswordRemote(reset, newPassword)
+        .then(() => setInfo('Senha redefinida! Faça login com a nova senha.'))
+        .catch((err) => setError(err instanceof Error ? err.message : 'Link de redefinição inválido ou expirado.'));
+      return;
+    }
+    // Verify: se já está logado confirma na hora; senão guarda para o Dashboard concluir.
+    if (verify) {
+      if (readAuthToken()) {
+        verifyEmailRemote(verify)
+          .then(() => setInfo('E-mail confirmado! Obrigado.'))
+          .catch(() => setError('Link de confirmação inválido ou expirado.'));
+      } else {
+        sessionStorage.setItem('paggo:pending-verify', verify);
+        setInfo('Faça login para concluir a confirmação do seu e-mail.');
+      }
+    }
+    });
+  }, []);
 
   const switchMode = (next: 'login' | 'register') => {
     resetMessages();

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 /**
  * Parser de extratos bancários para a importação de transações.
  * Suporta OFX (SGML dos bancos BR) e CSV simples (data;descricao;valor ou com vírgula).
@@ -8,9 +9,15 @@ export interface ImportedTransaction {
   amount: number;
   date: string; // aaaa-mm-dd
   description: string;
+  /** ID estável do lançamento no extrato — OFX usa FITID; CSV usa hash da linha. Reimportar o mesmo arquivo não duplica. */
+  externalId: string;
 }
 
 const clean = (v: string) => v.replace(/\s+/g, ' ').trim();
+
+/** Hash estável de uma linha CSV (sem FITID no formato). */
+const csvFingerprint = (date: string, description: string, amount: number) =>
+  createHash('sha256').update(`${date}|${amount.toFixed(2)}|${description.toLowerCase()}`).digest('hex').slice(0, 32);
 
 /** OFX: <STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20250110120000<TRNAMT>-45.90<MEMO>IFOOD */
 export function parseOfx(content: string): ImportedTransaction[] {
@@ -25,11 +32,14 @@ export function parseOfx(content: string): ImportedTransaction[] {
     const rawDate = get('DTPOSTED').replace(/\[.*\]/, '').slice(0, 8);
     const memo = get('MEMO') || get('NAME') || 'Sem descrição';
     if (!Number.isFinite(rawAmount) || rawAmount === 0 || !/^\d{8}$/.test(rawDate)) continue;
+    // FITID é o identificador oficial do OFX; na falta, hash dos campos.
+    const fitid = get('FITID') || createHash('sha256').update(block).digest('hex').slice(0, 32);
     out.push({
       kind: rawAmount > 0 ? 'receita' : 'despesa',
       amount: Math.abs(rawAmount),
       date: `${rawDate.slice(0, 4)}-${rawDate.slice(4, 6)}-${rawDate.slice(6, 8)}`,
       description: memo.slice(0, 200),
+      externalId: fitid.slice(0, 64),
     });
   }
   return out;
@@ -60,7 +70,13 @@ export function parseCsv(content: string): ImportedTransaction[] {
         : digits.replace(',', '.');
     const value = Number(norm);
     if (!Number.isFinite(value) || value === 0) continue;
-    out.push({ kind: value > 0 ? 'receita' : 'despesa', amount: Math.abs(value), date, description: rawDesc.slice(0, 200) });
+    out.push({
+      kind: value > 0 ? 'receita' : 'despesa',
+      amount: Math.abs(value),
+      date,
+      description: rawDesc.slice(0, 200),
+      externalId: csvFingerprint(date, rawDesc.toLowerCase(), Math.abs(value)),
+    });
   }
   return out;
 }

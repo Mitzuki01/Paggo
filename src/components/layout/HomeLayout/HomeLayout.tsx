@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TopNav, type PageId } from '../TopNav/TopNav';
 import { Dashboard } from '../../../pages/Dashboard/Dashboard';
 import { TransactionsPage } from '../../../pages/Transactions/TransactionsPage';
@@ -15,6 +15,7 @@ import { AssistantChat } from '../../ai/AssistantChat';
 import { buildAiUiContext } from '../../../services/aiService';
 import { FONT_STEPS } from '../../../constants/palettes';
 import { monthLabel } from '../../../utils/dates';
+import { useTransactions } from '../../../context/TransactionsContext';
 import styles from './HomeLayout.module.css';
 
 /** Todas as abas do menu têm tela. */
@@ -35,6 +36,15 @@ export function HomeLayout() {
   const [page, navigate] = useStoredPage(READY_PAGES, 'Dashboard');
   // Dentro de Transações: "Lançamentos" ou "Limites do mês" (também fica salvo para o F5)
   const [txView, changeTxView] = useStoredPage(TX_VIEWS, 'lancamentos', 'transactionsView');
+
+  // Falha de sync: aviso visível + retry automático quando a rede volta.
+  const { syncPending, retrySync } = useTransactions();
+  useEffect(() => {
+    if (!syncPending) return;
+    const online = () => retrySync();
+    window.addEventListener('online', online);
+    return () => window.removeEventListener('online', online);
+  }, [syncPending, retrySync]);
 
   // Assistente: respostas locais usam os mesmos números dos cards (mesmo sem API)
   const { subscriptions, categoryBudgets } = useFinance();
@@ -62,6 +72,12 @@ export function HomeLayout() {
       style={{ fontSize: `${Math.round(16 * fontScale)}px` }}
     >
       <div className={styles.inner}>
+        {syncPending && (
+          <div className={styles.syncBanner} role="alert">
+            <span>Não consegui salvar suas últimas mudanças no servidor.</span>
+            <button type="button" onClick={retrySync}>Tentar de novo</button>
+          </div>
+        )}
         <TopNav
           dark={dark}
           onToggleTheme={toggleTheme}

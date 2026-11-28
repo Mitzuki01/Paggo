@@ -50,7 +50,11 @@ test('parseOfx: extrai lançamentos débito/crédito com data ISO', () => {
 </BANKTRANLIST>`;
   const items = parseOfx(ofx);
   assert.equal(items.length, 2);
-  assert.deepEqual(items[0], { kind: 'despesa', amount: 45.9, date: '2025-01-10', description: 'IFOOD' });
+  assert.equal(items[0]!.kind, 'despesa');
+  assert.equal(items[0]!.amount, 45.9);
+  assert.equal(items[0]!.date, '2025-01-10');
+  assert.equal(items[0]!.description, 'IFOOD');
+  assert.ok(items[0]!.externalId.length > 0); // hash do bloco (sem FITID)
   assert.equal(items[1]!.kind, 'receita');
   assert.equal(items[1]!.date, '2025-01-05');
 });
@@ -62,7 +66,11 @@ test('parseCsv: formatos BR e ISO, valores negativos = despesa', () => {
 linha lixo sem colunas`;
   const items = parseCsv(csv);
   assert.equal(items.length, 2);
-  assert.deepEqual(items[0], { kind: 'despesa', amount: 1234.56, date: '2025-01-10', description: 'Mercado' });
+  assert.equal(items[0]!.kind, 'despesa');
+  assert.equal(items[0]!.amount, 1234.56);
+  assert.equal(items[0]!.date, '2025-01-10');
+  assert.equal(items[0]!.description, 'Mercado');
+  assert.ok(items[0]!.externalId.length > 0);
   assert.equal(items[1]!.kind, 'receita');
   assert.equal(items[1]!.amount, 2500);
 });
@@ -171,6 +179,64 @@ test('recorrência: materializa o mês seguinte uma única vez (idempotente)', a
     // template original continua recorrente
     const all = (await (await fetch(`${srv.baseUrl}/transactions`, { headers: auth })).json()) as { items: { description: string; recurring: boolean }[] };
     assert.ok(all.items.some((t) => t.description === 'Aluguel' && t.recurring));
+  } finally {
+    await srv.close();
+  }
+});
+
+test('import é idempotente: reimportar o mesmo extrato pula duplicatas', async () => {
+  const srv = await startTestServer();
+  try {
+    const token = await register(srv.baseUrl, 'p3.dedup@paggo.com');
+    const auth = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+    const body = JSON.stringify({ content: 'data;descricao;valor\n05/01/2025;Padaria;-12,50\n06/01/2025;Salario;3000,00' });
+
+    const first = (await (await fetch(`${srv.baseUrl}/transactions/import`, { method: 'POST', headers: auth, body })).json()) as { imported: number; skipped: number };
+    assert.equal(first.imported, 2);
+
+    const second = (await (await fetch(`${srv.baseUrl}/transactions/import`, { method: 'POST', headers: auth, body })).json()) as { imported: number; skipped: number };
+    assert.equal(second.imported, 0);
+    assert.equal(second.skipped, 2);
+
+    const list = (await (await fetch(`${srv.baseUrl}/transactions`, { headers: auth })).json()) as { items: unknown[] };
+    assert.equal(list.items.length, 2);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('data futura é rejeitada com 400', async () => {
+  const srv = await startTestServer();
+  try {
+    const token = await register(srv.baseUrl, 'p3.fut@paggo.com');
+    const auth = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+    const res = await fetch(`${srv.baseUrl}/transactions`, {
+      method: 'POST',
+      headers: auth,
+      body: JSON.stringify({ date: '2099-12-31', description: 'Futura', amount: 10, kind: 'despesa', category: 'outros', method: 'pix' }),
+    });
+    assert.equal(res.status, 400);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('recorrência preenche meses pulados (template set → abrir dez cobre out e nov)', async () => {
+  const srv = await startTestServer();
+  try {
+    const token = await register(srv.baseUrl, 'p3.gap@paggo.com');
+    const auth = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+    await fetch(`${srv.baseUrl}/transactions`, {
+      method: 'POST',
+      headers: auth,
+      body: JSON.stringify({ date: '2025-09-05', description: 'Aluguel', amount: 1200, kind: 'despesa', category: 'moradia', method: 'deposito', recurring: true }),
+    });
+    // Abre direto dezembro: materialização cobre out, nov e dez.
+    await fetch(`${srv.baseUrl}/transactions?month=2025-12`, { headers: auth });
+    for (const mo of ['2025-10', '2025-11', '2025-12']) {
+      const l = (await (await fetch(`${srv.baseUrl}/transactions?month=${mo}`, { headers: auth })).json()) as { items: { description: string }[] };
+      assert.equal(l.items.filter((t) => t.description === 'Aluguel').length, 1, `faltou em ${mo}`);
+    }
   } finally {
     await srv.close();
   }
