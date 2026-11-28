@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createApp } from '../src/app.js';
+import { env } from '../src/config/env.js';
 import { InMemoryUserStore } from '../src/repositories/userRepository.js';
 import { InMemoryTransactionStore } from '../src/repositories/transactionRepository.js';
 import { resetAiUsage } from '../src/routes/ai.js';
@@ -36,6 +37,9 @@ async function registerAndOnboard(baseUrl: string, email: string, cpf: string) {
 
 test('Bloco 4: cota do plano grátis — 1 plano e 10 perguntas de IA por mês', async () => {
   resetAiUsage();
+  // Cota não depende do motor: sem chave o fallback local responde rápido e
+  // o teste não fica refém de rede nem de cota real do Gemini.
+  env.geminiApiKey = '';
   const srv = await startTestServer();
   try {
     const post = await registerAndOnboard(srv.baseUrl, 'julia.bloco4@paggo.com', '529.982.247-25');

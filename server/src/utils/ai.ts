@@ -44,7 +44,7 @@ livre (Dica ou Atenção). Valores em reais do contexto, prazos concretos.`;
 
 const PLAN_TAG = new Set(['Meta', 'Economia', 'Dica', 'Atenção']);
 
-async function gemini(prompt: string, system: string, maxTokens = 512): Promise<string | null> {
+async function gemini(prompt: string, system: string, maxTokens = 1024): Promise<string | null> {
   if (!env.geminiApiKey) return null;
   try {
     const res = await fetch(
@@ -55,7 +55,9 @@ async function gemini(prompt: string, system: string, maxTokens = 512): Promise<
         body: JSON.stringify({
           system_instruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens },
+          // thinkingBudget 0: Gemini 3 "pensa" antes de responder e os tokens de
+          // raciocínio contam no maxOutputTokens — sem isso a resposta corta no meio.
+          generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens, thinkingConfig: { thinkingBudget: 0 } },
         }),
         signal: AbortSignal.timeout(15000),
       },
@@ -221,6 +223,6 @@ export function buildLocalChatReply(message: string, ctx: AiContext): string {
 export async function chat(message: string, ctx: AiContext, history: { role: string; text: string }[] = []): Promise<{ reply: string; source: 'gemini' | 'local' }> {
   const hist = history.slice(-6).map((h) => `${h.role === 'user' ? 'Pessoa' : 'Paggo'}: ${h.text}`).join('\n');
   const prompt = `${hist ? `${hist}\n` : ''}Pessoa: ${message}\n\nContexto financeiro (JSON, use os números quando útil): ${ctxJson(ctx)}`;
-  const raw = await gemini(prompt, ASSISTANT_SYSTEM_PROMPT, 256);
+  const raw = await gemini(prompt, ASSISTANT_SYSTEM_PROMPT, 512);
   return raw ? { reply: raw.trim(), source: 'gemini' } : { reply: buildLocalChatReply(message, ctx), source: 'local' };
 }

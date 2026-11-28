@@ -120,7 +120,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
     googleClientId: raw.GOOGLE_CLIENT_ID ?? '',
     corsOrigin,
     geminiApiKey: raw.GEMINI_API_KEY ?? '',
-    geminiModel: raw.GEMINI_MODEL ?? 'gemini-flash-latest',
+    geminiModel: raw.GEMINI_MODEL ?? 'gemini-3-flash-preview',
     enableDemo: raw.ENABLE_DEMO === 'true',
     demoPassword: raw.DEMO_PASSWORD ?? '',
   };

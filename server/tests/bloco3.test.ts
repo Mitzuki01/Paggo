@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createApp } from '../src/app.js';
+import { env } from '../src/config/env.js';
 import { InMemoryUserStore } from '../src/repositories/userRepository.js';
 import { InMemoryTransactionStore } from '../src/repositories/transactionRepository.js';
 import { buildLocalChatReply, buildLocalPlan, type AiContext } from '../src/utils/ai.js';
@@ -63,6 +64,10 @@ test('assistente local: responde as perguntas da demo em linguagem simples', () 
 });
 
 test('Bloco 3: cofrinho com aporte que deduz do saldo -> plano IA -> assistente', async () => {
+  // Sem chave o caminho determinístico é o esperado — o teste não pode depender
+  // de uma GEMINI_API_KEY real existir no .env da máquina.
+  const keyBackup = env.geminiApiKey;
+  env.geminiApiKey = '';
   const srv = await startTestServer();
   try {
     // Cadastro + onboarding com meta e teto de alimentação
@@ -151,5 +156,6 @@ test('Bloco 3: cofrinho com aporte que deduz do saldo -> plano IA -> assistente'
     assert.equal(empty.status, 400);
   } finally {
     await srv.close();
+    env.geminiApiKey = keyBackup;
   }
 });
