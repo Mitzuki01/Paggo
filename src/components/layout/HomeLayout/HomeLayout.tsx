@@ -37,7 +37,7 @@ export function HomeLayout() {
 
   // Assistente: respostas locais usam os mesmos números dos cards (mesmo sem API)
   const { subscriptions, categoryBudgets } = useFinance();
-  const { totals: goalTotals } = useGoals(month);
+  const { totals: goalTotals, deposit: goalDeposit } = useGoals(month);
   const summary = useMonthFinance(month);
   const focusGoal = [...goalTotals.active].sort((a, b) => a.left - b.left)[0];
   const chatUi = buildAiUiContext({
@@ -45,7 +45,7 @@ export function HomeLayout() {
     expense: summary.totalOut,
     budgets: categoryBudgets,
     subscriptionsTotal: subscriptions.reduce((acc, s) => acc + (s.price || 0), 0),
-    goal: focusGoal ? { title: focusGoal.title, left: focusGoal.left, progress: focusGoal.progress } : null,
+    goal: focusGoal ? { id: focusGoal.id, title: focusGoal.title, left: focusGoal.left, progress: focusGoal.progress } : null,
   });
 
   const openTransactions = (view: TransactionsView) => {
@@ -88,7 +88,11 @@ export function HomeLayout() {
           />
         )}
       </div>
-      <AssistantChat ui={chatUi} />
+      <AssistantChat
+        ui={chatUi}
+        onDepositGoal={(id) => goalDeposit(id, 50)}
+        onOpenTransactions={() => openTransactions('lancamentos')}
+      />
     </div>
   );
 }

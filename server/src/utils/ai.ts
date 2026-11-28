@@ -20,9 +20,27 @@ export interface AiContext {
   fixedBillsTotal: number;
   subscriptionsTotal: number;
   categories: Array<{ category: string; monthlyLimit: number; spent: number }>;
-  piggyBanks: Array<{ goalAmount: number; savedAmount: number; progressPct: number; title?: string }>;
+  piggyBanks: Array<{ id?: string | number; goalAmount: number; savedAmount: number; progressPct: number; title?: string }>;
   /** Totais do mês atual, vindos das transações. */
   month: { income: number; expense: number; balance: number };
+  /** Dias restantes no mês corrente. */
+  daysLeftInMonth?: number;
+  /** 3 maiores gastos do mês (categoria + valor — sem descrição, LGPD). */
+  topExpenses?: Array<{ category: string; amount: number }>;
+  /** Boletos vencidos ou vencendo hoje. */
+  overdueBills?: Array<{ name: string; amount: number; status: 'overdue' | 'today' }>;
+  /** Cotações de mercado (Firecrawl; pode estar ausente). */
+  market?: { usd: number; usdChangePct: number };
+  /** Assinaturas com o preço atual no site oficial, quando disponível. */
+  subscriptions?: Array<{ name: string; price: number; service?: string; sitePrice?: number }>;
+}
+
+/** Ação executável sugerida na resposta do chat (renderizada como botão no front). */
+export interface ChatAction {
+  type: 'deposit-goal' | 'log-expense';
+  label: string;
+  /** deposit-goal: índice do cofrinho no perfil. log-expense: id da categoria. */
+  target: number | string;
 }
 
 export const ASSISTANT_SYSTEM_PROMPT = `Você é o Paggo, o assistente financeiro do app de mesmo nome.
@@ -31,8 +49,9 @@ Regras de personalidade:
 - Linguagem coloquial, como uma amiga que entende de dinheiro. Empatia primeiro.
 - É PROIBIDO usar jargões: "CDI", "EBITDA", "amortização", "fluxo de caixa", "rentabilidade", "ativo", "passivo".
 - Diga "dinheiro que entrou", "dinheiro que saiu", "quanto sobrou", "teto de gastos".
-- Use os números do contexto quando existirem (limites, metas, boletos). Nunca peça dados pessoais.
-- Não invente números: se faltar informação, diga o que a pessoa pode conferir no app.`;
+- Use os números do contexto quando existirem (limites, metas, boletos, cotações, dias restantes). Nunca peça dados pessoais.
+- Não invente números: se faltar informação, diga o que a pessoa pode conferir no app.
+- Quando fizer sentido, aponte o próximo passo prático (guardar no cofrinho, revisar uma categoria, anotar um gasto).`;
 
 const PLAN_SYSTEM_PROMPT = `${ASSISTANT_SYSTEM_PROMPT}
 
@@ -169,11 +188,100 @@ export async function generatePlan(ctx: AiContext): Promise<{ actions: AiPlanAct
 
 const norm = (s: string) => s.toLowerCase();
 
+/** Palavras da pergunta → categoria do contexto ("pizza|ifood|mercado" → alimentacao etc.). */
+const CATEGORY_WORDS: [RegExp, RegExp][] = [
+  [/aliment|comida|mercado|delivery|ifood|pizza|lanche|restaurante|supermercado/i, /aliment|mercado/i],
+  [/transporte|uber|99|gasolina|combustível|combustivel|ônibus|onibus|metrô|metro/i, /transport/i],
+  [/saúde|saude|remédio|remedio|farmácia|farmacia|médico|medico/i, /sa[úu]de/i],
+  [/lazer|cinema|jogo|game|show|bar|viagem|passeio/i, /lazer/i],
+  [/educa|curso|faculdade|livro|escola/i, /educa/i],
+  [/casa|aluguel|luz|energia|condomínio|condominio|internet/i, /casa|moradia/i],
+  [/assinatura|netflix|spotify|streaming|prime/i, /assinatura/i],
+  [/compra|roupa|shopping|loja|pessoal/i, /pessoais|compra/i],
+];
+
+function categoryFromMessage(m: string): RegExp | null {
+  return CATEGORY_WORDS.find(([re]) => re.test(m))?.[1] ?? null;
+}
+
+/** Ações práticas por intenção — independente de a resposta vir do Gemini ou do fallback. */
+export function chatActionsFor(message: string, ctx: AiContext): ChatAction[] {
+  const m = norm(message);
+  const goalIdx = ctx.piggyBanks.findIndex((g) => g.goalAmount > g.savedAmount);
+  const actions: ChatAction[] = [];
+
+  if (/guardar|depositar|aporte|juntar|cofrinho|meta/.test(m) && goalIdx >= 0) {
+    const goal = ctx.piggyBanks[goalIdx];
+    if (goal.id) actions.push({ type: 'deposit-goal', label: 'Guardar R$ 50 agora', target: goal.id });
+  }
+  // "Anotar esse gasto" só em afirmações/pedidos — perguntas ("quanto gastei?") não levam botão.
+  const isQuestion = /quanto|qual|como|posso|por que|porque/.test(m);
+  if (/pizza|ifood|delivery|lanche|hamburg|restaurante/.test(m) || (!isQuestion && /gastei|comprei|paguei/.test(m))) {
+    actions.push({ type: 'log-expense', label: 'Anotar esse gasto', target: 'outros' });
+  }
+  return actions;
+}
+
 /** Respostas determinísticas do assistente (fallback): cobrem as perguntas da demo e casos comuns. */
 export function buildLocalChatReply(message: string, ctx: AiContext): string {
   const m = norm(message);
   const brl = (v: number) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
   const food = ctx.categories.find((c) => /aliment|mercado|delivery|comida/i.test(c.category));
+
+  // "quanto gastei com/em X?" → soma real da categoria no mês
+  if (/quanto gastei|gasto com|gastei em|gastei no|gastei na/.test(m)) {
+    const re = categoryFromMessage(m);
+    const cat = re ? ctx.categories.find((c) => re.test(c.category)) : null;
+    if (cat) {
+      const lim = cat.monthlyLimit > 0 ? ` do teto de ${brl(cat.monthlyLimit)}` : '';
+      return `Este mês já saíram ${brl(cat.spent)} em ${cat.category.toLowerCase()}${lim}. ${cat.monthlyLimit > 0 && cat.spent / cat.monthlyLimit >= 0.8 ? 'Olho nela — passou de 80% do combinado.' : ''}`;
+    }
+    return `Este mês saíram ${brl(ctx.month.expense)} no total. Me diz a categoria (comida, transporte, assinatura…) que eu detalho.`;
+  }
+
+  // "qual meu maior gasto?" → top real do mês
+  if (/maior gasto|gastando mais|onde mais gasto|mais pesou/.test(m)) {
+    const top = ctx.topExpenses?.[0];
+    if (top) return `O maior gasto do mês até agora é em ${top.category.toLowerCase()}: ${brl(top.amount)}. ${ctx.topExpenses && ctx.topExpenses.length > 1 ? `Depois vem ${ctx.topExpenses[1].category.toLowerCase()} (${brl(ctx.topExpenses[1].amount)}).` : ''}`;
+    return 'Ainda não vi gastos registrados no mês — anota o primeiro na aba Transações que eu começo a acompanhar.';
+  }
+
+  // "dólar tá alto?" → cotação real do Firecrawl
+  if (/dólar|dolar|cotação|cotacao|euro/.test(m)) {
+    if (ctx.market) {
+      const dir = ctx.market.usdChangePct >= 0 ? 'subiu' : 'caiu';
+      return `O dólar está em ${brl(ctx.market.usd)} hoje e ${dir} ${Math.abs(ctx.market.usdChangePct).toFixed(1)}% na variação recente.`;
+    }
+    return 'Não consegui a cotação agora — o card "Mercado hoje" no Dashboard mostra o valor atualizado.';
+  }
+
+  // "netflix/spotify subiu?" → preço oficial do site (Firecrawl)
+  if (/subiu|aumentou|ficou mais caro/.test(m) && ctx.subscriptions?.length) {
+    const diff = ctx.subscriptions.find((s) => s.sitePrice != null && Math.abs(s.sitePrice - s.price) >= 0.5);
+    if (diff?.sitePrice != null) {
+      const dir = diff.sitePrice > diff.price ? `subiu para ${brl(diff.sitePrice)}` : `caiu para ${brl(diff.sitePrice)}`;
+      return `Sim! No site oficial, "${diff.name}" ${dir} — você paga ${brl(diff.price)}. Vale conferir se vale manter.`;
+    }
+    return 'Pelos preços oficiais que consultei, suas assinaturas seguem no valor combinado. Se algo mudou na sua fatura, confere na aba Assinaturas.';
+  }
+
+  // "fim do mês / dias que faltam / quanto posso gastar por dia"
+  if (/fim do mês|fim de mês|dias restantes|por dia|até o dia|receber|salário cai/.test(m)) {
+    if (ctx.daysLeftInMonth != null) {
+      const { balance } = ctx.month;
+      const perDay = ctx.daysLeftInMonth > 0 ? balance / ctx.daysLeftInMonth : balance;
+      if (balance > 0) return `Faltam ${ctx.daysLeftInMonth} dias para o mês virar e sobraram ${brl(balance)}. Dá cerca de ${brl(Math.max(perDay, 0))} por dia sem apertar.`;
+      return `Faltam ${ctx.daysLeftInMonth} dias e o mês já está ${brl(-balance)} no vermelho — melhor segurar os gastos livres até a virada.`;
+    }
+    return 'Conta os dias até a virada do mês e divide o que sobrou — é a forma mais simples de não apertar no fim.';
+  }
+
+  // boletos vencidos com dados reais
+  if (/boleto|conta vencida|vencido|atrasad/.test(m) && ctx.overdueBills?.length) {
+    const b = ctx.overdueBills[0];
+    return `Atenção: "${b.name}" de ${brl(b.amount)} ${b.status === 'overdue' ? 'já venceu' : 'vence hoje'} — quanto antes pagar, menos multa.`;
+  }
+
 
   if (/pizza|ifood|delivery|lanche|hamburg|restaurante|comer fora|pedir/.test(m)) {
     if (food && food.monthlyLimit > 0) {
@@ -217,12 +325,19 @@ export function buildLocalChatReply(message: string, ctx: AiContext): string {
     return 'Comece olhando os gastos por impulso na aba Transações — cortar um por semana já faz diferença no fim do mês.';
   }
 
-  return 'Posso ajudar com limites, boletos, assinaturas e metas. Tente perguntar: "Posso pedir pizza hoje?" ou "Quanto falta para minha meta?".';
+  return 'Posso ajudar com limites, boletos, assinaturas, metas, gastos por categoria e cotações. Tente: "Posso pedir pizza hoje?", "Quanto gastei com comida?" ou "Como está o dólar?".';
 }
 
-export async function chat(message: string, ctx: AiContext, history: { role: string; text: string }[] = []): Promise<{ reply: string; source: 'gemini' | 'local' }> {
+export async function chat(
+  message: string,
+  ctx: AiContext,
+  history: { role: string; text: string }[] = [],
+): Promise<{ reply: string; source: 'gemini' | 'local'; actions: ChatAction[] }> {
   const hist = history.slice(-6).map((h) => `${h.role === 'user' ? 'Pessoa' : 'Paggo'}: ${h.text}`).join('\n');
   const prompt = `${hist ? `${hist}\n` : ''}Pessoa: ${message}\n\nContexto financeiro (JSON, use os números quando útil): ${ctxJson(ctx)}`;
   const raw = await gemini(prompt, ASSISTANT_SYSTEM_PROMPT, 512);
-  return raw ? { reply: raw.trim(), source: 'gemini' } : { reply: buildLocalChatReply(message, ctx), source: 'local' };
+  const actions = chatActionsFor(message, ctx);
+  return raw
+    ? { reply: raw.trim(), source: 'gemini', actions }
+    : { reply: buildLocalChatReply(message, ctx), source: 'local', actions };
 }

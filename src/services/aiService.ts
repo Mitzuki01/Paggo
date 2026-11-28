@@ -19,6 +19,7 @@ export interface AiUiContext {
   foodLeft?: number | null;
   foodLabel?: string;
   /** Meta em andamento mais próxima do fim. */
+  goalId?: number;
   goalTitle?: string;
   goalLeft?: number | null;
   goalPct?: number;
@@ -42,13 +43,14 @@ export function buildAiUiContext(input: {
   expense: number;
   budgets: Array<{ id: string; name: string; limit: number; spent: number }>;
   subscriptionsTotal: number;
-  goal?: { title: string; left: number; progress: number } | null;
+  goal?: { id?: number; title: string; left: number; progress: number } | null;
 }): AiUiContext {
   const food = input.budgets.find((b) => b.id === 'alimentacao');
   const top = input.budgets.filter((b) => b.limit > 0).sort((a, b) => b.spent / b.limit - a.spent / a.limit)[0];
   return {
     foodLeft: food && food.limit > 0 ? food.limit - food.spent : null,
     foodLabel: food?.name ?? 'alimentação',
+    goalId: input.goal?.id,
     goalTitle: input.goal?.title,
     goalLeft: input.goal ? input.goal.left : null,
     goalPct: input.goal ? Math.round(input.goal.progress * 100) : 0,
@@ -176,18 +178,42 @@ export function localChat(message: string, ui: AiUiContext): string {
   return 'Posso ajudar com limites, boletos, assinaturas e metas. Tente perguntar: "Posso pedir pizza hoje?" ou "Quanto falta para minha meta?".';
 }
 
-export async function sendChat(message: string, history: ChatMsg[], ui: AiUiContext): Promise<string> {
+export interface ChatAction {
+  type: 'deposit-goal' | 'log-expense';
+  label: string;
+  target: number | string;
+}
+
+/** Ações locais espelham as do servidor (modo sem API). */
+function localActionsFor(message: string, ui: AiUiContext): ChatAction[] {
+  const m = message.toLowerCase();
+  const actions: ChatAction[] = [];
+  if (/guardar|depositar|aporte|juntar|cofrinho|meta/.test(m) && ui.goalId != null && (ui.goalLeft ?? 0) > 0) {
+    actions.push({ type: 'deposit-goal', label: 'Guardar R$ 50 agora', target: ui.goalId });
+  }
+  const isQuestion = /quanto|qual|como|posso|por que|porque/.test(m);
+  if (/pizza|ifood|delivery|lanche|hamburg|restaurante/.test(m) || (!isQuestion && /gastei|comprei|paguei/.test(m))) {
+    actions.push({ type: 'log-expense', label: 'Anotar esse gasto', target: 'outros' });
+  }
+  return actions;
+}
+
+export async function sendChat(
+  message: string,
+  history: ChatMsg[],
+  ui: AiUiContext,
+): Promise<{ reply: string; actions: ChatAction[] }> {
   if (readAuthToken()) {
     try {
-      const res = await apiRequest<{ reply: string }>('/assistant/chat', {
+      const res = await apiRequest<{ reply: string; actions?: ChatAction[] }>('/assistant/chat', {
         method: 'POST',
         body: JSON.stringify({ message, history }),
       });
-      if (res.reply) return res.reply;
+      if (res.reply) return { reply: res.reply, actions: res.actions ?? [] };
     } catch (err) {
-      if (err instanceof ApiError && err.status === 403) return err.message;
+      if (err instanceof ApiError && err.status === 403) return { reply: err.message, actions: [] };
       /* API fora do ar → resposta local */
     }
   }
-  return localChat(message, ui);
+  return { reply: localChat(message, ui), actions: localActionsFor(message, ui) };
 }

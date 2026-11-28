@@ -5,7 +5,8 @@ import type { StoredTransaction, TransactionStore } from '../repositories/transa
 import type { UserStore } from '../repositories/userRepository.js';
 import type { StoredUserRecord } from '../types/domain.js';
 import { chat, generatePlan, type AiContext } from '../utils/ai.js';
-import { currentMonthKey } from '../utils/dashboard.js';
+import { billStatus, currentMonthKey } from '../utils/dashboard.js';
+import { getCurrencyQuotes, getSubscriptionPrices } from '../utils/firecrawl.js';
 
 const userIdOf = (req: AuthenticatedRequest) => req.auth?.sub;
 
@@ -34,6 +35,19 @@ function aiContext(user: StoredUserRecord, monthTx: StoredTransaction[]): AiCont
       spent.set(t.category, (spent.get(t.category) ?? 0) + t.amount);
     }
   }
+
+  const today = new Date();
+  const daysLeftInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate();
+  const catName = new Map(profile.categoryBudgets.map((b) => [b.id, b.name]));
+  const topExpenses = monthTx
+    .filter((t) => t.kind === 'despesa')
+    .map((t) => ({ category: catName.get(t.category) ?? t.category, amount: t.amount }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 3);
+  const overdueBills = profile.fixedBills
+    .map((b) => ({ name: b.title, amount: b.value, status: billStatus(b.dueDay, today).code }))
+    .filter((b): b is { name: string; amount: number; status: 'overdue' | 'today' } => b.status !== 'pending');
+
   return {
     plan: user.plan,
     monthlyIncome: profile.salary + profile.extraIncome,
@@ -45,11 +59,16 @@ function aiContext(user: StoredUserRecord, monthTx: StoredTransaction[]): AiCont
       spent: spent.get(b.id) ?? 0,
     })),
     piggyBanks: profile.piggyBanks.map((pb) => ({
+      id: pb.id,
       goalAmount: pb.goalAmount,
       savedAmount: pb.savedAmount,
       progressPct: pb.goalAmount > 0 ? Math.min(100, Math.round((pb.savedAmount / pb.goalAmount) * 100)) : 0,
     })),
     month: { income, expense, balance: income - expense },
+    daysLeftInMonth,
+    topExpenses,
+    overdueBills,
+    subscriptions: profile.subscriptions.map((s) => ({ name: s.name, price: s.price, service: s.service })),
   };
 }
 
@@ -122,7 +141,27 @@ export function createAiRouter(users: UserStore, transactions: TransactionStore)
       if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
       const blocked = consumeAiQuota(userId, user.plan, 'chat');
       if (blocked) { res.status(403).json({ error: blocked, upgrade: true }); return; }
-      const result = await chat(parsed.data.message, aiContext(user, monthTx), parsed.data.history);
+
+      const ctx = aiContext(user, monthTx);
+      // Dados de mercado (Firecrawl, cache 30min): deixam o assistente responder
+      // "como está o dólar?" e "a Netflix subiu?" com números de verdade.
+      try {
+        const [quotes, subPrices] = await Promise.all([getCurrencyQuotes(), getSubscriptionPrices()]);
+        const usd = quotes.quotes.find((q) => q.code === 'USD');
+        if (usd) ctx.market = { usd: usd.price, usdChangePct: usd.changePct };
+        ctx.subscriptions = ctx.subscriptions?.map((s) => {
+          const key = s.service === 'amazon' ? 'prime' : s.service;
+          const svc = subPrices.services.find((p) => p.service === key);
+          const match = svc?.plans.find((p) =>
+            p.name.split(' ').some((w) => w.length >= 4 && s.name.toLowerCase().includes(w.toLowerCase())),
+          );
+          return match ? { ...s, sitePrice: match.price } : s;
+        });
+      } catch {
+        /* mercado fora do ar não impede a resposta */
+      }
+
+      const result = await chat(parsed.data.message, ctx, parsed.data.history);
       res.json(result);
     } catch (err) { next(err); }
   });
