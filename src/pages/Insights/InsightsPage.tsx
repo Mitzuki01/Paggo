@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LuTriangleAlert, LuNewspaper, LuBadgePercent, LuTrendingDown } from 'react-icons/lu';
 import { useFinance, useMonthFinance } from '../../context/FinanceContext';
 import { useTransactions } from '../../context/TransactionsContext';
