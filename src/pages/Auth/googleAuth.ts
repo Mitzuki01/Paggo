@@ -1,5 +1,5 @@
 /**
- * Login com Google (Google Identity Services - fluxo OAuth 2.0 por token)
+ * Login com Google (Google Identity Services - ID token verificado no servidor)
  * com fallback opcional de mock funcional para apresentação do Hackathon.
  */
 
@@ -7,36 +7,34 @@ export interface GoogleProfile {
   name: string;
   email: string;
   picture?: string;
+  /** Ticket emitido por /auth/google quando o e-mail ainda não tem conta. */
+  signupToken?: string;
 }
 
 export interface GoogleSignInResult {
-  profile: GoogleProfile;
-  accessToken?: string;
+  /** ID token (JWT) do Google — verificado no servidor contra GOOGLE_CLIENT_ID. */
+  idToken?: string;
   isMock: boolean;
+  profile?: GoogleProfile;
 }
 
-interface TokenResponse {
-  access_token?: string;
+interface IdCredentialResponse {
+  credential?: string;
   error?: string;
-  error_description?: string;
 }
 
-interface TokenClient {
-  requestAccessToken: (overrides?: { prompt?: string }) => void;
-}
-
-interface GoogleOAuth2 {
-  initTokenClient: (config: {
-    client_id: string;
-    scope: string;
-    callback: (response: TokenResponse) => void;
-    error_callback?: (error: { type?: string; message?: string }) => void;
-  }) => TokenClient;
+interface GoogleId {
+  initialize: (config: { client_id: string; callback: (response: IdCredentialResponse) => void }) => void;
+  prompt: (listener?: (notification: {
+    isNotDisplayed: () => boolean;
+    isSkippedMoment: () => boolean;
+    isDismissedMoment: () => boolean;
+  }) => void) => void;
 }
 
 declare global {
   interface Window {
-    google?: { accounts?: { oauth2?: GoogleOAuth2 } };
+    google?: { accounts?: { id?: GoogleId } };
   }
 }
 
@@ -47,12 +45,12 @@ export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string
 export const isGoogleConfigured = () => GOOGLE_CLIENT_ID.length > 0;
 
 export const isGoogleMockEnabled = () =>
-  (import.meta.env.VITE_ENABLE_GOOGLE_MOCK as string | undefined)?.trim() !== 'false';
+  (import.meta.env.VITE_ENABLE_GOOGLE_MOCK as string | undefined)?.trim() === 'true';
 
 let scriptPromise: Promise<void> | null = null;
 
 function loadGoogleScript(): Promise<void> {
-  if (window.google?.accounts?.oauth2) return Promise.resolve();
+  if (window.google?.accounts?.id) return Promise.resolve();
   if (scriptPromise) return scriptPromise;
 
   scriptPromise = new Promise<void>((resolve, reject) => {
@@ -90,48 +88,30 @@ export async function signInWithGoogle(): Promise<GoogleSignInResult> {
   }
 
   await loadGoogleScript();
-  const oauth2 = window.google?.accounts?.oauth2;
-  if (!oauth2) throw new Error('Serviço do Google indisponível no momento.');
+  if (!window.google?.accounts?.id) throw new Error('Serviço do Google indisponível no momento.');
 
-  const accessToken = await new Promise<string>((resolve, reject) => {
-    const client = oauth2.initTokenClient({
+  const idToken = await new Promise<string>((resolve, reject) => {
+    const googleId = window.google?.accounts?.id;
+    if (!googleId) {
+      reject(new Error('Serviço do Google indisponível no momento.'));
+      return;
+    }
+    googleId.initialize({
       client_id: GOOGLE_CLIENT_ID,
-      scope: 'openid email profile',
       callback: (response) => {
-        if (response.error || !response.access_token) {
-          reject(new Error(response.error_description || 'O Google não autorizou o acesso.'));
+        if (!response.credential) {
+          reject(new Error('O Google não autorizou o acesso.'));
           return;
         }
-        resolve(response.access_token);
-      },
-      error_callback: (error) => {
-        reject(
-          new Error(
-            error.type === 'popup_closed'
-              ? 'A janela do Google foi fechada antes de concluir o login.'
-              : error.message || 'Não foi possível entrar com o Google.',
-          ),
-        );
+        resolve(response.credential);
       },
     });
-    client.requestAccessToken({ prompt: 'select_account' });
+    googleId.prompt((notification) => {
+      if (notification.isNotDisplayed() || notification.isDismissedMoment()) {
+        reject(new Error('A janela do Google foi fechada antes de concluir o login.'));
+      }
+    });
   });
 
-  const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (!res.ok) throw new Error('Não foi possível ler os dados da sua conta Google.');
-
-  const data = (await res.json()) as { name?: string; email?: string; picture?: string };
-  if (!data.email) throw new Error('A conta Google não informou um e-mail.');
-
-  return {
-    isMock: false,
-    accessToken,
-    profile: {
-      name: data.name || data.email.split('@')[0],
-      email: data.email,
-      picture: data.picture,
-    },
-  };
+  return { isMock: false, idToken };
 }

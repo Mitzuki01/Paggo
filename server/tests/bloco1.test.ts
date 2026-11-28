@@ -78,6 +78,7 @@ test('LGPD: sanitizeForAi remove CPF, nome, e-mail e IDs antes de enviar para IA
 
 test('Fluxo ponta a ponta Bloco 1: cadastro -> login -> Google mock -> demo -> POST /api/onboarding', async () => {
   env.enableDemo = true;
+  process.env.ALLOW_GOOGLE_MOCK = 'true';
   const srv = await startTestServer();
   try {
     // 1. Health
@@ -186,5 +187,6 @@ test('Fluxo ponta a ponta Bloco 1: cadastro -> login -> Google mock -> demo -> P
   } finally {
     await srv.close();
     env.enableDemo = false;
+    delete process.env.ALLOW_GOOGLE_MOCK;
   }
 });

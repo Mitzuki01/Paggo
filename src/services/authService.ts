@@ -25,7 +25,8 @@ interface AuthApiResponse {
 
 interface GoogleApiResponse {
   needsSignup?: boolean;
-  profile?: { name: string; email: string; sub?: string };
+  signupToken?: string;
+  profile?: { name: string; email: string };
   token?: string;
   user?: AuthUser;
 }
@@ -207,6 +208,7 @@ export async function registerRemote(
         birthDate: details?.birthDate ?? '',
         termsAcceptedAt: details?.termsAcceptedAt,
         provider: details?.provider ?? 'email',
+        signupToken: details?.signupToken,
       }),
     });
     writeAuthToken(res.token);
@@ -221,11 +223,12 @@ export async function registerRemote(
 }
 
 export async function loginWithGoogleRemote(payload: {
+  idToken?: string;
   accessToken?: string;
   mockProfile?: { name: string; email: string };
 }): Promise<
   | { status: 'logged_in'; user: AuthUser }
-  | { status: 'needs_signup'; profile: { name: string; email: string } }
+  | { status: 'needs_signup'; profile: { name: string; email: string; signupToken: string } }
 > {
   try {
     const res = await apiRequest<GoogleApiResponse>('/auth/google', {
@@ -238,8 +241,8 @@ export async function loginWithGoogleRemote(payload: {
       cacheAccount(res.user);
       return { status: 'logged_in', user: res.user };
     }
-    if (res.needsSignup && res.profile) {
-      return { status: 'needs_signup', profile: res.profile };
+    if (res.needsSignup && res.profile && res.signupToken) {
+      return { status: 'needs_signup', profile: { ...res.profile, signupToken: res.signupToken } };
     }
     throw new Error('Resposta inesperada do login com Google.');
   } catch (err) {
@@ -250,7 +253,7 @@ export async function loginWithGoogleRemote(payload: {
         if (existing) return { status: 'logged_in', user: existing };
         return {
           status: 'needs_signup',
-          profile: { name: payload.mockProfile!.name, email },
+          profile: { name: payload.mockProfile!.name, email, signupToken: '' },
         };
       }
     }

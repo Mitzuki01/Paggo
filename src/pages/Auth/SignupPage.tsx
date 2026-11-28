@@ -153,12 +153,12 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
     try {
       const result = await signInWithGoogle();
       const outcome = await loginWithGoogle(
-        result.accessToken
-          ? { accessToken: result.accessToken }
-          : { mockProfile: { name: result.profile.name, email: result.profile.email } },
+        result.idToken
+          ? { idToken: result.idToken }
+          : { mockProfile: { name: result.profile!.name, email: result.profile!.email } },
       );
       if (outcome.status === 'logged_in') return;
-      setGoogle(result.profile);
+      setGoogle(outcome.profile);
       setEmail(outcome.profile.email);
       setName((current) => current || outcome.profile.name);
       setStep(2);
@@ -214,6 +214,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
         birthDate: toIsoDate(birth),
         termsAcceptedAt: new Date().toISOString(),
         provider: google ? 'google' : 'email',
+        signupToken: google?.signupToken,
       });
     } catch (err) {
       setAlert({

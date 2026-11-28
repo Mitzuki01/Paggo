@@ -76,15 +76,15 @@ export const AuthPage: React.FC = () => {
     try {
       const result = await signInWithGoogle();
       const outcome = await loginWithGoogle(
-        result.accessToken
-          ? { accessToken: result.accessToken }
-          : { mockProfile: { name: result.profile.name, email: result.profile.email } },
+        result.idToken
+          ? { idToken: result.idToken }
+          : { mockProfile: { name: result.profile!.name, email: result.profile!.email } },
       );
       if (outcome.status === 'needs_signup') {
         setGoogleSignup({
           name: outcome.profile.name,
           email: outcome.profile.email,
-          picture: result.profile.picture,
+          signupToken: outcome.profile.signupToken,
         });
         switchMode('register');
       }

@@ -5,13 +5,14 @@ import * as authService from '../services/authService';
 
 export type GoogleLoginOutcome =
   | { status: 'logged_in'; user: AuthUser }
-  | { status: 'needs_signup'; profile: { name: string; email: string } };
+  | { status: 'needs_signup'; profile: { name: string; email: string; signupToken: string } };
 
 interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean;
   login: (email: string, pass: string) => Promise<boolean>;
   loginWithGoogle: (payload: {
+    idToken?: string;
     accessToken?: string;
     mockProfile?: { name: string; email: string };
   }) => Promise<GoogleLoginOutcome>;
@@ -70,6 +71,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginWithGoogle = async (payload: {
+    idToken?: string;
     accessToken?: string;
     mockProfile?: { name: string; email: string };
   }): Promise<GoogleLoginOutcome> => {

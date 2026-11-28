@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { env } from '../config/env.js';
+import { env, isGoogleMockAllowed } from '../config/env.js';
 import { DEMO_ALIAS_EMAIL, DEMO_EMAIL } from '../data/demoSeed.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { toPublicUser, type UserStore } from '../repositories/userRepository.js';
-import { signSessionToken } from '../utils/jwt.js';
+import { signGoogleSignupToken, signSessionToken, verifyGoogleSignupToken } from '../utils/jwt.js';
 import { encryptSensitive, hashIdentifier, hashPassword, verifyPassword } from '../utils/lgpd.js';
 
 const registerSchema = z.object({
@@ -15,7 +15,8 @@ const registerSchema = z.object({
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de nascimento inválida.'),
   termsAcceptedAt: z.string().datetime().optional(),
   provider: z.enum(['email', 'google']).default('email'),
-  googleSub: z.string().optional(),
+  /** Ticket emitido por /auth/google — obrigatório para provider 'google'. */
+  signupToken: z.string().optional(),
 });
 
 const loginSchema = z.object({
@@ -24,6 +25,7 @@ const loginSchema = z.object({
 });
 
 const googleSchema = z.object({
+  idToken: z.string().min(1).optional(),
   accessToken: z.string().min(1).optional(),
   mockProfile: z
     .object({
@@ -34,21 +36,61 @@ const googleSchema = z.object({
     .optional(),
 });
 
-interface GoogleUserInfo {
-  sub?: string;
-  name?: string;
-  email?: string;
-  email_verified?: boolean;
+interface GoogleProfile {
+  email: string;
+  name: string;
+  sub: string;
 }
 
-async function fetchGoogleUserInfo(accessToken: string): Promise<GoogleUserInfo> {
-  const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+const requireClientId = () => {
+  if (!env.googleClientId) throw new Error('Login com Google não configurado neste ambiente.');
+  return env.googleClientId;
+};
+
+/**
+ * ID token: o endpoint tokeninfo do Google valida assinatura e expiração;
+ * aqui conferimos audience (GOOGLE_CLIENT_ID) e e-mail verificado.
+ */
+async function verifyGoogleIdToken(idToken: string): Promise<GoogleProfile> {
+  const clientId = requireClientId();
+  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+  if (!res.ok) throw new Error('Token do Google inválido ou expirado.');
+  const data = (await res.json()) as {
+    aud?: string;
+    sub?: string;
+    email?: string;
+    email_verified?: string | boolean;
+    name?: string;
+  };
+  if (data.aud !== clientId) throw new Error('Token do Google emitido para outro aplicativo.');
+  if (data.email_verified !== 'true' && data.email_verified !== true) {
+    throw new Error('A conta Google não tem um e-mail verificado.');
+  }
+  if (!data.email || !data.sub) throw new Error('A conta Google não informou um e-mail.');
+  return { email: data.email.toLowerCase(), name: data.name || data.email.split('@')[0], sub: data.sub };
+}
+
+/** Access token: audience conferida pela tokeninfo; perfil lido da userinfo. */
+async function verifyGoogleAccessToken(accessToken: string): Promise<GoogleProfile> {
+  const clientId = requireClientId();
+  const info = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
+  if (!info.ok) throw new Error('Token do Google inválido ou expirado.');
+  const meta = (await info.json()) as { aud?: string };
+  if (meta.aud !== clientId) throw new Error('Token do Google emitido para outro aplicativo.');
+
+  const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
-  if (!response.ok) {
-    throw new Error('Token do Google inválido ou expirado.');
-  }
-  return (await response.json()) as GoogleUserInfo;
+  if (!res.ok) throw new Error('Token do Google inválido ou expirado.');
+  const data = (await res.json()) as {
+    sub?: string;
+    email?: string;
+    email_verified?: boolean;
+    name?: string;
+  };
+  if (data.email_verified !== true) throw new Error('A conta Google não tem um e-mail verificado.');
+  if (!data.email || !data.sub) throw new Error('A conta Google não informou um e-mail.');
+  return { email: data.email.toLowerCase(), name: data.name || data.email.split('@')[0], sub: data.sub };
 }
 
 export function createAuthRouter(store: UserStore): Router {
@@ -96,7 +138,28 @@ export function createAuthRouter(store: UserStore): Router {
         return;
       }
 
-      if (data.email === DEMO_EMAIL || data.email === DEMO_ALIAS_EMAIL || (await store.findByEmail(data.email))) {
+      // Cadastro Google: e-mail, nome e sub vêm do ticket assinado por /auth/google,
+      // nunca do corpo da requisição (que o cliente poderia forjar).
+      let email = data.email;
+      let name = data.name;
+      let googleSub: string | null = null;
+      if (data.provider === 'google') {
+        if (!data.signupToken) {
+          res.status(400).json({ error: 'Cadastro com Google exige o ticket emitido pelo login. Entre com Google de novo.' });
+          return;
+        }
+        try {
+          const claims = verifyGoogleSignupToken(data.signupToken);
+          email = claims.email;
+          name = claims.name;
+          googleSub = claims.googleSub;
+        } catch {
+          res.status(401).json({ error: 'Sessão de cadastro expirada. Entre com Google de novo.' });
+          return;
+        }
+      }
+
+      if (email === DEMO_EMAIL || email === DEMO_ALIAS_EMAIL || (await store.findByEmail(email))) {
         res.status(409).json({ error: 'Já existe uma conta com esse e-mail.' });
         return;
       }
@@ -109,11 +172,11 @@ export function createAuthRouter(store: UserStore): Router {
 
       const passwordHash = data.provider === 'email' ? await hashPassword(data.password) : null;
       const user = await store.createUser({
-        name: data.name,
-        email: data.email,
+        name,
+        email,
         passwordHash,
         provider: data.provider,
-        googleSub: data.googleSub ?? null,
+        googleSub,
         cpfEncrypted: encryptSensitive(data.cpf),
         cpfHash,
         birthDateEncrypted: encryptSensitive(data.birthDate),
@@ -182,21 +245,14 @@ export function createAuthRouter(store: UserStore): Router {
         return;
       }
 
-      const { accessToken, mockProfile } = parsed.data;
-      let profile: { email: string; name: string; sub?: string };
+      const { idToken, accessToken, mockProfile } = parsed.data;
+      let profile: GoogleProfile;
 
-      if (accessToken) {
-        const info = await fetchGoogleUserInfo(accessToken);
-        if (!info.email) {
-          res.status(400).json({ error: 'A conta Google não informou um e-mail.' });
-          return;
-        }
-        profile = {
-          email: info.email.toLowerCase(),
-          name: info.name || info.email.split('@')[0],
-          sub: info.sub,
-        };
-      } else if (mockProfile && env.allowGoogleMock) {
+      if (idToken) {
+        profile = await verifyGoogleIdToken(idToken);
+      } else if (accessToken) {
+        profile = await verifyGoogleAccessToken(accessToken);
+      } else if (mockProfile && isGoogleMockAllowed()) {
         profile = {
           email: mockProfile.email,
           name: mockProfile.name,
@@ -218,10 +274,12 @@ export function createAuthRouter(store: UserStore): Router {
         return;
       }
 
-      // Conta nova via Google: retorna perfil para completar o passo 2 do cadastro (CPF, nascimento 18+, termos)
+      // Conta nova via Google: o ticket assinado garante que o passo 2 do cadastro
+      // use o e-mail/nome/sub já verificados — o cliente não pode trocá-los.
       res.json({
         needsSignup: true,
-        profile,
+        signupToken: signGoogleSignupToken({ email: profile.email, name: profile.name, googleSub: profile.sub }),
+        profile: { email: profile.email, name: profile.name },
       });
     } catch (err) {
       if (err instanceof Error && err.message.includes('Google')) {

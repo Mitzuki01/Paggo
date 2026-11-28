@@ -100,6 +100,8 @@ export interface SignupDetails {
   termsAcceptedAt: string;
   /** Como a conta foi criada. */
   provider: 'email' | 'google';
+  /** Ticket emitido por /auth/google (needsSignup) — obrigatório quando provider='google'. */
+  signupToken?: string;
 }
 
 export interface AuthUser {
