@@ -269,9 +269,6 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
           </button>
           {profileOpen && (
             <div className={styles.monthMenu} role="menu">
-              <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={logout}>
-                Sair da conta
-              </button>
               <button type="button" role="menuitem" className={`${styles.profileMenuItem} ${styles.profileDanger}`} onClick={deleteAccount}>
                 Excluir minha conta
               </button>
