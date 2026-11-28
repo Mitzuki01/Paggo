@@ -765,3 +765,51 @@
 .newsList a:hover {
   text-decoration: underline;
 }
+
+.paidBtn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.paidBtn:hover {
+  background: var(--bg-soft, rgba(24, 53, 46, 0.08));
+}
+
+.paidBtnDone {
+  background: #176b58;
+  border-color: #176b58;
+  color: #fff;
+}
+
+.verifyBanner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: rgba(240, 173, 78, 0.12);
+  border: 1px solid rgba(240, 173, 78, 0.35);
+  border-radius: 14px;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.verifyBtn {
+  border: 0;
+  background: #176b58;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}

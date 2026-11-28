@@ -115,8 +115,9 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
       const user = await users.findById(userId);
       if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
 
+      const month = currentMonthKey();
       const items = user.profile.fixedBills
-        .map((b) => ({ ...b, ...billStatus(b.dueDay) }))
+        .map((b) => ({ ...b, ...billStatus(b.dueDay, new Date(), b.paidMonth === month) }))
         .sort((a, b) => a.daysUntilDue - b.daysUntilDue);
 
       res.json({ items });

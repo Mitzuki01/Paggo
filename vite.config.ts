@@ -4,6 +4,22 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    // Rolldown (vite 8): separa os vendors pesados em chunks paralelos —
+    // o navegador baixa react/recharts/icons em paralelo com o código do app.
+    rolldownOptions: {
+      output: {
+        advancedChunks: {
+          groups: [
+            { name: 'react-vendor', test: /node_modules[/](react|react-dom|scheduler|react-router[^/]*)[/]/ },
+            { name: 'charts', test: /node_modules[/](recharts|d3-[^/]*)[/]/ },
+            { name: 'icons', test: /node_modules[/]react-icons[/]/ },
+            { name: 'motion', test: /node_modules[/](motion|framer-motion)[/]/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': {

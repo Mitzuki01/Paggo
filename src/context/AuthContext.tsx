@@ -101,7 +101,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     persistUser(synced);
   };
 
-  const logout = () => persistUser(null);
+  const logout = () => {
+    // Revoga o token no servidor (denylist); a limpeza local acontece mesmo se a API falhar.
+    authService.logoutRemote().catch(() => {});
+    persistUser(null);
+  };
 
   return (
     <AuthContext.Provider

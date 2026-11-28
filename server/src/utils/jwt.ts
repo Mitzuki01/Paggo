@@ -11,6 +11,13 @@ export function signSessionToken(payload: SessionTokenPayload): string {
   return jwt.sign(payload, env.jwtSecret, { expiresIn: '7d' });
 }
 
+/** Expiração (ms epoch) embutida no token — usada para limpar a denylist. */
+export function tokenExpiryMs(token: string): number {
+  const decoded = jwt.decode(token);
+  const exp = typeof decoded === 'object' && decoded ? decoded.exp : undefined;
+  return typeof exp === 'number' ? exp * 1000 : Date.now() + 7 * 24 * 3600 * 1000;
+}
+
 export function verifySessionToken(token: string): SessionTokenPayload {
   const decoded = jwt.verify(token, env.jwtSecret);
   if (typeof decoded === 'string' || !decoded.sub || typeof decoded.email !== 'string') {
@@ -66,6 +73,26 @@ export interface PasswordResetPayload {
  */
 export function signPasswordResetToken(payload: PasswordResetPayload): string {
   return jwt.sign({ ...payload, purpose: PASSWORD_RESET_PURPOSE }, env.jwtSecret, { expiresIn: '15m' });
+}
+
+const EMAIL_VERIFY_PURPOSE = 'email-verify';
+
+/** Link de confirmação de e-mail — válido por 24h e marcado por `purpose`. */
+export function signEmailVerifyToken(payload: PasswordResetPayload): string {
+  return jwt.sign({ ...payload, purpose: EMAIL_VERIFY_PURPOSE }, env.jwtSecret, { expiresIn: '24h' });
+}
+
+export function verifyEmailVerifyToken(token: string): PasswordResetPayload {
+  const decoded = jwt.verify(token, env.jwtSecret);
+  if (
+    typeof decoded === 'string' ||
+    decoded.purpose !== EMAIL_VERIFY_PURPOSE ||
+    typeof decoded.sub !== 'string' ||
+    typeof decoded.email !== 'string'
+  ) {
+    throw new Error('Link de confirmação inválido ou expirado.');
+  }
+  return { sub: decoded.sub, email: decoded.email };
 }
 
 export function verifyPasswordResetToken(token: string): PasswordResetPayload {

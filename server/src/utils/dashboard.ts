@@ -53,8 +53,11 @@ export function buildLimitAlert(budget: { id: string; name: string; limit: numbe
 }
 
 /** Status do boleto a partir do dia de vencimento (contas mensais, mês corrente). */
-export function billStatus(dueDay: number, today = new Date()) {
+export function billStatus(dueDay: number, today = new Date(), paid = false) {
   const daysUntilDue = dueDay - today.getDate();
+  if (paid) {
+    return { daysUntilDue, code: 'paid' as const, label: 'Pago' };
+  }
   if (daysUntilDue < 0) {
     const days = -daysUntilDue;
     return { daysUntilDue, code: 'overdue' as const, label: `Vencido há ${days} ${days === 1 ? 'dia' : 'dias'}` };

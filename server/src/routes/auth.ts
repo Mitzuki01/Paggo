@@ -2,22 +2,38 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { env, isGoogleMockAllowed } from '../config/env.js';
 import { DEMO_ALIAS_EMAIL, DEMO_EMAIL } from '../data/demoSeed.js';
-import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
+import { requireAuth, revokeToken, type AuthenticatedRequest } from '../middleware/auth.js';
+import { lookupRateLimit } from '../middleware/rateLimit.js';
 import { toPublicUser, type UserStore } from '../repositories/userRepository.js';
 import {
   signGoogleSignupToken,
   signPasswordResetToken,
+  signEmailVerifyToken,
   signSessionToken,
+  tokenExpiryMs,
+  verifyEmailVerifyToken,
   verifyGoogleSignupToken,
   verifyPasswordResetToken,
 } from '../utils/jwt.js';
 import { encryptSensitive, hashIdentifier, hashPassword, verifyPassword } from '../utils/lgpd.js';
 
+/** CPF: 11 dígitos + dígitos verificadores (rejeita 111.111.111-11 e sequências). */
+function isValidCpf(digits: string): boolean {
+  if (!/^\d{11}$/.test(digits) || /^(\d)\1{10}$/.test(digits)) return false;
+  const check = (len: number) => {
+    let sum = 0;
+    for (let i = 0; i < len - 1; i++) sum += Number(digits[i]) * (len - i);
+    const mod = (sum * 10) % 11 % 10;
+    return mod === Number(digits[len - 1]);
+  };
+  return check(10) && check(11);
+}
+
 const registerSchema = z.object({
   name: z.string().trim().min(3, 'Informe seu nome completo.'),
   email: z.string().trim().email('E-mail inválido.').transform((v) => v.toLowerCase()),
   password: z.string().optional().default(''),
-  cpf: z.string().transform((v) => v.replace(/\D/g, '')).refine((v) => v.length === 11, 'CPF inválido.'),
+  cpf: z.string().transform((v) => v.replace(/\D/g, '')).refine(isValidCpf, 'CPF inválido.'),
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de nascimento inválida.'),
   termsAcceptedAt: z.string().datetime().optional(),
   provider: z.enum(['email', 'google']).default('email'),
@@ -111,7 +127,7 @@ async function verifyGoogleAccessToken(accessToken: string): Promise<GoogleProfi
 export function createAuthRouter(store: UserStore): Router {
   const router = Router();
 
-  router.get('/check-email', async (req, res, next) => {
+  router.get('/check-email', lookupRateLimit, async (req, res, next) => {
     try {
       const email = String(req.query.email ?? '').trim().toLowerCase();
       if (!email) {
@@ -125,7 +141,7 @@ export function createAuthRouter(store: UserStore): Router {
     }
   });
 
-  router.get('/check-cpf', async (req, res, next) => {
+  router.get('/check-cpf', lookupRateLimit, async (req, res, next) => {
     try {
       const digits = String(req.query.cpf ?? '').replace(/\D/g, '');
       if (digits.length !== 11) {
@@ -359,6 +375,61 @@ export function createAuthRouter(store: UserStore): Router {
     } catch (err) {
       next(err);
     }
+  });
+
+  /**
+   * POST /send-verification — emite o ticket de confirmação de e-mail.
+   * Sem provedor de e-mail: em dev/teste o ticket volta no corpo.
+   */
+  router.post('/send-verification', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const user = req.auth?.sub ? await store.findById(req.auth.sub) : null;
+      if (!user) {
+        res.status(401).json({ error: 'Sessão inválida.' });
+        return;
+      }
+      if (user.emailVerified) {
+        res.json({ message: 'E-mail já confirmado.', alreadyVerified: true });
+        return;
+      }
+      const token = signEmailVerifyToken({ sub: user.id, email: user.email });
+      // TODO(prod): enviar por e-mail (SES/SMTP); em dev/test devolvemos no corpo.
+      if (process.env.NODE_ENV !== 'production') {
+        res.json({ message: 'Link de confirmação gerado.', devVerifyToken: token });
+        return;
+      }
+      console.info(`[auth] verificação de e-mail solicitada para ${user.id}`);
+      res.json({ message: 'Link de confirmação gerado.' });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /** POST /verify-email — confirma o e-mail com o ticket de 24h. */
+  router.post('/verify-email', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      let payload;
+      try {
+        payload = verifyEmailVerifyToken(String(req.body?.token ?? ''));
+      } catch {
+        res.status(400).json({ error: 'Link de confirmação inválido ou expirado.' });
+        return;
+      }
+      if (payload.sub !== req.auth?.sub) {
+        res.status(403).json({ error: 'Este link pertence a outra conta.' });
+        return;
+      }
+      await store.markEmailVerified(payload.sub);
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /** POST /logout — revoga o token atual (denylist) até a expiração natural dele. */
+  router.post('/logout', requireAuth, (req: AuthenticatedRequest, res) => {
+    if (req.rawToken) revokeToken(req.rawToken, tokenExpiryMs(req.rawToken));
+    res.json({ ok: true });
   });
 
   /**

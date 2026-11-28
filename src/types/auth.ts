@@ -5,6 +5,8 @@ export interface FixedBillItem {
   dueDay: number;
   category: string;
   status: 'Pendente' | 'Vence hoje' | 'Vencido';
+  /** Mês (aaaa-mm) em que o boleto foi pago; volta a "pendente" na virada. */
+  paidMonth?: string;
 }
 
 export interface SubscriptionItem {
@@ -115,6 +117,8 @@ export interface AuthUser {
   birthDate?: string;
   termsAcceptedAt?: string;
   provider?: 'email' | 'google';
+  /** E-mail confirmado pelo link de verificação (contas Google nascem true). */
+  emailVerified?: boolean;
   /** Plano da conta (sem o campo = grátis; veja data/plans.ts). */
   plan?: 'free' | 'premium';
 }

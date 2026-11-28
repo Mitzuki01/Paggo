@@ -24,6 +24,8 @@ export interface UserStore {
   upsertDemoUser(): Promise<StoredUserRecord>;
   /** Redefinição de senha via ticket assinado. */
   updatePassword(userId: string, passwordHash: string): Promise<boolean>;
+  /** Marca o e-mail como verificado (link de confirmação). */
+  markEmailVerified(userId: string): Promise<boolean>;
   /** LGPD: elimina a conta e todos os dados associados (direito de exclusão). */
   deleteUser(id: string): Promise<boolean>;
 }
@@ -36,6 +38,7 @@ export function toPublicUser(record: StoredUserRecord): PublicAuthUser {
     isConfigured: record.isConfigured,
     provider: record.provider,
     plan: record.plan,
+    emailVerified: record.emailVerified,
     termsAcceptedAt: record.termsAcceptedAt,
     profile: record.profile,
   };
@@ -81,6 +84,7 @@ function mapPrismaUser(row: PrismaUserRow): StoredUserRecord {
     termsAcceptedAt: row.termsAcceptedAt ? row.termsAcceptedAt.toISOString() : undefined,
     isConfigured: row.isConfigured,
     plan: row.plan,
+    emailVerified: Boolean(row.emailVerifiedAt),
     profile: {
       salary: Number(row.salary),
       extraIncome: Number(row.extraIncome),
@@ -141,6 +145,7 @@ export class PrismaUserStore implements UserStore {
         cpfHash: input.cpfHash ?? null,
         birthDateEncrypted: input.birthDateEncrypted ?? null,
         termsAcceptedAt: input.termsAcceptedAt ?? null,
+        emailVerifiedAt: input.provider === 'google' ? new Date() : null,
         accounts: {
           create: {
             name: 'Conta principal',
@@ -212,6 +217,15 @@ export class PrismaUserStore implements UserStore {
   async updatePassword(userId: string, passwordHash: string): Promise<boolean> {
     try {
       await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async markEmailVerified(userId: string): Promise<boolean> {
+    try {
+      await this.prisma.user.update({ where: { id: userId }, data: { emailVerifiedAt: new Date() } });
       return true;
     } catch {
       return false;
@@ -347,6 +361,7 @@ export class InMemoryUserStore implements UserStore {
       termsAcceptedAt: input.termsAcceptedAt ? input.termsAcceptedAt.toISOString() : undefined,
       isConfigured: false,
       plan: 'free',
+      emailVerified: input.provider === 'google',
       profile: emptyProfile(),
     };
     this.users.set(record.id, record);
@@ -378,10 +393,18 @@ export class InMemoryUserStore implements UserStore {
       provider: 'email',
       isConfigured: true,
       plan: 'free',
+      emailVerified: true,
       profile: structuredClone(DEMO_PROFILE),
     };
     this.users.set(DEMO_USER_ID, demo);
     return demo;
+  }
+
+  async markEmailVerified(userId: string): Promise<boolean> {
+    const user = this.users.get(userId);
+    if (!user) return false;
+    this.users.set(userId, { ...user, emailVerified: true });
+    return true;
   }
 
   async updatePassword(userId: string, passwordHash: string): Promise<boolean> {

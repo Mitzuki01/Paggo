@@ -78,7 +78,7 @@ test('Bloco 3: cofrinho com aporte que deduz do saldo -> plano IA -> assistente'
         name: 'Júlia Mendes',
         email: 'julia.bloco3@paggo.com',
         password: 'SenhaForte123',
-        cpf: '406.303.168-92',
+        cpf: '406.303.168-30',
         birthDate: '2003-04-12',
         provider: 'email',
       }),

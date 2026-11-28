@@ -19,6 +19,7 @@ import type { AiPlanAction, FixedBillItem } from '../../types/auth';
 import { AiPlanModal } from '../../components/ai/AiPlanModal';
 import { buildAiUiContext, fetchAiPlan } from '../../services/aiService';
 import { apiRequest, readAuthToken } from '../../services/apiClient';
+import { sendEmailVerificationRemote, verifyEmailRemote } from '../../services/authService';
 import { brl, pct, signedBrl } from '../../utils/format';
 import { Pill } from '../../components/finance/Pill';
 import { BalanceDelta, ExpenseCard, IncomeCard } from '../../components/finance/MonthCards';
@@ -59,6 +60,8 @@ const SUB_ICONS: Record<string, { icon: IconType; color: string }> = {
 
 /** Selo do boleto calculado pelo dia de vencimento (o mesmo do GET /bills). */
 function billStatusText(bill: FixedBillItem) {
+  const thisMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+  if (bill.paidMonth === thisMonth) return { days: 0, text: 'Pago ✓', cls: styles.textOk };
   const days = bill.dueDay - new Date().getDate();
   if (days < 0) return { days, text: `Vencido há ${-days} ${days === -1 ? 'dia' : 'dias'}`, cls: styles.textBad };
   if (days === 0) return { days, text: 'Vence hoje', cls: styles.textWarn };
@@ -93,7 +96,7 @@ export function Dashboard({
   const [ringStart, ringEnd] =
     palette === 'padrao' ? ['#176b58', '#4fa98f'] : [seriesColor(palette, dark, 0, ''), seriesColor(palette, dark, 0, '')];
   const { user } = useAuth();
-  const { fixedBills, subscriptions } = useFinance();
+  const { fixedBills, subscriptions, saveFixedBills } = useFinance();
   // "Pedir plano à IA": abre a janela e busca as 3 ações (API ou plano local com os mesmos números)
   const [aiPlan, setAiPlan] = useState<{ actions: AiPlanAction[]; loading: boolean; blocked?: string } | null>(null);
   // Cofrinhos: os mesmos dados (e contas) da aba Metas
@@ -181,8 +184,37 @@ export function Dashboard({
     );
   };
 
+  // Banner suave de confirmação de e-mail (contas criadas por e-mail não verificadas)
+  const [verifyState, setVerifyState] = useState<'idle' | 'sent' | 'done'>('idle');
+  const verifyEmail = async () => {
+    try {
+      const token = await sendEmailVerificationRemote();
+      setVerifyState('sent');
+      // Dev/teste: o ticket volta no corpo e confirmamos na hora; em produção
+      // o link chega por e-mail e a verificação acontece ao clicar.
+      if (token) {
+        await verifyEmailRemote(token);
+        setVerifyState('done');
+      }
+    } catch {
+      /* banner some no próximo carregamento se a API falhar */
+    }
+  };
+
   return (
     <main className={styles.main}>
+      {user && user.provider === 'email' && user.emailVerified === false && verifyState !== 'done' && (
+        <div className={styles.verifyBanner} role="status">
+          Confirme seu e-mail para proteger a conta.
+          {verifyState === 'sent' ? (
+            <span> Link enviado — confira sua caixa de entrada.</span>
+          ) : (
+            <button type="button" className={styles.verifyBtn} onClick={verifyEmail}>
+              Confirmar e-mail
+            </button>
+          )}
+        </div>
+      )}
       <motion.section {...fade(0)} className={styles.hello}>
         <div>
           <h1 className={styles.title}>
@@ -443,6 +475,8 @@ export function Dashboard({
           {bills.map((b) => {
             const { icon: Icon, color } = billIcon(b.title);
             const status = billStatusText(b);
+            const thisMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+            const paid = b.paidMonth === thisMonth;
             return (
               <div key={b.id} className={styles.row}>
                 <span className={styles.rowIcon} style={{ background: `${color}1f` }}>
@@ -453,6 +487,21 @@ export function Dashboard({
                   <small className={status.cls}>{status.text}</small>
                 </div>
                 <span className={styles.rowValue}>{brl(b.value)}</span>
+                <button
+                  type="button"
+                  className={`${styles.paidBtn} ${paid ? styles.paidBtnDone : ''}`}
+                  aria-pressed={paid}
+                  title={paid ? 'Desmarcar pagamento' : 'Marcar como pago'}
+                  onClick={() =>
+                    saveFixedBills(
+                      fixedBills.map((f) =>
+                        f.id === b.id ? { ...f, paidMonth: paid ? undefined : thisMonth } : f,
+                      ),
+                    )
+                  }
+                >
+                  {paid ? 'Pago' : 'Pagar'}
+                </button>
               </div>
             );
           })}

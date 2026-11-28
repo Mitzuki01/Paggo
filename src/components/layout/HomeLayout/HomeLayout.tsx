@@ -4,6 +4,7 @@ import { Dashboard } from '../../../pages/Dashboard/Dashboard';
 import { TransactionsPage } from '../../../pages/Transactions/TransactionsPage';
 import { LimitsPage } from '../../../pages/Transactions/LimitsPage';
 import { GoalsPage } from '../../../pages/Goals/GoalsPage';
+import { InsightsPage } from '../../../pages/Insights/InsightsPage';
 import type { TransactionsView } from '../../../pages/Transactions/components/ViewTabs';
 import { usePrefs } from '../../../hooks/usePrefs';
 import { useThemePreference } from '../../../hooks/useThemePreference';
@@ -16,8 +17,8 @@ import { FONT_STEPS } from '../../../constants/palettes';
 import { monthLabel } from '../../../utils/dates';
 import styles from './HomeLayout.module.css';
 
-/** Abas que já têm tela. Insights ainda não: clicar nela mantém a aba atual. */
-const READY_PAGES = ['Dashboard', 'Transações', 'Metas'] as const satisfies readonly PageId[];
+/** Todas as abas do menu têm tela. */
+const READY_PAGES = ['Dashboard', 'Transações', 'Metas', 'Insights'] as const satisfies readonly PageId[];
 const TX_VIEWS = ['lancamentos', 'limites'] as const satisfies readonly TransactionsView[];
 
 /**
@@ -71,6 +72,8 @@ export function HomeLayout() {
         />
         {page === 'Metas' ? (
           <GoalsPage month={month} />
+        ) : page === 'Insights' ? (
+          <InsightsPage month={month} />
         ) : page === 'Transações' ? (
           txView === 'limites' ? (
             <LimitsPage month={month} palette={palette} dark={dark} onViewChange={changeTxView} />

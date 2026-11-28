@@ -11,6 +11,8 @@ const fixedBillSchema = z.object({
   dueDay: z.number().int().min(1).max(31),
   category: z.string(),
   status: z.enum(['Pendente', 'Vence hoje', 'Vencido']),
+  /** Mês (aaaa-mm) em que o boleto foi marcado como pago. */
+  paidMonth: z.string().regex(/^\d{4}-\d{2}$/).optional(),
 });
 
 const subscriptionSchema = z.object({

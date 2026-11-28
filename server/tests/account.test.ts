@@ -191,3 +191,83 @@ test('rate limit: 11ª requisição retorna 429 quando não está em modo teste'
     process.env.NODE_ENV = prev;
   }
 });
+
+test('CPF: checksum inválido é recusado no cadastro', async () => {
+  const srv = await startTestServer();
+  try {
+    const bad = await fetch(`${srv.baseUrl}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...REGISTER_BODY, email: 'cpf.bad@paggo.com', cpf: '111.111.111-11' }),
+    });
+    assert.equal(bad.status, 400);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('logout revoga o token: /me passa a responder 401', async () => {
+  const srv = await startTestServer();
+  try {
+    const token = await register(srv.baseUrl, 'maria.logout@paggo.com');
+    const auth = { Authorization: `Bearer ${token}` };
+    assert.equal((await fetch(`${srv.baseUrl}/auth/me`, { headers: auth })).status, 200);
+    assert.equal((await fetch(`${srv.baseUrl}/auth/logout`, { method: 'POST', headers: auth })).status, 200);
+    assert.equal((await fetch(`${srv.baseUrl}/auth/me`, { headers: auth })).status, 401);
+  } finally {
+    await srv.close();
+  }
+});
+
+test('boleto pago no mês aparece como "Pago" no GET /bills', async () => {
+  const srv = await startTestServer();
+  try {
+    const token = await register(srv.baseUrl, 'maria.bills@paggo.com');
+    const auth = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const month = currentMonthKey();
+    const save = await fetch(`${srv.baseUrl}/onboarding`, {
+      method: 'POST',
+      headers: auth,
+      body: JSON.stringify({
+        salary: 3000,
+        fixedBills: [{ id: 'b1', title: 'Luz', value: 150, dueDay: 5, category: 'casa', status: 'Pendente', paidMonth: month }],
+      }),
+    });
+    assert.equal(save.status, 200);
+    const bills = await fetch(`${srv.baseUrl}/bills`, { headers: auth });
+    const { items } = (await bills.json()) as { items: { code: string; label: string }[] };
+    assert.equal(items[0].code, 'paid');
+    assert.equal(items[0].label, 'Pago');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('verificação de e-mail: ticket confirma e /me reflete emailVerified', async () => {
+  const srv = await startTestServer();
+  try {
+    const token = await register(srv.baseUrl, 'maria.verify@paggo.com');
+    const auth = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+    const me1 = await fetch(`${srv.baseUrl}/auth/me`, { headers: auth });
+    const user1 = (await me1.json()) as { user?: { emailVerified?: boolean } };
+    assert.equal(user1.user?.emailVerified, false);
+
+    const send = await fetch(`${srv.baseUrl}/auth/send-verification`, { method: 'POST', headers: auth });
+    const { devVerifyToken } = (await send.json()) as { devVerifyToken?: string };
+    assert.ok(devVerifyToken);
+
+    const verify = await fetch(`${srv.baseUrl}/auth/verify-email`, {
+      method: 'POST',
+      headers: auth,
+      body: JSON.stringify({ token: devVerifyToken }),
+    });
+    assert.equal(verify.status, 200);
+
+    const me2 = await fetch(`${srv.baseUrl}/auth/me`, { headers: auth });
+    const user2 = (await me2.json()) as { user?: { emailVerified?: boolean } };
+    assert.equal(user2.user?.emailVerified, true);
+  } finally {
+    await srv.close();
+  }
+});

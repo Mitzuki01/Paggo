@@ -53,6 +53,8 @@ model User {
 
   isConfigured       Boolean       @default(false) @map("is_configured")
   plan               UserPlan      @default(free)
+  /** E-mail confirmado via link/ticket; contas Google nascem verificadas. */
+  emailVerifiedAt    DateTime?     @map("email_verified_at")
 
   // Perfil financeiro do onboarding
   salary             Decimal       @default(0) @db.Decimal(12, 2)

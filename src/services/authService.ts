@@ -305,3 +305,22 @@ export async function resetPasswordRemote(token: string, password: string): Prom
     body: JSON.stringify({ token, password }),
   });
 }
+
+/** Pede o link de confirmação; em dev/teste o ticket volta no corpo. */
+export async function sendEmailVerificationRemote(): Promise<string | null> {
+  const res = await apiRequest<{ devVerifyToken?: string }>('/auth/send-verification', { method: 'POST' });
+  return res.devVerifyToken ?? null;
+}
+
+export async function verifyEmailRemote(token: string): Promise<void> {
+  await apiRequest('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) });
+}
+
+/** Encerra a sessão no servidor (revoga o token até a expiração natural). */
+export async function logoutRemote(): Promise<void> {
+  try {
+    await apiRequest('/auth/logout', { method: 'POST' });
+  } finally {
+    /* a limpeza local é responsabilidade do AuthContext */
+  }
+}

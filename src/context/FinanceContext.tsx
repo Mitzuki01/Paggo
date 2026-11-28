@@ -17,6 +17,8 @@ interface FinanceContextType {
   piggyBanks: PiggyBankItemModel[];
   /** Troca a lista de limites por categoria (criar, editar ou remover) e salva no perfil. */
   saveCategoryBudgets: (budgets: CategoryBudgetItem[]) => void;
+  /** Troca a lista de boletos (ex.: marcar como pago) e salva no perfil. */
+  saveFixedBills: (bills: FixedBillItem[]) => void;
   /** Troca a lista de cofrinhos (depositar, retirar, criar ou excluir meta) e salva no perfil. Use pelo hook useGoals. */
   savePiggyBanks: (piggyBanks: PiggyBankItemModel[]) => void;
 }
@@ -32,6 +34,11 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [profile, saveFinancialProfile],
   );
 
+  const saveFixedBills = useCallback(
+    (fixedBills: FixedBillItem[]) => saveFinancialProfile({ ...profile, fixedBills }),
+    [profile, saveFinancialProfile],
+  );
+
   const savePiggyBanks = useCallback(
     (piggyBanks: PiggyBankItemModel[]) => saveFinancialProfile({ ...profile, piggyBanks }),
     [profile, saveFinancialProfile],
@@ -44,9 +51,10 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       categoryBudgets: profile.categoryBudgets || [],
       piggyBanks: profile.piggyBanks || [],
       saveCategoryBudgets,
+      saveFixedBills,
       savePiggyBanks,
     }),
-    [profile, saveCategoryBudgets, savePiggyBanks],
+    [profile, saveCategoryBudgets, saveFixedBills, savePiggyBanks],
   );
 
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>;
