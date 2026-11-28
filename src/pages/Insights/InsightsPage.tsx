@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LuTriangleAlert, LuNewspaper, LuBadgePercent, LuTrendingDown } from 'react-icons/lu';
 import { useFinance, useMonthFinance } from '../../context/FinanceContext';
+import { useTransactions } from '../../context/TransactionsContext';
 import { apiRequest, readAuthToken } from '../../services/apiClient';
 import { brl } from '../../utils/format';
 import styles from './Insights.module.css';
@@ -16,7 +17,25 @@ interface Props {
  */
 export function InsightsPage({ month }: Props) {
   const { subscriptions } = useFinance();
+  const { transactions } = useTransactions();
   const summary = useMonthFinance(month);
+
+  // Resumo semanal: últimos 7 dias vs. os 7 anteriores (pelas datas das transações)
+  const week = (() => {
+    const day = 24 * 3600 * 1000;
+    const now = Date.now();
+    const last7 = now - 7 * day;
+    const prev7 = now - 14 * day;
+    const sum = (from: number, to: number, kind: 'receita' | 'despesa') =>
+      transactions
+        .filter((t) => t.kind === kind && new Date(`${t.date}T12:00:00`).getTime() > from && new Date(`${t.date}T12:00:00`).getTime() <= to)
+        .reduce((s, t) => s + t.amount, 0);
+    return {
+      out7: sum(last7, now, 'despesa'),
+      outPrev: sum(prev7, last7, 'despesa'),
+      in7: sum(last7, now, 'receita'),
+    };
+  })();
 
   const [subPrices, setSubPrices] = useState<Record<string, Record<string, number>>>({});
   const [news, setNews] = useState<{ items: { kind: 'noticia' | 'dica'; title: string; url?: string }[]; source: string }>({
@@ -110,6 +129,13 @@ export function InsightsPage({ month }: Props) {
         <p className={styles.calm}>
           Entraram {brl(summary.totalIn)} e saíram {brl(summary.totalOut)} este mês — saldo de {brl(summary.balance)}
           {summary.savingsRate > 0 ? `, guardando ${Math.round(summary.savingsRate * 100)}% do que entra` : ''}.
+        </p>
+        <p className={styles.calm} style={{ marginTop: 8 }}>
+          Últimos 7 dias: {brl(week.out7)} gastos ({brl(week.in7)} recebidos)
+          {week.outPrev > 0
+            ? ` — ${week.out7 <= week.outPrev ? 'menos' : 'mais'} que os ${brl(week.outPrev)} da semana anterior`
+            : ''}
+          .
         </p>
       </section>
 

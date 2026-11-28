@@ -4,7 +4,14 @@ import { useAuth } from './AuthContext';
 import { activeProfile } from '../data/defaultFinancialProfile';
 import type { Transaction, TransactionInput } from '../types/transactions';
 import { newId } from '../data/transactionSeed';
-import { loadTransactions, loadTransactionsRemote, saveTransactions } from '../services/transactionsService';
+import {
+  loadTransactions,
+  loadTransactionsRemote,
+  patchRemoteTransaction,
+  pushRemoteTransaction,
+  removeRemoteTransaction,
+  saveTransactions,
+} from '../services/transactionsService';
 import { readAuthToken } from '../services/apiClient';
 
 interface TransactionsContextType {
@@ -68,20 +75,33 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     (input: TransactionInput) => {
       const t = { ...input, id: newId() };
       setItems((prev) => [t, ...prev]);
+      pushRemoteTransaction(t);
       return t;
     },
     [setItems],
   );
 
   const updateTransaction = useCallback(
-    (id: string, input: TransactionInput) => setItems((prev) => prev.map((t) => (t.id === id ? { ...input, id } : t))),
+    (id: string, input: TransactionInput) => {
+      setItems((prev) => prev.map((t) => (t.id === id ? { ...input, id } : t)));
+      patchRemoteTransaction({ ...input, id });
+    },
     [setItems],
   );
 
-  const removeTransaction = useCallback((id: string) => setItems((prev) => prev.filter((t) => t.id !== id)), [setItems]);
+  const removeTransaction = useCallback(
+    (id: string) => {
+      setItems((prev) => prev.filter((t) => t.id !== id));
+      removeRemoteTransaction(id);
+    },
+    [setItems],
+  );
 
   const restoreTransaction = useCallback(
-    (t: Transaction) => setItems((prev) => (prev.some((p) => p.id === t.id) ? prev : [t, ...prev])),
+    (t: Transaction) => {
+      setItems((prev) => (prev.some((p) => p.id === t.id) ? prev : [t, ...prev]));
+      pushRemoteTransaction(t);
+    },
     [setItems],
   );
 

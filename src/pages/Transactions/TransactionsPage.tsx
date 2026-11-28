@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { LuMinus, LuPlus, LuSearch, LuTrash2, LuZap } from 'react-icons/lu';
+import { LuDownload, LuMinus, LuPlus, LuSearch, LuTrash2, LuZap } from 'react-icons/lu';
 import { FiChevronDown } from 'react-icons/fi';
 import { useTransactions } from '../../context/TransactionsContext';
 import { useFinance, useMonthFinance } from '../../context/FinanceContext';
@@ -52,6 +52,24 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
   // Mesmos números do Dashboard (uma fonte só): o que muda aqui aparece lá na hora
   const summary = useMonthFinance(month);
   const { keys, monthTx, impulses, totalOut, impulseTotal, byCategory: spentMap, categoryBudgets } = summary;
+
+  // Exporta o mês em CSV direto da lista local (mesmos dados da tela — portabilidade LGPD)
+  const exportCsv = () => {
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const rows = [
+      'data,descricao,valor,tipo,categoria,metodo,impulso',
+      ...monthTx.map((t) =>
+        [t.date, esc(t.description), t.amount.toFixed(2), t.kind, t.category, t.method, t.impulse ? 'sim' : 'nao'].join(','),
+      ),
+    ];
+    const blob = new Blob([`﻿${rows.join('\n')}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `paggo-transacoes-${keys.current}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const filters = useTransactionFilters(monthTx);
   const { filtered, visibleGroups, hasMore, anyFilter } = filters;
@@ -105,6 +123,9 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
           </button>
           <button type="button" className={styles.btnPrimary} onClick={() => setForm({ mode: 'new', kind: 'despesa' })}>
             <LuMinus size={18} /> Nova despesa
+          </button>
+          <button type="button" className={styles.btnSecondary} onClick={exportCsv} title="Baixar CSV das transações">
+            <LuDownload size={17} /> Exportar
           </button>
         </div>
       </motion.section>

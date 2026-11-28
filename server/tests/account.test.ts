@@ -271,3 +271,44 @@ test('verificação de e-mail: ticket confirma e /me reflete emailVerified', asy
     await srv.close();
   }
 });
+
+test('transações: data inválida -> 400 (não 500), teto de valor, paginação e CSV', async () => {
+  const srv = await startTestServer();
+  try {
+    const token = await register(srv.baseUrl, 'maria.tx@paggo.com');
+    const auth = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const post = (body: unknown) =>
+      fetch(`${srv.baseUrl}/transactions`, { method: 'POST', headers: auth, body: JSON.stringify(body) });
+
+    // data que passava no regex mas não existe -> 400
+    assert.equal((await post({ kind: 'despesa', amount: 10, date: '2026-13-99', description: 'x' })).status, 400);
+    // valor acima do teto -> 400
+    assert.equal((await post({ kind: 'despesa', amount: 1e15, date: '2026-01-10', description: 'x' })).status, 400);
+
+    // ID do cliente: criação com id próprio mantém o id (estável, sem replace-all)
+    const mine = await post({ id: 'tx_cli_1', kind: 'despesa', amount: 42.5, date: '2026-01-10', description: 'Mercado' });
+    assert.equal(mine.status, 201);
+    const { item } = (await mine.json()) as { item: { id: string } };
+    assert.equal(item.id, 'tx_cli_1');
+    // reenvio do mesmo id = upsert idempotente (retry seguro)
+    const again = await post({ id: 'tx_cli_1', kind: 'despesa', amount: 42.5, date: '2026-01-10', description: 'Mercado' });
+    assert.equal(again.status, 201);
+    const list = (await (await fetch(`${srv.baseUrl}/transactions`, { headers: auth })).json()) as { items: unknown[] };
+    assert.equal(list.items.length, 1);
+
+    // paginação: limit+offset com total
+    const page = (await (
+      await fetch(`${srv.baseUrl}/transactions?limit=1&offset=0`, { headers: auth })
+    ).json()) as { items: unknown[]; total: number };
+    assert.equal(page.items.length, 1);
+    assert.equal(page.total, 1);
+
+    // export CSV: cabeçalho + linha
+    const csv = await fetch(`${srv.baseUrl}/transactions/export`, { headers: auth });
+    const text = await csv.text();
+    assert.match(csv.headers.get('content-type') ?? '', /csv/);
+    assert.ok(text.includes('Mercado'));
+  } finally {
+    await srv.close();
+  }
+});

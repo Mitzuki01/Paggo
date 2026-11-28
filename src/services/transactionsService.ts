@@ -28,21 +28,71 @@ export function loadTransactions(user: AuthUser, profile: UserFinancialProfile):
  * Versão remota: sem token (ou API fora), devolve o cache local.
  * Servidor vazio = primeira sincronização da conta: sobe a lista local (ou o seed) para o banco.
  */
+/**
+ * Modo de espelho remoto:
+ * - 'bulk': ainda não sincronizou — a próxima gravação sobe a lista inteira (PUT);
+ * - 'per-id': sessão sincronizada — cada add/edit/remove vira POST/PUT/DELETE pontual
+ *   (IDs estáveis, sem reescrever a lista; em falha volta para 'bulk' como rede de segurança);
+ * - 'off': API fora ou conta demo — só o cache local trabalha.
+ */
+let remoteSync: 'bulk' | 'per-id' | 'off' = 'bulk';
+
 export async function loadTransactionsRemote(user: AuthUser, profile: UserFinancialProfile): Promise<Transaction[]> {
-  if (!readAuthToken()) return readLocal(user, profile);
+  if (!readAuthToken() || isDemoSession()) {
+    remoteSync = 'off';
+    return readLocal(user, profile);
+  }
   try {
     const res = await apiRequest<{ items: Transaction[] }>('/transactions');
     if (res.items.length) {
       writeJson(STORAGE_KEYS.transactions(user.id), res.items);
+      remoteSync = 'per-id';
       return res.items;
     }
     const local = readLocal(user, profile);
+    // Primeira sincronização da conta: sobe a lista local inteira com os IDs dela.
     await apiRequest('/transactions', { method: 'PUT', body: JSON.stringify({ items: local }) });
+    remoteSync = 'per-id';
     return local;
   } catch (err) {
+    remoteSync = 'off';
     if (err instanceof ApiUnavailableError) return readLocal(user, profile);
     return readLocal(user, profile);
   }
+}
+
+/** Falhou remoto? Volta para 'bulk': a próxima gravação reenvia a lista inteira. */
+const failToBulk = () => {
+  syncPending = true;
+  remoteSync = 'bulk';
+};
+
+/** POST /transactions com o ID do cliente (upsert no servidor — retry e "desfazer" seguros). */
+export function pushRemoteTransaction(t: Transaction): void {
+  if (remoteSync !== 'per-id' || !readAuthToken() || isDemoSession()) return;
+  apiRequest('/transactions', { method: 'POST', body: JSON.stringify(t) })
+    .then(() => {
+      syncPending = false;
+    })
+    .catch(failToBulk);
+}
+
+export function patchRemoteTransaction(t: Transaction): void {
+  if (remoteSync !== 'per-id' || !readAuthToken() || isDemoSession()) return;
+  apiRequest(`/transactions/${encodeURIComponent(t.id)}`, { method: 'PUT', body: JSON.stringify(t) })
+    .then(() => {
+      syncPending = false;
+    })
+    .catch(failToBulk);
+}
+
+export function removeRemoteTransaction(id: string): void {
+  if (remoteSync !== 'per-id' || !readAuthToken() || isDemoSession()) return;
+  apiRequest(`/transactions/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    .then(() => {
+      syncPending = false;
+    })
+    .catch(failToBulk);
 }
 
 /** Enfileira o espelho na API: se a rede falhar, marca a sessão como "pendente"
@@ -53,6 +103,7 @@ async function mirrorToApi(items: Transaction[], attempt = 0): Promise<void> {
   try {
     await apiRequest('/transactions', { method: 'PUT', body: JSON.stringify({ items }) });
     syncPending = false;
+    remoteSync = 'per-id';
   } catch {
     syncPending = true;
     console.warn('[paggo] transações não sincronizadas — nova tentativa agendada.');
@@ -60,11 +111,11 @@ async function mirrorToApi(items: Transaction[], attempt = 0): Promise<void> {
   }
 }
 
-/** Salva a lista inteira: cache local sempre; espelho na API quando houver token.
- * Conta demo é somente leitura no servidor — nem tenta sincronizar (evita 403). */
+/** Salva a lista inteira: cache local sempre; PUT inteiro só antes da primeira
+ * sincronização ('bulk') — depois disso as mutações per-id cuidam do espelho. */
 export function saveTransactions(userId: string, items: Transaction[]) {
   writeJson(STORAGE_KEYS.transactions(userId), items);
-  if (!readAuthToken() || isDemoSession()) return;
+  if (remoteSync !== 'bulk' || !readAuthToken() || isDemoSession()) return;
   void mirrorToApi(items);
 }
 

@@ -6,15 +6,26 @@ import type { UserStore } from '../repositories/userRepository.js';
 import { resolveCategorySlug } from '../utils/categorize.js';
 import { buildLimitAlert } from '../utils/dashboard.js';
 
+/** Data real no calendário (rejeita 2026-13-99 que passava no regex e virava 500). */
+const isCalendarDate = (iso: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+};
+
 const transactionSchema = z.object({
   kind: z.enum(['receita', 'despesa']),
-  amount: z.number().positive('Informe um valor maior que zero.'),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida (use aaaa-mm-dd).'),
+  /** Teto: Decimal(12,2) no banco e evita distorção dos agregados. */
+  amount: z.number().positive('Informe um valor maior que zero.').max(99_999_999.99, 'Valor grande demais.'),
+  date: z.string().refine(isCalendarDate, 'Data inválida (use aaaa-mm-dd).'),
   description: z.string().trim().min(1).max(200),
   /** Categoria opcional: vazia ou desconhecida, a descrição decide (categorização automática). */
   category: z.string().trim().optional(),
   method: z.enum(['pix', 'debito', 'credito', 'dinheiro', 'boleto', 'deposito']).default('pix'),
   impulse: z.boolean().default(false),
+  /** ID gerado pelo cliente — permite upsert estável sem reescrever a lista. */
+  id: z.string().trim().min(1).max(64).optional(),
 });
 
 const bulkSchema = z.object({ items: z.array(transactionSchema.extend({ id: z.string().optional() })).max(5000) });
@@ -49,7 +60,36 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
       if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
       const month = String(req.query.month ?? '').trim();
       const validMonth = /^\d{4}-\d{2}$/.test(month) ? month : undefined;
-      res.json({ items: await transactions.list(userId, validMonth) });
+      const items = await transactions.list(userId, validMonth);
+      // Paginação opcional e retrocompatível: sem limit devolve tudo como antes.
+      const limit = Math.min(Math.max(Number(req.query.limit) || 0, 0), 500);
+      const offset = Math.max(Number(req.query.offset) || 0, 0);
+      if (limit > 0) {
+        res.json({ items: items.slice(offset, offset + limit), total: items.length, limit, offset });
+        return;
+      }
+      res.json({ items, total: items.length });
+    } catch (err) { next(err); }
+  });
+
+  /** GET /transactions/export?month=aaaa-mm — CSV das transações (portabilidade LGPD). */
+  router.get('/transactions/export', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const userId = userIdOf(req);
+      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      const month = String(req.query.month ?? '').trim();
+      const validMonth = /^\d{4}-\d{2}$/.test(month) ? month : undefined;
+      const items = await transactions.list(userId, validMonth);
+      const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+      const rows = [
+        'data,descricao,valor,tipo,categoria,metodo,impulso',
+        ...items.map((t) =>
+          [t.date, esc(t.description), t.amount.toFixed(2), t.kind, t.category, t.method, t.impulse ? 'sim' : 'nao'].join(','),
+        ),
+      ];
+      res.set('Content-Type', 'text/csv; charset=utf-8');
+      res.set('Content-Disposition', `attachment; filename="paggo-transacoes${validMonth ? `-${validMonth}` : ''}.csv"`);
+      res.send(`﻿${rows.join('\n')}`);
     } catch (err) { next(err); }
   });
 

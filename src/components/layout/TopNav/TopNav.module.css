@@ -490,3 +490,20 @@
 .profileDanger {
   color: #c0392b;
 }
+
+.reminderItem {
+  font-size: 13px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(240, 173, 78, 0.12);
+}
+
+.reminderBad {
+  background: rgba(224, 82, 82, 0.12);
+}
+
+.reminderEmpty {
+  font-size: 13px;
+  opacity: 0.75;
+  padding: 10px 12px;
+}

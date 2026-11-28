@@ -24,7 +24,7 @@ export interface TransactionStore {
   list(userId: string, month?: string): Promise<StoredTransaction[]>;
   /** Substitui a lista inteira (espelho da lista do cliente — mesmo papel do saveTransactions local). */
   replaceAll(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]>;
-  create(userId: string, input: TransactionInput): Promise<StoredTransaction>;
+  create(userId: string, input: TransactionInput & { id?: string }): Promise<StoredTransaction>;
   update(userId: string, id: string, input: TransactionInput): Promise<StoredTransaction | null>;
   remove(userId: string, id: string): Promise<boolean>;
 }
@@ -124,21 +124,26 @@ export class PrismaTransactionStore implements TransactionStore {
     return this.list(userId);
   }
 
-  async create(userId: string, input: TransactionInput): Promise<StoredTransaction> {
-    const row = await this.prisma.transaction.create({
-      data: {
-        userId,
-        accountId: await this.primaryAccountId(userId),
-        categoryId: await this.categoryId(userId, input.category),
-        kind: input.kind,
-        amount: input.amount,
-        date: toDbDate(input.date),
-        description: input.description,
-        method: input.method,
-        impulse: input.impulse,
-      },
-      include: { category: true },
-    });
+  async create(userId: string, input: TransactionInput & { id?: string }): Promise<StoredTransaction> {
+    const data = {
+      accountId: await this.primaryAccountId(userId),
+      categoryId: await this.categoryId(userId, input.category),
+      kind: input.kind,
+      amount: input.amount,
+      date: toDbDate(input.date),
+      description: input.description,
+      method: input.method,
+      impulse: input.impulse,
+    };
+    // ID do cliente: upsert faz retry e "desfazer exclusão" idempotentes.
+    const row = input.id
+      ? await this.prisma.transaction.upsert({
+          where: { id: input.id },
+          update: data,
+          create: { id: input.id, userId, ...data },
+          include: { category: true },
+        })
+      : await this.prisma.transaction.create({ data: { userId, ...data }, include: { category: true } });
     return mapRow(row);
   }
 
@@ -184,13 +189,14 @@ export class InMemoryTransactionStore implements TransactionStore {
     return this.list(userId);
   }
 
-  async create(userId: string, input: TransactionInput): Promise<StoredTransaction> {
+  async create(userId: string, input: TransactionInput & { id?: string }): Promise<StoredTransaction> {
     const item: StoredTransaction = {
       ...input,
       category: resolveCategorySlug(input.category, input.description, input.kind),
-      id: `tx_mem_${this.seq++}`,
+      id: input.id ?? `tx_mem_${this.seq++}`,
     };
-    this.byUser.set(userId, [item, ...(this.byUser.get(userId) ?? [])]);
+    const items = (this.byUser.get(userId) ?? []).filter((t) => t.id !== item.id);
+    this.byUser.set(userId, [item, ...items]);
     return item;
   }
 

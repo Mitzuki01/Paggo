@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MdBarChart, MdSwapHoriz, MdLightbulbOutline, MdOutlineDarkMode } from 'react-icons/md';
 import { LuPiggyBank, LuLogOut, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { IoMdNotificationsOutline } from 'react-icons/io';
@@ -8,6 +8,8 @@ import { FiChevronDown } from 'react-icons/fi';
 import { CiUser } from 'react-icons/ci';
 import { useAuth } from '../../../context/AuthContext';
 import { deleteAccountRemote } from '../../../services/authService';
+import { apiRequest, readAuthToken } from '../../../services/apiClient';
+import { brl } from '../../../utils/format';
 import { useDismiss } from '../../../hooks/useDismiss';
 import { usePrefs } from '../../../hooks/usePrefs';
 import { CHART_PALETTES, FONT_STEPS } from '../../../constants/palettes';
@@ -55,6 +57,10 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
   const [a11yOpen, setA11yOpen] = useState(false);
   const a11yRef = useRef<HTMLDivElement>(null);
   const { prefs, updatePrefs } = usePrefs();
+  // Sino: boletos vencidos ou vencendo em 3 dias (GET /reminders, com fallback vazio)
+  const [bellOpen, setBellOpen] = useState(false);
+  const bellRef = useRef<HTMLDivElement>(null);
+  const [reminders, setReminders] = useState<{ id: string; title: string; value: number; label: string; code: string }[]>([]);
 
   const now = new Date();
   const thisYear = now.getFullYear();
@@ -66,6 +72,20 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
   useDismiss(monthOpen, [monthRef], () => setMonthOpen(false), { escape: true });
   useDismiss(a11yOpen, [a11yRef], () => setA11yOpen(false), { escape: true });
   useDismiss(profileOpen, [profileRef], () => setProfileOpen(false), { escape: true });
+  useDismiss(bellOpen, [bellRef], () => setBellOpen(false), { escape: true });
+
+  useEffect(() => {
+    if (!readAuthToken()) return;
+    let active = true;
+    apiRequest<{ items: { id: string; title: string; value: number; label: string; code: string }[] }>('/reminders')
+      .then((res) => {
+        if (active) setReminders(res.items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const deleteAccount = async () => {
     setProfileOpen(false);
@@ -172,10 +192,33 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
           )}
         </div>
 
-        <button type="button" className={styles.iconBtn} title="Notificações" aria-label="Notificações">
-          <IoMdNotificationsOutline size={21} />
-          <span className={styles.dot} />
-        </button>
+        <div className={styles.monthWrap} ref={bellRef}>
+          <button
+            type="button"
+            className={styles.iconBtn}
+            title="Notificações"
+            aria-label={reminders.length ? `${reminders.length} lembretes de boleto` : 'Notificações'}
+            aria-expanded={bellOpen}
+            aria-haspopup="menu"
+            onClick={() => setBellOpen((v) => !v)}
+          >
+            <IoMdNotificationsOutline size={21} />
+            {reminders.length > 0 && <span className={styles.dot} />}
+          </button>
+          {bellOpen && (
+            <div className={styles.monthMenu} role="menu" aria-label="Lembretes de boletos">
+              {reminders.length === 0 ? (
+                <span className={styles.reminderEmpty}>Nenhum boleto pedindo atenção.</span>
+              ) : (
+                reminders.map((r) => (
+                  <span key={r.id} className={`${styles.reminderItem} ${r.code === 'overdue' ? styles.reminderBad : ''}`}>
+                    <b>{r.title}</b> · {brl(r.value)} — {r.label}
+                  </span>
+                ))
+              )}
+            </div>
+          )}
+        </div>
         <div className={styles.monthWrap} ref={a11yRef}>
           <button
             type="button"

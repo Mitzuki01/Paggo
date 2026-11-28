@@ -124,6 +124,27 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
     } catch (err) { next(err); }
   });
 
+  /**
+   * GET /reminders — boletos que pedem atenção: vencidos e não pagos no mês,
+   * ou vencendo em até 3 dias. Alimenta o sino do TopNav.
+   */
+  router.get('/reminders', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const userId = userIdOf(req);
+      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      const user = await users.findById(userId);
+      if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
+
+      const month = currentMonthKey();
+      const items = user.profile.fixedBills
+        .map((b) => ({ id: b.id, title: b.title, value: b.value, dueDay: b.dueDay, ...billStatus(b.dueDay, new Date(), b.paidMonth === month) }))
+        .filter((b) => b.code === 'overdue' || (b.code === 'pending' && b.daysUntilDue <= 3) || b.code === 'today')
+        .sort((a, b) => a.daysUntilDue - b.daysUntilDue);
+
+      res.json({ items, count: items.length });
+    } catch (err) { next(err); }
+  });
+
   /** GET /subscriptions — assinaturas com custo mensal e projeção anual. */
   router.get('/subscriptions', async (req: AuthenticatedRequest, res, next) => {
     try {
