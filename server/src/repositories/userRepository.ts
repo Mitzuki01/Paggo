@@ -1,5 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-import { DEMO_EMAIL, DEMO_PROFILE, DEMO_USER_ID } from '../data/demoSeed.js';
+import { DEMO_EMAIL, DEMO_PROFILE, DEMO_USER_ID, demoTransactions } from '../data/demoSeed.js';
 import type { PublicAuthUser, StoredUserRecord, UserFinancialProfile } from '../types/domain.js';
 
 export interface CreateUserInput {
@@ -206,9 +206,6 @@ export class PrismaUserStore implements UserStore {
   }
 
   async upsertDemoUser(): Promise<StoredUserRecord> {
-    const existing = await this.findById(DEMO_USER_ID);
-    if (existing) return existing;
-
     const row = await this.prisma.$transaction(async (tx) => {
       await tx.user.upsert({
         where: { id: DEMO_USER_ID },
@@ -253,6 +250,27 @@ export class PrismaUserStore implements UserStore {
           color: cat.color,
           background: cat.background,
         })),
+      });
+      const cats = await tx.category.findMany({ where: { userId: DEMO_USER_ID }, select: { id: true, slug: true } });
+      const catId = new Map(cats.map((c) => [c.slug, c.id]));
+
+      // Extrato da Júlia no banco: sem ele o Dashboard calcula tudo zerado
+      // (os `spent` do perfil só servem ao fallback em memória do front).
+      await tx.transaction.deleteMany({ where: { userId: DEMO_USER_ID } });
+      const now = new Date();
+      await tx.transaction.createMany({
+        data: [0, 1, 2, 3].flatMap((back) =>
+          demoTransactions(back, now).map((t) => ({
+            userId: DEMO_USER_ID,
+            categoryId: t.categorySlug ? (catId.get(t.categorySlug) ?? null) : null,
+            kind: t.kind,
+            amount: t.amount,
+            date: new Date(now.getFullYear(), now.getMonth() - back, t.day),
+            description: t.description,
+            method: t.method,
+            impulse: t.impulse,
+          })),
+        ),
       });
 
       return tx.user.findUniqueOrThrow({
