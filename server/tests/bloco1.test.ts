@@ -183,7 +183,7 @@ test('Fluxo ponta a ponta Bloco 1: cadastro -> login -> Google mock -> demo -> P
     const demoBody = (await demoRes.json()) as { token: string; user: { isConfigured: boolean; name: string } };
     assert.ok(demoBody.token);
     assert.equal(demoBody.user.isConfigured, true);
-    assert.equal(demoBody.user.name, 'Carlos Oliveira');
+    assert.equal(demoBody.user.name, 'Júlia Mendes');
   } finally {
     await srv.close();
     env.enableDemo = false;

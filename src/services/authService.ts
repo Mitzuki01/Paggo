@@ -93,7 +93,7 @@ export function saveProfile(user: AuthUser, profile: UserFinancialProfile): Auth
 
 export const buildDemoUser = (): AuthUser => ({
   id: DEMO_USER_ID,
-  name: 'Carlos Oliveira',
+  name: 'Júlia Mendes',
   email: DEMO_EMAIL,
   isConfigured: true,
   profile: DEMO_PROFILE,

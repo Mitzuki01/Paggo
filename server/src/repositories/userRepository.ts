@@ -213,7 +213,7 @@ export class PrismaUserStore implements UserStore {
       await tx.user.upsert({
         where: { id: DEMO_USER_ID },
         update: {
-          name: 'Carlos Oliveira',
+          name: 'Júlia Mendes',
           email: DEMO_EMAIL,
           isConfigured: true,
           salary: DEMO_PROFILE.salary,
@@ -224,7 +224,7 @@ export class PrismaUserStore implements UserStore {
         },
         create: {
           id: DEMO_USER_ID,
-          name: 'Carlos Oliveira',
+          name: 'Júlia Mendes',
           email: DEMO_EMAIL,
           provider: 'email',
           isConfigured: true,
@@ -335,7 +335,7 @@ export class InMemoryUserStore implements UserStore {
 
     const demo: StoredUserRecord = {
       id: DEMO_USER_ID,
-      name: 'Carlos Oliveira',
+      name: 'Júlia Mendes',
       email: DEMO_EMAIL,
       provider: 'email',
       isConfigured: true,

@@ -186,7 +186,7 @@ gantt
     5. Clicar e gerar o plano prático da IA.
     6. Fazer uma pergunta no chat do assistente (*"Posso pedir pizza?"*).
     7. Fazer um aporte e ver o cofrinho encher.
-  - [ ] Seed de dados perfeito: Criar uma conta pré-configurada com a história da Júlia (R$ 1.800 de salário, delivery estourando, meta de viagem para outubro).
+  - [x] Seed de dados perfeito: Criar uma conta pré-configurada com a história da Júlia (R$ 1.800 de salário, delivery estourando, meta de viagem para outubro). _(demoSeed + espelho do front atualizados; alimentação em 93% dispara o alerta de 80% naturalmente)_
   - [ ] Gravação de um vídeo de backup da tela (plano B contra instabilidade de Wi-Fi da banca).
 
 #### ☀️ Dia 9 — Ensaio do Pitch, Slides e Entrega Final

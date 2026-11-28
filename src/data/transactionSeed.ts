@@ -19,22 +19,23 @@ const historyMonths = (user: AuthUser) => (user.id === DEMO_USER_ID ? DEMO_FACTO
 /** Id único de transação (no back-end, o banco gera). */
 export const newId = () => `tx_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
-/** Gastos do dia a dia que só a conta demo recebe, para a tela não começar vazia na apresentação. */
+/** Gastos do dia a dia da Júlia — vários pedidos de delivery para a história "delivery estourando". */
 const DEMO_DAILY: Array<[number, string, string, Transaction['method'], number, boolean]> = [
-  [2, 'Supermercado Dia', 'alimentacao', 'debito', 342.45, false],
-  [3, 'Uber para o trabalho', 'transporte', 'pix', 27.5, false],
-  [6, 'Farmácia São João', 'saude', 'debito', 48.7, false],
+  [2, 'Supermercado Dia', 'alimentacao', 'debito', 186.4, false],
+  [3, 'Recarga do busão', 'transporte', 'pix', 22, false],
+  [6, 'Farmácia São João', 'saude', 'debito', 32.4, false],
   [8, 'Cinema com amigos', 'lazer', 'pix', 14, false],
   [9, 'iFood · Pizza', 'alimentacao', 'credito', 58.9, true],
-  [11, 'Posto de gasolina', 'transporte', 'debito', 180, false],
-  [13, 'Camiseta na promoção', 'despesasPessoais', 'credito', 87.2, true],
-  [14, 'Padaria', 'alimentacao', 'dinheiro', 22.4, false],
-  [16, 'Feira da semana', 'alimentacao', 'pix', 96.3, false],
-  [18, 'Fone de ouvido', 'despesasPessoais', 'credito', 129.9, true],
-  [21, 'Show no fim de semana', 'lazer', 'credito', 160, false],
-  [23, 'iFood · Hambúrguer', 'alimentacao', 'credito', 44.9, true],
-  [25, 'Consulta no dentista', 'saude', 'pix', 150, false],
-  [27, 'Uber para casa', 'transporte', 'pix', 31.8, false],
+  [11, '99 para o estágio', 'transporte', 'pix', 18.9, false],
+  [13, 'Camiseta na promoção', 'despesasPessoais', 'credito', 64.9, true],
+  [14, 'Padaria', 'alimentacao', 'dinheiro', 12.4, false],
+  [15, 'iFood · Lanche da madrugada', 'alimentacao', 'credito', 38.5, true],
+  [16, 'Marmitas da semana', 'alimentacao', 'pix', 45, false],
+  [18, 'Fone de ouvido', 'despesasPessoais', 'credito', 59.9, true],
+  [21, 'iFood · Hambúrguer', 'alimentacao', 'credito', 44.9, true],
+  [23, 'Rolê com a turma', 'lazer', 'pix', 35, false],
+  [25, 'Consulta no dentista', 'saude', 'pix', 60, false],
+  [27, 'Uber para casa', 'transporte', 'pix', 21.8, false],
 ];
 
 /**

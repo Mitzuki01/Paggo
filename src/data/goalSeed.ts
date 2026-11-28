@@ -33,54 +33,56 @@ function goal(base: Omit<PiggyBankItemModel, 'savedAmount' | 'progress'>): Piggy
 }
 
 /**
- * Metas da conta de teste (demo), com depósitos dos últimos meses calculados a partir de hoje,
- * para a aba Metas sempre mostrar o histórico, uma meta "um pouco atrás" e uma já conquistada.
+ * Metas da conta de teste (demo) — história da Júlia: salário de R$ 1.800,
+ * meta "Viagem de outubro" com prazo real em outubro e uma já conquistada.
+ * Depósitos dos últimos meses calculados a partir de hoje.
  */
 export function demoPiggyBanks(today = new Date()): PiggyBankItemModel[] {
+  // Meses até outubro (0 se já estivermos em outubro — a meta fica "para este mês")
+  const monthsToOctober = (10 - (today.getMonth() + 1) + 12) % 12;
   return [
     goal({
       id: 1,
-      title: 'Reserva de emergência',
-      description: 'Para imprevistos',
-      goalAmount: 10000,
-      iconType: 'reserva',
-      progressColor: '#0EA5E9',
-      deadline: monthAhead(13, today),
-      createdAt: dayMonthsAgo(7, 1, today),
-      moves: monthly('res', [130, 400, 500, 500, 550, 600, 520], today),
+      title: 'Viagem de outubro',
+      description: 'Feriadão com as amigas',
+      goalAmount: 1200,
+      iconType: 'viagem',
+      progressColor: '#176b58',
+      deadline: monthAhead(monthsToOctober, today),
+      createdAt: dayMonthsAgo(6, 1, today),
+      moves: monthly('via', [60, 80, 90, 70, 0, 65], today),
     }),
     goal({
       id: 2,
-      title: 'Viagem para Salvador',
-      description: 'Férias em família',
-      goalAmount: 4000,
-      iconType: 'viagem',
-      progressColor: '#F97316',
-      deadline: monthAhead(8, today),
-      createdAt: dayMonthsAgo(6, 1, today),
-      moves: monthly('via', [300, 300, 350, 300, 0, 250], today),
+      title: 'Reserva do aperto',
+      description: 'Para não passar sufoco no fim do mês',
+      goalAmount: 500,
+      iconType: 'reserva',
+      progressColor: '#d68a58',
+      createdAt: dayMonthsAgo(7, 1, today),
+      moves: monthly('res', [40, 55, 0, 60, 50, 45], today),
     }),
     goal({
       id: 3,
-      title: 'Entrada do apê',
-      description: 'Meu primeiro imóvel',
-      goalAmount: 30000,
-      iconType: 'casa',
+      title: 'Curso de inglês',
+      description: 'Semestre para o currículo',
+      goalAmount: 900,
+      iconType: 'guardar',
       progressColor: '#4fa98f',
-      deadline: monthAhead(37, today),
-      createdAt: dayMonthsAgo(6, 1, today),
-      moves: monthly('ape', [300, 400, 400, 450, 450, 400], today),
+      deadline: monthAhead(6, today),
+      createdAt: dayMonthsAgo(4, 1, today),
+      moves: monthly('cur', [70, 60, 75, 80], today),
     }),
     goal({
       id: 4,
-      title: 'Celular novo',
-      description: 'Trocar o celular quebrado',
-      goalAmount: 1800,
+      title: 'Bike para a faculdade',
+      description: 'Economizar o dinheiro do busão',
+      goalAmount: 900,
       iconType: 'guardar',
       progressColor: '#176b58',
       createdAt: dayMonthsAgo(9, 1, today),
       completedAt: dayMonthsAgo(3, 5, today),
-      moves: monthly('cel', [300, 300, 300, 300, 300, 300], today, 3),
+      moves: monthly('bik', [150, 150, 150, 150, 150, 150], today, 3),
     }),
   ];
 }
