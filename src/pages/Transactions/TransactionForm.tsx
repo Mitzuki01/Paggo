@@ -260,8 +260,8 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
 
       {accounts.length > 0 && (
         <div className={styles.field}>
-          <label htmlFor={`${id}-account`}>Conta</label>
-          <select id={`${id}-account`} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+          <label htmlFor={`${uid}-account`}>Conta</label>
+          <select id={`${uid}-account`} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
             <option value="">Conta principal</option>
             {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
