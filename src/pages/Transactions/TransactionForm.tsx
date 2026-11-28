@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { LuCheck, LuPencil, LuZap } from 'react-icons/lu';
+import { LuCheck, LuPencil, LuSparkles, LuZap } from 'react-icons/lu';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, suggestCategory } from '../../data/transactionCategories';
 import { toIsoDate } from '../../utils/dates';
 import type { PaletteId } from '../../types/prefs';
 import type { PaymentMethod, TransactionInput, TransactionKind } from '../../types/transactions';
 import { catColor } from './transactionUtils';
+import { apiRequest } from '../../services/apiClient';
 import { SelectMenu } from '../../components/ui/SelectMenu';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { AmountField } from '../../components/ui/AmountField';
@@ -34,6 +35,26 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
   const [catTouched, setCatTouched] = useState(Boolean(initial?.category));
   const [date, setDate] = useState(initial?.date ?? toIsoDate(new Date()));
   const [description, setDescription] = useState(initial?.description ?? '');
+  // Enriquecimento do comerciante (Firecrawl): "IFOOD*1234" → "iFood" + categoria sugerida
+  const [merchant, setMerchant] = useState<{ loading: boolean; found?: { name: string; url: string }; notFound?: boolean }>({
+    loading: false,
+  });
+
+  const identifyMerchant = async () => {
+    const query = description.trim();
+    if (query.length < 3 || merchant.loading) return;
+    setMerchant({ loading: true });
+    try {
+      const info = await apiRequest<{ name: string; url: string; suggestedCategory?: string }>(
+        `/market/merchant?name=${encodeURIComponent(query)}`,
+      );
+      setDescription(info.name);
+      if (info.suggestedCategory && !catTouched) setCategory(info.suggestedCategory);
+      setMerchant({ loading: false, found: { name: info.name, url: info.url } });
+    } catch {
+      setMerchant({ loading: false, notFound: true });
+    }
+  };
   const [method, setMethod] = useState<PaymentMethod>(initial?.method ?? (initial?.kind === 'receita' ? 'pix' : 'debito'));
   const [impulse, setImpulse] = useState(initial?.impulse ?? false);
   const [tried, setTried] = useState(false);
@@ -188,13 +209,35 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
             onChange={(e) => {
               const text = e.target.value;
               setDescription(text);
+              setMerchant({ loading: false });
               // Categorização automática: enquanto a pessoa não escolheu no grid,
               // a descrição decide a categoria (o mesmo mapa do servidor).
               if (!catTouched) setCategory(suggestCategory(text, kind));
             }}
           />
         </label>
+        {description.trim().length >= 3 && (
+          <button
+            type="button"
+            className={styles.merchantBtn}
+            onClick={identifyMerchant}
+            disabled={merchant.loading}
+            title="Descobrir o comerciante na web (Firecrawl)"
+          >
+            <LuSparkles size={13} aria-hidden="true" />
+            {merchant.loading ? 'Buscando…' : 'Identificar'}
+          </button>
+        )}
       </div>
+      {merchant.found && (
+        <p className={styles.merchantFound}>
+          {merchant.found.name} ·{' '}
+          <a href={merchant.found.url} target="_blank" rel="noreferrer">
+            site oficial
+          </a>
+        </p>
+      )}
+      {merchant.notFound && <p className={styles.merchantFound}>Comerciante não identificado.</p>}
 
       {variant === 'full' && (
         <SelectMenu

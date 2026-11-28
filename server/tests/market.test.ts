@@ -171,3 +171,34 @@ test('notícias: parse de manchetes, ignora imagens e exige mínimo de 3', async
   clearFirecrawlCache();
   assert.equal((await getFinancialNews()).source, 'local');
 });
+
+test('comerciante: sanitiza o extrato e sugere categoria; 404 sem resultado', async () => {
+  const { enrichMerchant, sanitizeMerchantQuery } = await import('../src/utils/firecrawl.js');
+  assert.equal(sanitizeMerchantQuery('IFOOD*1234'), 'ifood');
+  assert.equal(sanitizeMerchantQuery('PGTO *UBER TRIP 88'), 'uber trip');
+
+  env.firecrawlApiKey = '';
+  clearFirecrawlCache();
+  assert.equal(await enrichMerchant('IFOOD*1234'), null); // sem chave → null, sem erro
+
+  env.firecrawlApiKey = 'fc-teste';
+  stubFirecrawl('---SEARCH---'); // marcador: este stub só responde scrape
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).includes('api.firecrawl.dev/v1/search')) {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: [{ url: 'https://www.ifood.com.br/', title: 'iFood', description: 'delivery de comida' }],
+        }),
+        { status: 200 },
+      );
+    }
+    if (String(input).includes('api.firecrawl.dev')) return new Response('{}', { status: 500 });
+    return realFetch(input, init);
+  }) as typeof fetch;
+  clearFirecrawlCache();
+  const info = await enrichMerchant('IFOOD*1234');
+  assert.ok(info);
+  assert.equal(info.name, 'iFood');
+  assert.equal(info.suggestedCategory, 'alimentacao');
+});

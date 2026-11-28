@@ -224,6 +224,93 @@ function localNews(): NewsItem[] {
 
 const NEWS_CACHE_KEY = 'market-news';
 
+/* ---------- Enriquecimento de comerciante ---------- */
+
+export interface MerchantInfo {
+  query: string;
+  name: string;
+  url: string;
+  description: string;
+  suggestedCategory?: string;
+  source: 'firecrawl';
+}
+
+/** Limpa a descrição do extrato: sem dígitos, códigos e sufixos — só palavras úteis para a busca. */
+export function sanitizeMerchantQuery(raw: string): string {
+  const stop = new Set(['sa', 'ltda', 'me', 'epp', 'eireli', 'pag', 'pgto', 'compra', 'br', 'brasil']);
+  const words = raw
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-zA-Z\s]/g, ' ')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !stop.has(w));
+  return words.slice(0, 5).join(' ').slice(0, 60);
+}
+
+/** Heurística de categoria a partir do título+descrição do resultado. */
+function guessCategory(text: string): string | undefined {
+  const t = text.toLowerCase();
+  const rules: [string, RegExp][] = [
+    ['alimentacao', /delivery|restaurant|comida|food|pizza|burger|mercearia|mercado|supermercad/i],
+    ['transporte', /transporte|uber|táxi|taxi|combustível|gasolina|posto|99app|mobilidade/i],
+    ['assinaturas', /streaming|assinatura|música|musica|spotify|netflix|premium/i],
+    ['saude', /farmácia|farmacia|drogaria|saúde|saude|hospital|clínica|clinica/i],
+    ['educacao', /curso|escola|faculdade|universidade|educação|educacao|ensino|livraria|livro/i],
+    ['lazer', /cinema|jogo|game|lazer|show|teatro|parque|viagem|hotel/i],
+    ['casa', /energia|água|agua|luz|aluguel|condomínio|condominio|telefonia|internet/i],
+    ['despesasPessoais', /loja|shopping|vestuário|vestuario|roupa|beleza|cosmético|cosmetico|varejo|pet shop|petshop/i],
+  ];
+  return rules.find(([, re]) => re.test(t))?.[0];
+}
+
+async function searchFirecrawl(query: string): Promise<{ title: string; url: string; description: string } | null> {
+  if (!env.firecrawlApiKey) return null;
+  try {
+    const res = await fetch('https://api.firecrawl.dev/v1/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.firecrawlApiKey}` },
+      body: JSON.stringify({ query, limit: 3 }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      success?: boolean;
+      data?: { title?: string; url?: string; description?: string }[];
+    };
+    const first = data.success ? data.data?.[0] : undefined;
+    return first?.title && first.url
+      ? { title: first.title, url: first.url, description: first.description ?? '' }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** "IFOOD*1234" → busca o comerciante na web e sugere nome oficial + categoria. null se não achar. */
+export async function enrichMerchant(rawName: string): Promise<MerchantInfo | null> {
+  const query = sanitizeMerchantQuery(rawName);
+  if (query.length < 3) return null;
+
+  const cacheKey = `merchant:${query}`;
+  const hit = cached<MerchantInfo>(cacheKey);
+  if (hit) return hit;
+
+  const top = await searchFirecrawl(`${query} Brasil`);
+  if (!top) return null;
+
+  const info: MerchantInfo = {
+    query,
+    name: top.title.replace(/[|–—-].*$/, '').trim() || query,
+    url: top.url,
+    description: top.description.slice(0, 200),
+    suggestedCategory: guessCategory(`${top.title} ${top.description}`),
+    source: 'firecrawl',
+  };
+  cache.set(cacheKey, { at: Date.now(), data: info });
+  return info;
+}
+
 /** Manchetes de economia (Firecrawl) ou dicas locais — o front diferencia por `kind`/`source`. */
 export async function getFinancialNews(): Promise<{
   items: NewsItem[];
