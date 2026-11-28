@@ -28,6 +28,8 @@ export interface UserStore {
   markEmailVerified(userId: string): Promise<boolean>;
   /** LGPD: elimina a conta e todos os dados associados (direito de exclusão). */
   deleteUser(id: string): Promise<boolean>;
+  listAccounts(userId: string): Promise<{ id: string; name: string; type: string }[]>;
+  createAccount(userId: string, name: string, type: string): Promise<{ id: string; name: string; type: string }>;
 }
 
 export function toPublicUser(record: StoredUserRecord): PublicAuthUser {
@@ -232,6 +234,16 @@ export class PrismaUserStore implements UserStore {
     }
   }
 
+  async listAccounts(userId: string) {
+    const rows = await this.prisma.account.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } });
+    return rows.map((r) => ({ id: r.id, name: r.name, type: r.type }));
+  }
+
+  async createAccount(userId: string, name: string, type: string) {
+    const row = await this.prisma.account.create({ data: { userId, name, type: type as Prisma.AccountCreateInput['type'] } });
+    return { id: row.id, name: row.name, type: row.type };
+  }
+
   async deleteUser(id: string): Promise<boolean> {
     const existing = await this.prisma.user.findUnique({ where: { id }, select: { id: true } });
     if (!existing) return false;
@@ -412,6 +424,20 @@ export class InMemoryUserStore implements UserStore {
     if (!user) return false;
     this.users.set(userId, { ...user, passwordHash });
     return true;
+  }
+
+  private readonly accounts = new Map<string, { id: string; name: string; type: string }[]>();
+  private accountSeq = 1;
+
+  async listAccounts(userId: string) {
+    return this.accounts.get(userId) ?? [{ id: 'acc_main', name: 'Conta principal', type: 'checking' }];
+  }
+
+  async createAccount(userId: string, name: string, type: string) {
+    const acc = { id: `acc_mem_${this.accountSeq++}`, name, type };
+    const list = this.accounts.get(userId) ?? [{ id: 'acc_main', name: 'Conta principal', type: 'checking' }];
+    this.accounts.set(userId, [...list, acc]);
+    return acc;
   }
 
   async deleteUser(id: string): Promise<boolean> {

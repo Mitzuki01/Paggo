@@ -57,6 +57,14 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
   };
   const [method, setMethod] = useState<PaymentMethod>(initial?.method ?? (initial?.kind === 'receita' ? 'pix' : 'debito'));
   const [impulse, setImpulse] = useState(initial?.impulse ?? false);
+  const [recurring, setRecurring] = useState(initial?.recurring ?? false);
+  const [accountId, setAccountId] = useState(initial?.accountId ?? '');
+  const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    apiRequest<{ accounts: { id: string; name: string }[] }>('/accounts')
+      .then((r) => setAccounts(r.accounts))
+      .catch(() => {});
+  }, []);
   const [tried, setTried] = useState(false);
 
   useEffect(() => {
@@ -103,6 +111,8 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
       description: description.trim() || label,
       method,
       impulse: kind === 'despesa' && impulse,
+      recurring,
+      accountId: accountId || undefined,
     });
     if (variant === 'quick') reset();
   };
@@ -247,6 +257,25 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
           onChange={setMethod}
         />
       )}
+
+      {accounts.length > 0 && (
+        <div className={styles.field}>
+          <label htmlFor={`${id}-account`}>Conta</label>
+          <select id={`${id}-account`} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+            <option value="">Conta principal</option>
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+        </div>
+      )}
+
+      <label className={styles.impulseBox}>
+        <span>
+          <b>Repetir todo mês</b>
+          <small>Conta fixa? O Paggo lança sozinho nos próximos meses</small>
+        </span>
+        <input type="checkbox" role="switch" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} />
+        <span className={styles.switch} aria-hidden="true" />
+      </label>
 
       {kind === 'despesa' && (
         <label className={styles.impulseBox}>

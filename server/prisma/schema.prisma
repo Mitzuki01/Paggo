@@ -123,6 +123,10 @@ model Transaction {
   description String
   method      PaymentMethod   @default(pix)
   impulse     Boolean         @default(false)
+  /** Template de recorrência mensal (o lançamento-pai que gera os próximos meses). */
+  recurring   Boolean         @default(false)
+  /** Lançamento gerado a partir de um template recorrente (deduplica a materialização). */
+  originId    String?         @map("origin_id")
 
   user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   account     Account?        @relation(fields: [accountId], references: [id], onDelete: SetNull)

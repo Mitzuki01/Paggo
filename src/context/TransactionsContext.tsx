@@ -21,6 +21,8 @@ interface TransactionsContextType {
   removeTransaction: (id: string) => void;
   /** Coloca de volta uma transação excluída (botão "Desfazer"). */
   restoreTransaction: (t: Transaction) => void;
+  /** Recarrega a lista do servidor (usado depois de importar extrato). */
+  refreshRemote: () => void;
 }
 
 const TransactionsContext = createContext<TransactionsContextType | undefined>(undefined);
@@ -105,9 +107,17 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     [setItems],
   );
 
+  const refreshRemote = useCallback(() => {
+    if (!user || !readAuthToken()) return;
+    void loadTransactionsRemote(user, profile).then((remote) => {
+      setState((s) => ({ ...s, items: remote }));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
   const value = useMemo(
-    () => ({ transactions: items, addTransaction, updateTransaction, removeTransaction, restoreTransaction }),
-    [items, addTransaction, updateTransaction, removeTransaction, restoreTransaction],
+    () => ({ transactions: items, addTransaction, updateTransaction, removeTransaction, restoreTransaction, refreshRemote }),
+    [items, addTransaction, updateTransaction, removeTransaction, restoreTransaction, refreshRemote],
   );
 
   return <TransactionsContext.Provider value={value}>{children}</TransactionsContext.Provider>;

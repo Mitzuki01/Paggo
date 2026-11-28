@@ -4,7 +4,8 @@ import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import type { TransactionStore } from '../repositories/transactionRepository.js';
 import type { UserStore } from '../repositories/userRepository.js';
 import { resolveCategorySlug } from '../utils/categorize.js';
-import { buildLimitAlert } from '../utils/dashboard.js';
+import { buildLimitAlert, currentMonthKey } from '../utils/dashboard.js';
+import { parseStatement } from '../utils/statementImport.js';
 
 /** Data real no calendário (rejeita 2026-13-99 que passava no regex e virava 500). */
 const isCalendarDate = (iso: string) => {
@@ -24,8 +25,12 @@ const transactionSchema = z.object({
   category: z.string().trim().optional(),
   method: z.enum(['pix', 'debito', 'credito', 'dinheiro', 'boleto', 'deposito']).default('pix'),
   impulse: z.boolean().default(false),
+  /** Marca o lançamento como recorrente mensal (vira template que gera os próximos meses). */
+  recurring: z.boolean().default(false),
   /** ID gerado pelo cliente — permite upsert estável sem reescrever a lista. */
   id: z.string().trim().min(1).max(64).optional(),
+  /** Conta bancária do lançamento (multi-contas); vazio = conta principal. */
+  accountId: z.string().trim().min(1).max(64).nullable().optional(),
 });
 
 const bulkSchema = z.object({ items: z.array(transactionSchema.extend({ id: z.string().optional() })).max(5000) });
@@ -53,6 +58,31 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
   const router = Router();
   router.use(requireAuth);
 
+  /** GET /accounts — contas do usuário (multi-contas MVP). */
+  router.get('/accounts', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const userId = userIdOf(req);
+      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      res.json({ items: await users.listAccounts(userId) });
+    } catch (err) { next(err); }
+  });
+
+  /** POST /accounts {name, type} — cria uma conta adicional (poupança, carteira, PJ...). */
+  router.post('/accounts', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const userId = userIdOf(req);
+      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      const name = String(req.body?.name ?? '').trim();
+      const type = ['checking', 'savings', 'wallet'].includes(req.body?.type) ? req.body.type : 'checking';
+      if (name.length < 2 || name.length > 60) {
+        res.status(400).json({ error: 'Nome da conta deve ter de 2 a 60 caracteres.' });
+        return;
+      }
+      const account = await users.createAccount(userId, name, type);
+      res.status(201).json({ item: account });
+    } catch (err) { next(err); }
+  });
+
   /** GET /transactions?month=aaaa-mm — lista (sem month: tudo, do mais recente ao mais antigo). */
   router.get('/transactions', async (req: AuthenticatedRequest, res, next) => {
     try {
@@ -60,6 +90,8 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
       if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
       const month = String(req.query.month ?? '').trim();
       const validMonth = /^\d{4}-\d{2}$/.test(month) ? month : undefined;
+      // Recorrência: cria as cópias do mês pedido (ou do mês corrente) antes de listar.
+      await transactions.materializeRecurring(userId, validMonth ?? currentMonthKey());
       const items = await transactions.list(userId, validMonth);
       // Paginação opcional e retrocompatível: sem limit devolve tudo como antes.
       const limit = Math.min(Math.max(Number(req.query.limit) || 0, 0), 500);
@@ -108,6 +140,40 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
         parsed.data.items.map((t) => ({ ...t, category: resolveCategorySlug(t.category, t.description, t.kind) })),
       );
       res.json({ items });
+    } catch (err) { next(err); }
+  });
+
+  /**
+   * POST /transactions/import {content, filename?} — extrato OFX ou CSV virando
+   * transações de verdade. Tudo é processado local; nada sai do servidor.
+   */
+  router.post('/transactions/import', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const userId = userIdOf(req);
+      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      const content = String(req.body?.content ?? '');
+      const filename = String(req.body?.filename ?? '');
+      if (!content || content.length > 2 * 1024 * 1024) {
+        res.status(400).json({ error: 'Envie o conteúdo do extrato (OFX ou CSV, até 2 MB).' });
+        return;
+      }
+      const parsed = parseStatement(content, filename).slice(0, 500);
+      if (!parsed.length) {
+        res.status(422).json({ error: 'Não encontrei transações nesse arquivo. Use OFX ou CSV com data, descrição e valor.' });
+        return;
+      }
+      const items = [];
+      for (const t of parsed) {
+        items.push(
+          await transactions.create(userId, {
+            ...t,
+            category: resolveCategorySlug('', t.description, t.kind),
+            method: 'deposito',
+            impulse: false,
+          }),
+        );
+      }
+      res.status(201).json({ imported: items.length, items });
     } catch (err) { next(err); }
   });
 

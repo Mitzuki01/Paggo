@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { LuDownload, LuMinus, LuPlus, LuSearch, LuTrash2, LuZap } from 'react-icons/lu';
+import { LuDownload, LuMinus, LuPlus, LuSearch, LuTrash2, LuUpload, LuZap } from 'react-icons/lu';
 import { FiChevronDown } from 'react-icons/fi';
 import { useTransactions } from '../../context/TransactionsContext';
 import { useFinance, useMonthFinance } from '../../context/FinanceContext';
@@ -13,6 +13,7 @@ import { fade } from '../../components/animations/fade';
 import { SummaryCard, SummaryNote } from '../../components/finance/SummaryCard';
 import { BalanceCard, ExpenseCard, IncomeCard } from '../../components/finance/MonthCards';
 import { Modal } from '../../components/ui/Modal';
+import { apiRequest } from '../../services/apiClient';
 import { TransactionForm } from './TransactionForm';
 import { TransactionRow } from './components/TransactionRow';
 import { TransactionFilters } from './components/TransactionFilters';
@@ -47,11 +48,30 @@ export interface TransactionsPageProps {
  * Esta tela só monta as peças: filtros em hooks/, linhas e modais em components/, contas em transactionUtils.
  */
 export function TransactionsPage({ month, palette, dark, onViewChange }: TransactionsPageProps) {
-  const { transactions, addTransaction, updateTransaction, removeTransaction, restoreTransaction } = useTransactions();
+  const { transactions, addTransaction, updateTransaction, removeTransaction, restoreTransaction, refreshRemote } = useTransactions();
   const { fixedBills } = useFinance();
   // Mesmos números do Dashboard (uma fonte só): o que muda aqui aparece lá na hora
   const summary = useMonthFinance(month);
   const { keys, monthTx, impulses, totalOut, impulseTotal, byCategory: spentMap, categoryBudgets } = summary;
+
+  // Importa extrato OFX/CSV do banco: o servidor converte e o refresh traz a lista nova
+  const fileRef = useRef<HTMLInputElement>(null);
+  const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const content = await file.text();
+      const res = await apiRequest<{ imported: number }>('/transactions/import', {
+        method: 'POST',
+        body: JSON.stringify({ content, filename: file.name }),
+      });
+      refreshRemote();
+      setToast({ text: `${res.imported} transações importadas do extrato.` });
+    } catch (err) {
+      setToast({ text: err instanceof Error ? err.message : 'Não consegui ler esse extrato.' });
+    }
+  };
 
   // Exporta o mês em CSV direto da lista local (mesmos dados da tela — portabilidade LGPD)
   const exportCsv = () => {
@@ -127,6 +147,10 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
           <button type="button" className={styles.btnSecondary} onClick={exportCsv} title="Baixar CSV das transações">
             <LuDownload size={17} /> Exportar
           </button>
+          <button type="button" className={styles.btnSecondary} onClick={() => fileRef.current?.click()} title="Importar extrato OFX ou CSV do banco">
+            <LuUpload size={17} /> Importar
+          </button>
+          <input ref={fileRef} type="file" accept=".ofx,.csv,text/csv" hidden onChange={importFile} aria-label="Arquivo de extrato" />
         </div>
       </motion.section>
 

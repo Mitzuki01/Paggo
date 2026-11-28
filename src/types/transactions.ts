@@ -16,6 +16,10 @@ export interface Transaction {
   method: PaymentMethod;
   /** "Foi por impulso?" (só para despesas). */
   impulse: boolean;
+  /** Recorrente todo mês: o servidor gera a cópia do mês automaticamente. */
+  recurring?: boolean;
+  /** Conta em que caiu o lançamento (opcional). */
+  accountId?: string;
 }
 
 /** O que o formulário envia: tudo menos o id, que é criado ao salvar. */

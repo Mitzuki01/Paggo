@@ -16,12 +16,21 @@ export interface StoredTransaction {
   category: string;
   method: 'pix' | 'debito' | 'credito' | 'dinheiro' | 'boleto' | 'deposito';
   impulse: boolean;
+  /** Template mensal que gera cópias nos meses seguintes. */
+  recurring: boolean;
+  /** Id do template que gerou este lançamento (só nas cópias). */
+  originId?: string;
 }
 
-export type TransactionInput = Omit<StoredTransaction, 'id'>;
+export type TransactionInput = Omit<StoredTransaction, 'id' | 'originId' | 'recurring'> & {
+  recurring?: boolean;
+  accountId?: string | null;
+};
 
 export interface TransactionStore {
   list(userId: string, month?: string): Promise<StoredTransaction[]>;
+  /** Gera os lançamentos do mês para cada template recorrente (idempotente via originId). */
+  materializeRecurring(userId: string, month: string): Promise<void>;
   /** Substitui a lista inteira (espelho da lista do cliente — mesmo papel do saveTransactions local). */
   replaceAll(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]>;
   create(userId: string, input: TransactionInput & { id?: string }): Promise<StoredTransaction>;
@@ -54,6 +63,8 @@ function mapRow(row: PrismaTransactionRow): StoredTransaction {
     category: row.category?.slug ?? 'outros',
     method: row.method,
     impulse: row.impulse,
+    recurring: row.recurring,
+    originId: row.originId ?? undefined,
   };
 }
 
@@ -97,6 +108,41 @@ export class PrismaTransactionStore implements TransactionStore {
     return rows.map(mapRow);
   }
 
+  async materializeRecurring(userId: string, month: string): Promise<void> {
+    const [y, m] = month.split('-').map(Number);
+    const start = new Date(Date.UTC(y, m - 1, 1));
+    const end = new Date(Date.UTC(y, m, 1));
+    const templates = await this.prisma.transaction.findMany({
+      where: { userId, recurring: true, date: { lt: start } },
+    });
+    const copies = await this.prisma.transaction.findMany({
+      where: { userId, originId: { in: templates.map((t) => t.id) }, date: { gte: start, lt: end } },
+      select: { originId: true },
+    });
+    const done = new Set(copies.map((c) => c.originId));
+    for (const t of templates) {
+      if (done.has(t.id)) continue;
+      // Mantém o dia do mês do template (limitado ao último dia do mês alvo).
+      const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const day = Math.min(new Date(t.date).getUTCDate(), lastDay);
+      await this.prisma.transaction.create({
+        data: {
+          userId,
+          accountId: t.accountId,
+          categoryId: t.categoryId,
+          kind: t.kind,
+          amount: t.amount,
+          date: new Date(Date.UTC(y, m - 1, day, 12)),
+          description: t.description,
+          method: t.method,
+          impulse: t.impulse,
+          recurring: false,
+          originId: t.id,
+        },
+      });
+    }
+  }
+
   async replaceAll(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]> {
     const accountId = await this.primaryAccountId(userId);
     const slugs = [...new Set(items.map((t) => t.category))];
@@ -117,6 +163,7 @@ export class PrismaTransactionStore implements TransactionStore {
             description: t.description,
             method: t.method,
             impulse: t.impulse,
+            recurring: t.recurring ?? false,
           })),
         });
       }
@@ -126,7 +173,7 @@ export class PrismaTransactionStore implements TransactionStore {
 
   async create(userId: string, input: TransactionInput & { id?: string }): Promise<StoredTransaction> {
     const data = {
-      accountId: await this.primaryAccountId(userId),
+      accountId: input.accountId || (await this.primaryAccountId(userId)),
       categoryId: await this.categoryId(userId, input.category),
       kind: input.kind,
       amount: input.amount,
@@ -134,6 +181,7 @@ export class PrismaTransactionStore implements TransactionStore {
       description: input.description,
       method: input.method,
       impulse: input.impulse,
+      recurring: input.recurring ?? false,
     };
     // ID do cliente: upsert faz retry e "desfazer exclusão" idempotentes.
     const row = input.id
@@ -160,6 +208,7 @@ export class PrismaTransactionStore implements TransactionStore {
         description: input.description,
         method: input.method,
         impulse: input.impulse,
+        recurring: input.recurring ?? false,
       },
       include: { category: true },
     });
@@ -183,8 +232,28 @@ export class InMemoryTransactionStore implements TransactionStore {
     return [...filtered].sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
   }
 
+  async materializeRecurring(userId: string, month: string): Promise<void> {
+    const items = this.byUser.get(userId) ?? [];
+    const templates = items.filter((t) => t.recurring && t.date < `${month}-01`);
+    for (const t of templates) {
+      const exists = items.some((c) => c.originId === t.id && c.date.startsWith(month));
+      if (exists) continue;
+      const lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
+      const day = Math.min(Number(t.date.slice(8)), lastDay);
+      const copy: StoredTransaction = {
+        ...t,
+        id: `tx_mem_${this.seq++}`,
+        recurring: false,
+        originId: t.id,
+        date: `${month}-${String(day).padStart(2, '0')}`,
+      };
+      items.push(copy);
+    }
+    this.byUser.set(userId, items);
+  }
+
   async replaceAll(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]> {
-    const stamped = items.map((t, i) => ({ ...t, id: t.id || `tx_mem_${this.seq++}_${i}` }));
+    const stamped = items.map((t, i) => ({ ...t, recurring: t.recurring ?? false, id: t.id || `tx_mem_${this.seq++}_${i}` }));
     this.byUser.set(userId, stamped);
     return this.list(userId);
   }
@@ -193,6 +262,7 @@ export class InMemoryTransactionStore implements TransactionStore {
     const item: StoredTransaction = {
       ...input,
       category: resolveCategorySlug(input.category, input.description, input.kind),
+      recurring: input.recurring ?? false,
       id: input.id ?? `tx_mem_${this.seq++}`,
     };
     const items = (this.byUser.get(userId) ?? []).filter((t) => t.id !== item.id);
@@ -207,6 +277,7 @@ export class InMemoryTransactionStore implements TransactionStore {
     const updated: StoredTransaction = {
       ...input,
       category: resolveCategorySlug(input.category, input.description, input.kind),
+      recurring: input.recurring ?? false,
       id,
     };
     items[idx] = updated;
