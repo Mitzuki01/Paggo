@@ -21,9 +21,10 @@ export function InsightsPage({ month }: Props) {
   const summary = useMonthFinance(month);
 
   // Resumo semanal: últimos 7 dias vs. os 7 anteriores (pelas datas das transações)
-  const week = (() => {
+  const week = useMemo(() => {
     const day = 24 * 3600 * 1000;
-    const now = Date.now();
+    // Ancora na transação mais recente (derivada dos dados, sem relógio — puro no render)
+    const now = transactions.reduce((m, t) => Math.max(m, new Date(`${t.date}T12:00:00`).getTime()), 0) || 1;
     const last7 = now - 7 * day;
     const prev7 = now - 14 * day;
     const sum = (from: number, to: number, kind: 'receita' | 'despesa') =>
@@ -35,7 +36,7 @@ export function InsightsPage({ month }: Props) {
       outPrev: sum(prev7, last7, 'despesa'),
       in7: sum(last7, now, 'receita'),
     };
-  })();
+  }, [transactions]);
 
   const [subPrices, setSubPrices] = useState<Record<string, Record<string, number>>>({});
   const [news, setNews] = useState<{ items: { kind: 'noticia' | 'dica'; title: string; url?: string }[]; source: string }>({

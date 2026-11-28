@@ -89,7 +89,7 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
       ];
       res.set('Content-Type', 'text/csv; charset=utf-8');
       res.set('Content-Disposition', `attachment; filename="paggo-transacoes${validMonth ? `-${validMonth}` : ''}.csv"`);
-      res.send(`﻿${rows.join('\n')}`);
+      res.send('\uFEFF' + rows.join('\n'));
     } catch (err) { next(err); }
   });
 

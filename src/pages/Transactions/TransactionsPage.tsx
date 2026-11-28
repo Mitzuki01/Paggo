@@ -62,7 +62,7 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
         [t.date, esc(t.description), t.amount.toFixed(2), t.kind, t.category, t.method, t.impulse ? 'sim' : 'nao'].join(','),
       ),
     ];
-    const blob = new Blob([`﻿${rows.join('\n')}`], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
