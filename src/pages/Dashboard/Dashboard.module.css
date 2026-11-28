@@ -46,8 +46,8 @@
 .btnPrimary {
   border: none;
   color: #fff;
-  background: linear-gradient(135deg, #7c3aed, #a855f7);
-  box-shadow: 0 10px 24px rgba(124, 58, 237, 0.3);
+  background: linear-gradient(135deg, #176b58, #176b58);
+  box-shadow: 0 10px 24px rgba(23, 107, 88, 0.3);
 }
 
 .btnPrimary:hover {
@@ -61,7 +61,7 @@
 }
 
 .btnSecondary:hover {
-  border-color: #8b5cf6;
+  border-color: #4fa98f;
 }
 
 .btnPrimary:active,
@@ -84,8 +84,8 @@
   gap: 9px;
   padding: 11px 16px;
   border-radius: 14px;
-  border: 1px solid #f59e0b66;
-  background: #f59e0b1a;
+  border: 1px solid #d68a5866;
+  background: #d68a581a;
   color: var(--text);
   font-size: 14px;
   cursor: pointer;
@@ -115,7 +115,7 @@
 }
 
 .alertCard:focus-visible {
-  outline: 3px solid #f59e0b;
+  outline: 3px solid #d68a58;
   outline-offset: 2px;
 }
 
@@ -160,21 +160,9 @@
   flex-direction: column;
   min-height: 390px;
   padding: 26px;
-  border-radius: 22px;
+  border-radius: 18px;
   color: #fff;
-  background:
-    radial-gradient(circle at 92% 8%, rgba(236, 72, 153, 0.35), transparent 45%),
-    radial-gradient(circle at 5% 100%, rgba(99, 102, 241, 0.45), transparent 50%),
-    linear-gradient(140deg, #4c1d95 0%, #6d28d9 50%, #9333ea 100%);
-}
-
-.balance::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1.6px);
-  background-size: 24px 24px;
-  pointer-events: none;
+  background: #18352e;
 }
 
 .balance > * {
@@ -253,7 +241,7 @@
 }
 
 .savingsLabel svg {
-  color: #7c3aed;
+  color: #176b58;
 }
 
 .savingsText {
@@ -352,7 +340,7 @@
 .btnSecondary:focus-visible,
 .link:focus-visible,
 .insightBtn:focus-visible {
-  outline: 3px solid #8b5cf6;
+  outline: 3px solid #4fa98f;
   outline-offset: 2px;
 }
 
@@ -420,7 +408,7 @@
 }
 
 .rowButton:focus-visible {
-  outline: 3px solid #8b5cf6;
+  outline: 3px solid #4fa98f;
   outline-offset: 2px;
   border-radius: 10px;
 }

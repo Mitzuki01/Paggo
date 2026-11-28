@@ -47,11 +47,11 @@ export const REQUIRED_STEP = 3;
 export type Tone = 'p' | 'g' | 'y' | 'b' | 'r' | 'o' | 't';
 
 export const TONES: Record<Tone, { light: string; dark: string }> = {
-  p: { light: '#ede9fe', dark: 'rgba(139,92,246,.2)' },
+  p: { light: '#d5e6d7', dark: 'rgba(139,92,246,.2)' },
   g: { light: '#dcfce7', dark: 'rgba(34,197,94,.16)' },
   y: { light: '#fef3c7', dark: 'rgba(251,191,36,.16)' },
-  b: { light: '#dbeafe', dark: 'rgba(59,130,246,.18)' },
-  r: { light: '#ffe4e6', dark: 'rgba(244,63,94,.16)' },
+  b: { light: '#d5e6d7', dark: 'rgba(59,130,246,.18)' },
+  r: { light: '#f6e3e2', dark: 'rgba(244,63,94,.16)' },
   o: { light: '#ffedd5', dark: 'rgba(249,115,22,.16)' },
   t: { light: '#ccfbf1', dark: 'rgba(20,184,166,.16)' },
 };
@@ -118,7 +118,7 @@ export interface LimitCategory {
 export const LIMIT_CATEGORIES: LimitCategory[] = [
   { id: 'mercado', label: 'Mercado', emoji: '🛒', tone: 'g', share: 0.22, dashboardId: 'alimentacao', color: '#22c55e', background: '#DCFCE7' },
   { id: 'transporte', label: 'Transporte', emoji: '🚌', tone: 'b', share: 0.08, dashboardId: 'transporte', color: '#eab308', background: '#FEF9C3' },
-  { id: 'lazer', label: 'Lazer e restaurantes', emoji: '🍔', tone: 'o', share: 0.09, dashboardId: 'lazer', color: '#a855f7', background: '#F3E8FF' },
+  { id: 'lazer', label: 'Lazer e restaurantes', emoji: '🍔', tone: 'o', share: 0.09, dashboardId: 'lazer', color: '#176b58', background: '#F3E8FF' },
   { id: 'saude', label: 'Saúde', emoji: '💊', tone: 'r', share: 0.06, dashboardId: 'saude', color: '#ef4444', background: '#FEE2E2' },
 ];
 
@@ -370,7 +370,7 @@ export function toFinancialProfile(s: OnboardingState, plan: AiPlanAction[]): Us
       price: sub.value,
       dueDay,
       service: cat?.service ?? 'other',
-      color: cat?.color ?? '#7c3aed',
+      color: cat?.color ?? '#176b58',
     };
   });
 

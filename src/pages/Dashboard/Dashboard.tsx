@@ -44,10 +44,10 @@ const categoryIcon = (id: string): IconType => ALL_CATEGORIES.find((c) => c.id =
 function billIcon(title: string): { icon: IconType; color: string; tone: string } {
   const t = title.toLowerCase();
   if (t.includes('faculdade') || t.includes('estudo') || t.includes('escola')) return { icon: PiStudentBold, color: '#dc2626', tone: 'red' };
-  if (t.includes('internet') || t.includes('fibra') || t.includes('wifi')) return { icon: TbWorld, color: '#2563eb', tone: 'blue' };
+  if (t.includes('internet') || t.includes('fibra') || t.includes('wifi')) return { icon: TbWorld, color: '#176b58', tone: 'blue' };
   if (t.includes('luz') || t.includes('energia') || t.includes('enel')) return { icon: LuLightbulb, color: '#eab308', tone: 'yellow' };
   if (t.includes('água') || t.includes('agua') || t.includes('saneamento')) return { icon: IoWaterOutline, color: '#14b8a6', tone: 'teal' };
-  return { icon: LuReceipt, color: '#8b5cf6', tone: 'purple' };
+  return { icon: LuReceipt, color: '#4fa98f', tone: 'purple' };
 }
 
 const SUB_ICONS: Record<string, { icon: IconType; color: string }> = {
@@ -65,7 +65,7 @@ function billStatusText(bill: FixedBillItem) {
   return { days, text: `Vence dia ${String(bill.dueDay).padStart(2, '0')}`, cls: '' };
 }
 
-const GOAL_COLORS = ['#7c3aed', '#22c55e', '#f59e0b', '#3b82f6', '#ec4899'];
+const GOAL_COLORS = ['#176b58', '#22c55e', '#d68a58', '#4fa98f', '#d68a58'];
 
 /**
  * Página principal. As cores dos gráficos seguem a paleta escolhida no onboarding
@@ -90,7 +90,7 @@ export function Dashboard({
   onOpenGoals?: () => void;
 }) {
   const [ringStart, ringEnd] =
-    palette === 'padrao' ? ['#7c3aed', '#e879f9'] : [seriesColor(palette, dark, 0, ''), seriesColor(palette, dark, 0, '')];
+    palette === 'padrao' ? ['#176b58', '#4fa98f'] : [seriesColor(palette, dark, 0, ''), seriesColor(palette, dark, 0, '')];
   const { user } = useAuth();
   const { fixedBills, subscriptions } = useFinance();
   // "Pedir plano à IA": abre a janela e busca as 3 ações (API ou plano local com os mesmos números)
@@ -229,8 +229,8 @@ export function Dashboard({
                 <Tooltip
                   cursor={{ stroke: 'rgba(255,255,255,0.5)', strokeDasharray: '4 4' }}
                   formatter={(v) => [brl(Number(v)), 'Saldo']}
-                  contentStyle={{ borderRadius: 12, border: 'none', background: '#17122b', color: '#fff', fontSize: 13 }}
-                  labelStyle={{ color: '#c4b5fd', fontWeight: 700 }}
+                  contentStyle={{ borderRadius: 12, border: 'none', background: '#18352e', color: '#fff', fontSize: 13 }}
+                  labelStyle={{ color: '#8ed2bb', fontWeight: 700 }}
                   itemStyle={{ color: '#fff' }}
                 />
                 <Area type="monotone" dataKey="saldo" stroke="#fff" strokeWidth={3} fill="url(#paggoBalance)" />
@@ -363,7 +363,7 @@ export function Dashboard({
           {goalTotals.active.length < 4 && (
             <button type="button" className={`${styles.row} ${styles.rowButton} ${styles.newRow}`} onClick={onOpenGoals}>
               <span className={`${styles.rowIcon} ${styles.toneSoft}`}>
-                <LuPlus size={17} color="#7c3aed" />
+                <LuPlus size={17} color="#176b58" />
               </span>
               <div className={`${styles.rowText} ${styles.muted}`}>
                 {canCreateGoal ? 'Criar novo cofrinho' : 'Mais cofrinhos no Premium'}
@@ -408,7 +408,7 @@ export function Dashboard({
           </header>
           <div className={styles.subs}>
             {subscriptions.slice(0, 3).map((s) => {
-              const meta = SUB_ICONS[s.service] || { icon: LuSparkles, color: s.color || '#7c3aed' };
+              const meta = SUB_ICONS[s.service] || { icon: LuSparkles, color: s.color || '#176b58' };
               const Icon = meta.icon;
               return (
                 <div key={s.id} className={styles.sub}>

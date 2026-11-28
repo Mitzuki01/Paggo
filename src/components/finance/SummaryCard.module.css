@@ -79,8 +79,8 @@
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 92% 0%, rgba(236, 72, 153, 0.38), transparent 50%),
-    linear-gradient(135deg, #4c1d95, #6d28d9 55%, #9333ea);
+    radial-gradient(circle at 92% 0%, rgba(214, 138, 88, 0.38), transparent 50%),
+    linear-gradient(135deg, #18352e, #125847 55%, #125847);
 }
 
 .hero .head {

@@ -7,24 +7,24 @@
    ========================================================= */
 
 .onb {
-  --soft: #f3efff;
-  --soft-border: #ddd3fe;
-  --soft-text: #4c1d95;
-  --accent: #6d28d9;
+  --soft: #eef4ee;
+  --soft-border: #d5e6d7;
+  --soft-text: #18352e;
+  --accent: #125847;
   --sel-border: var(--primary);
-  --ok: #15803d;
-  --ok-bg: #dcfce7;
-  --warn: #b45309;
-  --warn-bg: #fef3c7;
-  --tile: #f4f1fb;
+  --ok: #176b58;
+  --ok-bg: #d5e6d7;
+  --warn: #b3642a;
+  --warn-bg: #f7ead9;
+  --tile: #eef2ec;
 }
 
 .dark {
-  --soft: rgba(139, 92, 246, 0.14);
-  --soft-border: rgba(139, 92, 246, 0.4);
-  --soft-text: #ddd6fe;
-  --accent: #c4b5fd;
-  --sel-border: #a78bfa;
+  --soft: rgba(79, 169, 143, 0.14);
+  --soft-border: rgba(79, 169, 143, 0.4);
+  --soft-text: #8ed2bb;
+  --accent: #8ed2bb;
+  --sel-border: #8ed2bb;
   --ok: #4ade80;
   --ok-bg: rgba(34, 197, 94, 0.15);
   --warn: #fcd34d;
@@ -34,10 +34,10 @@
 
 .highContrast {
   --soft: #ffffff;
-  --soft-border: #17122b;
+  --soft-border: #18352e;
   --soft-text: #000000;
-  --accent: #4c1d95;
-  --sel-border: #4c1d95;
+  --accent: #18352e;
+  --sel-border: #18352e;
   --ok: #14532d;
   --ok-bg: #ffffff;
   --warn: #7c2d12;
@@ -49,11 +49,11 @@
   --soft: #000000;
   --soft-border: #ffffff;
   --soft-text: #ffffff;
-  --accent: #c4b5fd;
+  --accent: #8ed2bb;
   --sel-border: #ffffff;
   --ok: #86efac;
   --ok-bg: #000000;
-  --warn: #fde68a;
+  --warn: #dda36e;
   --warn-bg: #000000;
   --tile: #000000;
 }
@@ -163,7 +163,7 @@
 
 .steps li.stepDone b {
   background: #fff;
-  color: #6d28d9;
+  color: #125847;
   border-color: #fff;
 }
 
@@ -175,7 +175,7 @@
 
 .steps li.stepCurrent b {
   background: #e9c8ff;
-  color: #4c1d95;
+  color: #18352e;
   border-color: #e9c8ff;
   box-shadow: 0 0 0 5px rgba(233, 200, 255, 0.25);
 }
@@ -375,7 +375,7 @@
   justify-content: center;
   gap: 10px;
   cursor: pointer;
-  box-shadow: 0 14px 30px rgba(124, 58, 237, 0.32);
+  box-shadow: 0 14px 30px rgba(23, 107, 88, 0.32);
   transition: transform 0.1s, box-shadow 0.2s, filter 0.2s, opacity 0.2s;
 }
 
@@ -493,7 +493,7 @@ button.card:active:not(:disabled) {
 }
 
 .dark .check {
-  background: #8b5cf6;
+  background: #4fa98f;
 }
 
 .highContrast.dark .check {
@@ -610,12 +610,12 @@ button.card:active:not(:disabled) {
 
 .miniLight {
   background: #f7f6fc;
-  border: 1px solid #e6e3f1;
+  border: 1px solid #e5e5df;
 }
 
 .miniDark {
   background: #0f0b1d;
-  border: 1px solid #2c2545;
+  border: 1px solid #273631;
 }
 
 .mini > span {
@@ -966,7 +966,7 @@ button.card:active:not(:disabled) {
   background: linear-gradient(135deg, var(--primary), var(--primary-2));
   color: #fff;
   border-color: transparent;
-  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 6px 16px rgba(23, 107, 88, 0.35);
 }
 
 .highContrast .mpMonth {
@@ -1142,7 +1142,7 @@ button.card:active:not(:disabled) {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: linear-gradient(95deg, rgba(109, 40, 217, 0.1), rgba(236, 72, 153, 0.1));
+  background: linear-gradient(95deg, rgba(23, 107, 88, 0.1), rgba(214, 138, 88, 0.1));
   border: 1px solid var(--soft-border);
   font-size: 0.88em;
   color: var(--soft-text);
@@ -1591,7 +1591,7 @@ button.card:active:not(:disabled) {
   width: 56px;
   height: 56px;
   border-radius: 18px;
-  background: linear-gradient(135deg, var(--primary), #ec4899);
+  background: linear-gradient(135deg, var(--primary), #d68a58);
   display: grid;
   place-items: center;
   color: #fff;
@@ -1773,7 +1773,7 @@ button.card:active:not(:disabled) {
   overflow: auto;
   background: var(--surface);
   color: var(--text);
-  border-radius: 22px;
+  border-radius: 18px;
   border: 1px solid var(--border);
   padding: 24px;
   box-shadow: 0 30px 80px rgba(20, 10, 50, 0.35);
@@ -1796,7 +1796,7 @@ button.card:active:not(:disabled) {
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--primary), #ec4899);
+  background: linear-gradient(135deg, var(--primary), #d68a58);
   color: #fff;
   display: grid;
   place-items: center;
@@ -1867,18 +1867,7 @@ button.card:active:not(:disabled) {
     border-radius: 0 0 26px 26px;
     color: #fff;
     font-size: 16px;
-    background:
-      radial-gradient(circle at 92% 10%, rgba(236, 72, 153, 0.35), transparent 45%),
-      linear-gradient(140deg, #4c1d95 0%, #6d28d9 45%, #9333ea 100%);
-  }
-
-  .mHead::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1.6px);
-    background-size: 22px 22px;
-    pointer-events: none;
+    background: #18352e;
   }
 
   .mHead > * {

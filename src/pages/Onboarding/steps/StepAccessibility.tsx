@@ -47,11 +47,11 @@ export const StepAccessibility: React.FC<StepProps> = ({ prefs, onPrefsChange, f
               >
                 {on && <Check />}
                 <span className={`${o.mini} ${dark ? o.miniDark : o.miniLight}`} aria-hidden="true">
-                  <span style={{ width: '50%', background: dark ? '#a78bfa' : '#6d28d9' }} />
-                  <span style={{ width: '75%', background: dark ? '#2c2545' : '#e6e3f1' }} />
+                  <span style={{ width: '50%', background: dark ? '#8ed2bb' : '#125847' }} />
+                  <span style={{ width: '75%', background: dark ? '#273631' : '#e5e5df' }} />
                   <span className={o.miniRow}>
-                    <span style={{ background: dark ? '#2a1f4a' : '#ede9fe' }} />
-                    <span style={{ background: dark ? '#173326' : '#dcfce7' }} />
+                    <span style={{ background: dark ? '#1f2d27' : '#d5e6d7' }} />
+                    <span style={{ background: dark ? '#173326' : '#d5e6d7' }} />
                   </span>
                 </span>
                 <span className={o.themeName}>

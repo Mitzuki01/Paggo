@@ -40,7 +40,7 @@ export function SubscriptionCard() {
       <div className={styles.subscriptionsList}>
         {subscriptions.map((item) => {
           const Icon = getSubIcon(item.service);
-          const color = item.color || '#3b82f6';
+          const color = item.color || '#4fa98f';
 
           return (
             <motion.div

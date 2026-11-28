@@ -1,24 +1,46 @@
 @import "tailwindcss";
 
 * {
-  font-family: "Space Grotesk", sans-serif;
+  font-family: "Manrope", "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
+/* Design system Paggo — "Finanças com clareza" (rebranding).
+   Fonte única dos tokens; os módulos CSS consomem estas variáveis. */
 @theme {
-  --color-luminous: oklch(0.92 0.005 264);
-  --color-white-bg: #F8FAFC;
-  --color-primary: #2563EB;
-  --color-secondary: #1E40AF;
-  --color-third: #1A3696;
-  --color-blue-soft-primary: rgba(59, 130, 246, 0.3);
-  --color-blue-soft-secondary: rgba(59, 130, 246, 0.25);
-  --color-blue-soft-profile: rgba(59, 130, 246, 0.15);
-  --color-border: #e2e8f0;
-  --color-button-soft: #DBEAFE;
-  --color-soft: #93C5FD;
-  --color-text-secondary: #1E3A8A;
+  /* Paleta oficial */
+  --color-ink: #18352e;
+  --color-forest: #176b58;
+  --color-forest-hover: #125847;
+  --color-sage: #d5e6d7;
+  --color-paper: #f5f3ec;
+  --color-white: #ffffff;
+  --color-muted: #68766f;
+  --color-border: #e5e5df;
+  --color-clay: #d68a58;
+  --color-danger: #b94a48;
 
-  --shadow-soft: 0 2px 8px rgba(15, 23, 42, 0.04);
+  /* Tokens legados mapeados para a nova paleta (componentes antigos continuam válidos) */
+  --color-primary: #176b58;
+  --color-secondary: #125847;
+  --color-third: #18352e;
+  --color-white-bg: #f5f3ec;
+  --color-luminous: #d5e6d7;
+  --color-soft: #d5e6d7;
+  --color-button-soft: #d5e6d7;
+  --color-text-secondary: #18352e;
+  --color-blue-soft-primary: rgba(23, 107, 88, 0.3);
+  --color-blue-soft-secondary: rgba(23, 107, 88, 0.25);
+  --color-blue-soft-profile: rgba(23, 107, 88, 0.15);
+
+  /* Sombras discretas — hierarquia vem de espaçamento e tipografia */
+  --shadow-soft: 0 1px 2px rgba(24, 53, 46, 0.05), 0 4px 16px rgba(24, 53, 46, 0.04);
+}
+
+/* Números financeiros alinhados em tabelas e valores */
+.tabular,
+.amount,
+.value {
+  font-variant-numeric: tabular-nums;
 }
 
 .recharts-wrapper:focus,
@@ -27,4 +49,14 @@
 .recharts-wrapper *:focus-visible {
   outline: none !important;
   box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
