@@ -109,6 +109,11 @@ export function Dashboard({
   const [quotes, setQuotes] = useState<{ code: string; label: string; price: number; changePct: number }[]>([]);
   // Preço atual no site oficial por serviço: { spotify: { 'Universitário': 12.9, ... }, ... }
   const [subPrices, setSubPrices] = useState<Record<string, Record<string, number>>>({});
+  // Manchetes de economia (Firecrawl) ou dicas locais quando o scraping falha
+  const [news, setNews] = useState<{ items: { kind: 'noticia' | 'dica'; title: string; url?: string }[]; source: string }>({
+    items: [],
+    source: 'local',
+  });
   useEffect(() => {
     if (!readAuthToken()) return;
     let active = true;
@@ -125,6 +130,11 @@ export function Dashboard({
         const map: Record<string, Record<string, number>> = {};
         for (const s of res.services) map[s.service] = Object.fromEntries(s.plans.map((p) => [p.name, p.price]));
         setSubPrices(map);
+      })
+      .catch(() => {});
+    apiRequest<{ items: { kind: 'noticia' | 'dica'; title: string; url?: string }[]; source: string }>('/market/news')
+      .then((res) => {
+        if (active) setNews(res);
       })
       .catch(() => {});
     return () => {
@@ -495,6 +505,29 @@ export function Dashboard({
             </div>
           </div>
         </motion.article>
+
+        {/* Notícias & dicas: manchetes via Firecrawl; sem rede, cai para dicas educativas */}
+        {news.items.length > 0 && (
+          <motion.article {...fade(10)} className={`${styles.card} ${styles.listCard}`}>
+            <header className={styles.cardHead}>
+              <h3>{news.source === 'firecrawl' ? 'Notícias de economia' : 'Dicas'}</h3>
+            </header>
+            <ul className={styles.newsList}>
+              {news.items.slice(0, 4).map((item, i) => (
+                <li key={i}>
+                  <LuLightbulb size={14} aria-hidden="true" />
+                  {item.url ? (
+                    <a href={item.url} target="_blank" rel="noreferrer">
+                      {item.title}
+                    </a>
+                  ) : (
+                    <span>{item.title}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </motion.article>
+        )}
       </section>
 
       {aiPlan && <AiPlanModal actions={aiPlan.actions} loading={aiPlan.loading} blocked={aiPlan.blocked} onClose={() => setAiPlan(null)} />}

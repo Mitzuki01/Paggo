@@ -142,3 +142,32 @@ test('assinaturas: parse do markdown do Spotify e fallback por serviço', async 
   // Netflix e Prime não estão nesse markdown → caem no fallback local por serviço
   assert.equal(res.services.find((s) => s.service === 'netflix')?.source, 'local');
 });
+
+test('notícias sem chave: fallback em dicas educativas', async () => {
+  const { getFinancialNews } = await import('../src/utils/firecrawl.js');
+  env.firecrawlApiKey = '';
+  clearFirecrawlCache();
+  const res = await getFinancialNews();
+  assert.equal(res.source, 'local');
+  assert.ok(res.items.every((i) => i.kind === 'dica'));
+});
+
+test('notícias: parse de manchetes, ignora imagens e exige mínimo de 3', async () => {
+  const { getFinancialNews } = await import('../src/utils/firecrawl.js');
+  env.firecrawlApiKey = 'fc-teste';
+  stubFirecrawl(
+    '![Foto de capa da reportagem](https://ex.com/foto.jpg)\n' +
+      '[Ibovespa fecha em alta com alívio no exterior](https://ex.com/a)\n' +
+      '[Banco Central mantém Selic e mercado reage](https://ex.com/b)\n' +
+      '[Dólar recua para R$ 5,55 com fluxo estrangeiro](https://ex.com/c)',
+  );
+  clearFirecrawlCache();
+  const res = await getFinancialNews();
+  assert.equal(res.source, 'firecrawl');
+  assert.equal(res.items.length, 3);
+  assert.ok(res.items.every((i) => i.kind === 'noticia' && i.url && !i.url.endsWith('.jpg')));
+
+  stubFirecrawl('página só com [links curtos](https://ex.com)');
+  clearFirecrawlCache();
+  assert.equal((await getFinancialNews()).source, 'local');
+});

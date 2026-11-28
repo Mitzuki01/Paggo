@@ -179,6 +179,76 @@ function localServicePricing(src: ServiceSource): ServicePricing {
 
 const SUBSCRIPTIONS_CACHE_KEY = 'market-subscriptions';
 
+/* ---------- Notícias e dicas financeiras ---------- */
+
+export interface NewsItem {
+  kind: 'noticia' | 'dica';
+  title: string;
+  url?: string;
+}
+
+const NEWS_SOURCES = [
+  'https://www.infomoney.com.br/ultimas-noticias/',
+  'https://exame.com/economia/',
+];
+
+/** Extrai links em markdown `[título](url)` com cara de manchete, sem duplicatas. */
+function parseHeadlines(markdown: string): NewsItem[] {
+  const seen = new Set<string>();
+  const items: NewsItem[] = [];
+  for (const m of markdown.matchAll(/\[([^\]]{25,120})\]\((https?:\/\/[^)\s]+)\)/g)) {
+    const title = m[1].replace(/\s+/g, ' ').trim();
+    const url = m[2];
+    // Pula imagens inline (![alt](img.jpg)) e assets
+    if (title.startsWith('!') || /\.(jpe?g|png|webp|gif|svg)(\?|$)/i.test(url)) continue;
+    if (seen.has(title)) continue;
+    if (/infomoney|exame|logo|banner|facebook|instagram|whatsapp|cadastre|newsletter/i.test(url + title)) {
+      if (!/infomoney\.com\.br|exame\.com/.test(url)) continue;
+    }
+    seen.add(title);
+    items.push({ kind: 'noticia', title, url });
+    if (items.length >= 6) break;
+  }
+  return items;
+}
+
+/** Dicas educativas estáveis — usadas quando o scraping não está disponível. */
+function localNews(): NewsItem[] {
+  return [
+    { kind: 'dica', title: 'Revise assinaturas a cada 3 meses: serviços sobem de preço sem aviso.' },
+    { kind: 'dica', title: 'Regra 50/30/20: 50% necessidades, 30% desejos, 20% guardado.' },
+    { kind: 'dica', title: 'Delivery estourando? Defina um teto por categoria e ative o alerta de 80%.' },
+    { kind: 'dica', title: 'Reserva de emergência: comece com 1 mês de gastos e vá até 6.' },
+  ];
+}
+
+const NEWS_CACHE_KEY = 'market-news';
+
+/** Manchetes de economia (Firecrawl) ou dicas locais — o front diferencia por `kind`/`source`. */
+export async function getFinancialNews(): Promise<{
+  items: NewsItem[];
+  source: 'firecrawl' | 'local';
+  updatedAt: string;
+}> {
+  const hit = cached<{ items: NewsItem[]; source: 'firecrawl' | 'local'; updatedAt: string }>(NEWS_CACHE_KEY);
+  if (hit) return hit;
+
+  for (const url of NEWS_SOURCES) {
+    const markdown = await scrapeMarkdown(url);
+    if (!markdown) continue;
+    const items = parseHeadlines(markdown);
+    if (items.length >= 3) {
+      const result = { items, source: 'firecrawl' as const, updatedAt: new Date().toISOString() };
+      cache.set(NEWS_CACHE_KEY, { at: Date.now(), data: result });
+      return result;
+    }
+  }
+
+  const result = { items: localNews(), source: 'local' as const, updatedAt: new Date().toISOString() };
+  cache.set(NEWS_CACHE_KEY, { at: Date.now(), data: result });
+  return result;
+}
+
 /** Preços atuais das assinaturas conhecidas: scrape das páginas oficiais, fallback local por serviço. */
 export async function getSubscriptionPrices(): Promise<{ services: ServicePricing[]; updatedAt: string }> {
   const hit = cached<{ services: ServicePricing[]; updatedAt: string }>(SUBSCRIPTIONS_CACHE_KEY);

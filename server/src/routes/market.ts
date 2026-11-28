@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
-import { getCurrencyQuotes, getSubscriptionPrices } from '../utils/firecrawl.js';
+import { getCurrencyQuotes, getFinancialNews, getSubscriptionPrices } from '../utils/firecrawl.js';
 
 /**
  * Dados de mercado para o Dashboard (Firecrawl + cache de 30min).
@@ -21,6 +21,14 @@ export function createMarketRouter(): Router {
   router.get('/market/subscriptions', async (_req, res, next) => {
     try {
       res.json(await getSubscriptionPrices());
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/market/news', async (_req, res, next) => {
+    try {
+      res.json(await getFinancialNews());
     } catch (err) {
       next(err);
     }
