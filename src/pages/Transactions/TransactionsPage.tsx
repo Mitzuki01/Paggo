@@ -9,11 +9,12 @@ import { useToast } from '../../hooks/useToast';
 import type { PaletteId } from '../../types/prefs';
 import type { Transaction, TransactionInput, TransactionKind } from '../../types/transactions';
 import { brl, pct } from '../../utils/format';
+import { monthName, parseIsoMonth } from '../../utils/dates';
 import { fade } from '../../components/animations/fade';
 import { SummaryCard, SummaryNote } from '../../components/finance/SummaryCard';
 import { BalanceCard, ExpenseCard, IncomeCard } from '../../components/finance/MonthCards';
 import { Modal } from '../../components/ui/Modal';
-import { apiRequest } from '../../services/apiClient';
+import { apiRequest, isDemoSession } from '../../services/apiClient';
 import { TransactionForm } from './TransactionForm';
 import { TransactionRow } from './components/TransactionRow';
 import { TransactionFilters } from './components/TransactionFilters';
@@ -60,14 +61,24 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (isDemoSession()) {
+      setToast({ text: 'A conta de demonstração é somente leitura — crie uma conta sua para importar extratos.' });
+      return;
+    }
     try {
       const content = await file.text();
-      const res = await apiRequest<{ imported: number }>('/transactions/import', {
+      const res = await apiRequest<{ imported: number; items: Transaction[] }>('/transactions/import', {
         method: 'POST',
         body: JSON.stringify({ content, filename: file.name }),
       });
       refreshRemote();
-      setToast({ text: `${res.imported} transações importadas do extrato.` });
+      const months = [...new Set(res.items.map((t) => t.date.slice(0, 7)))].sort();
+      const label = (k: string) => {
+        const { y, m } = parseIsoMonth(k);
+        return monthName(new Date(y, m, 1));
+      };
+      const where = months.length > 1 ? `de ${label(months[0]!)} a ${label(months[months.length - 1]!)}` : `em ${label(months[0]!)}`;
+      setToast({ text: `${res.imported} transações importadas ${where} — navegue pelos meses no topo.` });
     } catch (err) {
       setToast({ text: err instanceof Error ? err.message : 'Não consegui ler esse extrato.' });
     }

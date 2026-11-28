@@ -61,8 +61,8 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
   const [accountId, setAccountId] = useState(initial?.accountId ?? '');
   const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => {
-    apiRequest<{ accounts: { id: string; name: string }[] }>('/accounts')
-      .then((r) => setAccounts(r.accounts))
+    apiRequest<{ items: { id: string; name: string }[] }>('/accounts')
+      .then((r) => setAccounts(r.items ?? []))
       .catch(() => {});
   }, []);
   const [tried, setTried] = useState(false);
