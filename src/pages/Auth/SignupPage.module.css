@@ -485,6 +485,8 @@ li.stepCurrent {
 .buttons .createBtn {
   margin-top: 0;
   flex: 1;
+  gap: 10px;
+  white-space: nowrap;
 }
 
 /* ------------------------- Celular ------------------------- */
@@ -526,9 +528,17 @@ li.stepCurrent {
   }
 }
 
-@media (max-width: 420px) {
+/* Celular: "Criar minha conta" ocupa a linha toda e "Voltar" fica embaixo, sem quebrar o texto */
+@media (max-width: 480px) {
+  .buttons {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+
   .backBtn {
-    padding: 0 16px;
+    width: 100%;
+    justify-content: center;
+    min-height: 50px;
   }
 }
 
