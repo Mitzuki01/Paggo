@@ -18,14 +18,14 @@ export interface GoalTypeInfo {
 
 /** Tipos de meta. Usados no passo 6 do onboarding, na aba Metas e no cartão "Cofrinhos" do Dashboard. */
 export const GOAL_TYPES: GoalTypeInfo[] = [
-  { id: 'viagem', label: 'Viagem', emoji: '✈️', amount: 4000, verb: 'você viaja em', color: '#176b58', icon: PiAirplaneTiltFill },
+  { id: 'viagem', label: 'Viagem', emoji: '✈️', amount: 4000, verb: 'você viaja em', color: '#7C3AED', icon: PiAirplaneTiltFill },
   { id: 'reserva', label: 'Reserva de emergência', emoji: '🛟', amount: 6000, verb: 'sua reserva fica pronta em', color: '#22C55E', icon: LuShieldCheck },
-  { id: 'casa', label: 'Casa própria', emoji: '🏡', amount: 30000, verb: 'você junta a entrada em', color: '#125847', icon: FaHouseChimney },
+  { id: 'casa', label: 'Casa própria', emoji: '🏡', amount: 30000, verb: 'você junta a entrada em', color: '#6D28D9', icon: FaHouseChimney },
   { id: 'carro', label: 'Carro', emoji: '🚗', amount: 15000, verb: 'você chega lá em', color: '#F97316', icon: FaCarSide },
   { id: 'estudos', label: 'Estudos', emoji: '🎓', amount: 3000, verb: 'você começa a estudar em', color: '#F59E0B', icon: LuGraduationCap },
-  { id: 'casamento', label: 'Casamento', emoji: '💍', amount: 20000, verb: 'você chega lá em', color: '#b94a48', icon: FaRing },
+  { id: 'casamento', label: 'Casamento', emoji: '💍', amount: 20000, verb: 'você chega lá em', color: '#E11D48', icon: FaRing },
   { id: 'guardar', label: 'Guardar dinheiro', emoji: '🐷', amount: 2000, verb: 'você completa a meta em', color: '#0F766E', icon: LuPiggyBank },
-  { id: 'outra', label: 'Outra', emoji: '➕', amount: 1000, verb: 'você chega lá em', color: '#176b58', icon: LuPlus },
+  { id: 'outra', label: 'Outra', emoji: '➕', amount: 1000, verb: 'você chega lá em', color: '#7C3AED', icon: LuPlus },
 ];
 
 /** Tipos mostrados no atalho "Nova meta" da aba Metas (os outros aparecem dentro do formulário). */

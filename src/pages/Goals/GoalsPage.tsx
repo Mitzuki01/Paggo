@@ -1,49 +1,33 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { LuCheck, LuClock, LuLock, LuPiggyBank, LuPlus, LuTarget } from 'react-icons/lu';
-import { useAuth } from '../../context/AuthContext';
+import { LuLock, LuPlus } from 'react-icons/lu';
 import { useMonthFinance } from '../../context/FinanceContext';
 import { useGoals } from '../../hooks/useGoals';
 import { useFontStep } from '../../hooks/useFontStep';
 import { useToast } from '../../hooks/useToast';
 import { PREMIUM_PRICE } from '../../data/plans';
 import type { NewGoalInput } from '../../data/goalSummary';
-import { brl, brlInt } from '../../utils/format';
-import { MONTHS_LOWER, fromIsoDate } from '../../utils/dates';
+import { brlInt } from '../../utils/format';
 import { fade } from '../../components/animations/fade';
-import { SummaryCard } from '../../components/finance/SummaryCard';
-import { Pill } from '../../components/finance/Pill';
 import { Modal } from '../../components/ui/Modal';
 import { UndoToast } from '../Transactions/components/UndoToast';
-import { GoalCard } from './components/GoalCard';
+import { GoalItem } from './components/GoalItem';
+import { MoneyForm, type MoveMode } from './components/MoneyForm';
 import { DoneGoalRow } from './components/DoneGoalRow';
-import { PremiumGoalSlot } from './components/PremiumGoalSlot';
-import { FreePlanBar } from './components/FreePlanBar';
-import { NewGoalPicker } from './components/NewGoalPicker';
 import { NewGoalForm } from './components/NewGoalForm';
-import { GoalMoveForm, type MoveMode } from './components/GoalMoveForm';
-import { GoalPlanCard } from './components/GoalPlanCard';
 import { GoalDeleteConfirm } from './components/GoalDeleteConfirm';
-import { goalPlan, shortGoalTitle } from './goalPlan';
-import txStyles from '../Transactions/Transactions.module.css';
-import limStyles from '../Transactions/Limits.module.css';
-import styles from './Goals.module.css';
+import goalStyles from './Goals.module.css';
+import styles from './GoalsSimple.module.css';
 
-const FADE = 0.3;
-const fadeIn = (i: number) => fade(i, FADE);
+const fadeIn = (i: number) => fade(i, 0.3);
 
-type Filter = 'andamento' | 'concluidas';
-
-/** Janelas: mexer no cofrinho (celular), criar meta, excluir meta ou aviso do Premium. */
+/** Janelas: guardar/tirar dinheiro, criar meta, excluir meta ou aviso do Premium. */
 type Dialog =
-  | { mode: 'move'; id: number }
-  | { mode: 'new'; typeId?: string }
+  | { mode: 'move'; id: number; move: MoveMode }
+  | { mode: 'new' }
   | { mode: 'delete'; id: number }
   | { mode: 'premium' }
   | null;
-
-/** Abaixo desta largura o cartão "Mexer no cofrinho" some e o depósito abre numa janela (igual à aba Limites). */
-const SIDE_CARD_QUERY = '(min-width: 1101px)';
 
 export interface GoalsPageProps {
   /** Mês escolhido no topo ("Novembro 2026"). */
@@ -51,58 +35,43 @@ export interface GoalsPageProps {
 }
 
 /**
- * Aba "Metas": cofrinhos das metas do ano (viagem, reserva, imóvel…), com progresso, prazo, quanto guardar por mês,
- * depositar/retirar, criar e excluir meta, e o "Plano do Paggo". No grátis cabem FREE_GOALS metas em andamento.
- * Os dados vêm do hook useGoals, o mesmo do cartão "Cofrinhos" do Dashboard.
+ * Aba "Metas", versão simples (pensada para quem tem pouca familiaridade com apps):
+ * um resumo em frases, um cartão grande por meta com dois botões (guardar / tirar)
+ * e as metas já conquistadas no fim. Os dados vêm do hook useGoals, o mesmo do Dashboard.
  */
 export function GoalsPage({ month }: GoalsPageProps) {
-  const { user } = useAuth();
   const goals = useGoals(month);
   const { keys, totals, plan, canCreate, freeLimit } = goals;
   const { balance } = useMonthFinance(month);
   const font = useFontStep();
   const [toast, setToast, closeToast] = useToast<string>(() => 3500);
-
-  const [filter, setFilter] = useState<Filter>('andamento');
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [mode, setMode] = useState<MoveMode>('deposit');
   const [dialog, setDialog] = useState<Dialog>(null);
 
   const { active, done } = totals;
-  // Cartão da direita: a meta escolhida, ou a que está mais atrás, ou a primeira
-  const selected = active.find((g) => g.id === selectedId) ?? totals.behind[0] ?? active[0];
   const viewOf = (id: number) => goals.views.find((g) => g.id === id);
-
-  const payday = user?.profile.onboarding?.payday ?? 5;
   const monthInGoals = goals.views.reduce((s, g) => s + g.inMonth, 0);
   const freeBalance = Math.max(0, balance - monthInGoals);
-  const premium = plan === 'premium';
+  const percent = Math.min(100, Math.round(totals.progress * 100));
+  const behind = totals.behind[0];
+  const missing = Math.max(0, totals.planned - totals.inMonth);
 
   // ---------- Ações ----------
-  const sideCard = () => window.matchMedia(SIDE_CARD_QUERY).matches;
+  const openMove = (id: number, move: MoveMode) => setDialog({ mode: 'move', id, move });
 
-  const openMove = (id: number, next: MoveMode) => {
-    setSelectedId(id);
-    setMode(next);
-    if (!sideCard()) setDialog({ mode: 'move', id });
-    else document.getElementById('move-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  };
-
-  const confirmMove = (id: number, amount: number) => {
+  const confirmMove = (id: number, move: MoveMode, amount: number) => {
     const g = viewOf(id);
     if (!g) return;
-    if (mode === 'deposit') {
+    if (move === 'deposit') {
       goals.deposit(id, amount);
-      setToast(g.saved + amount >= g.target ? `Meta ${g.title} completa! Parabéns!` : `${brlInt(amount)} guardados em ${g.title}.`);
+      setToast(g.saved + amount >= g.target ? `Meta ${g.title} completa! Parabéns!` : `Pronto! ${brlInt(amount)} guardados em ${g.title}.`);
     } else {
       goals.withdraw(id, amount);
-      setToast(`${brlInt(amount)} retirados de ${g.title}.`);
+      setToast(`Pronto! ${brlInt(amount)} tirados de ${g.title}.`);
     }
-    setMode('deposit');
     setDialog(null);
   };
 
-  const newGoal = (typeId?: string) => setDialog(canCreate ? { mode: 'new', typeId } : { mode: 'premium' });
+  const newGoal = () => setDialog(canCreate ? { mode: 'new' } : { mode: 'premium' });
 
   const createGoal = (input: NewGoalInput) => {
     const id = goals.create(input);
@@ -110,8 +79,6 @@ export function GoalsPage({ month }: GoalsPageProps) {
       setDialog({ mode: 'premium' });
       return;
     }
-    setSelectedId(id);
-    setFilter('andamento');
     setDialog(null);
     setToast(`Meta ${input.title} criada. Agora é só guardar um pouco por mês!`);
   };
@@ -120,230 +87,99 @@ export function GoalsPage({ month }: GoalsPageProps) {
     const g = viewOf(id);
     goals.remove(id);
     setDialog(null);
-    if (selectedId === id) setSelectedId(null);
     if (g) setToast(`Meta ${g.title} excluída.`);
   };
 
-  const openPremium = () => setDialog({ mode: 'premium' });
-
-  const moveForm = (inDialog: boolean) =>
-    selected && (
-      <GoalMoveForm
-        key={`${selected.id}-${mode}-${selected.saved}`}
-        goal={selected}
-        mode={mode}
-        onModeChange={setMode}
-        freeBalance={freeBalance}
-        monthName={keys.name}
-        onConfirm={(amount) => confirmMove(selected.id, amount)}
-        onCancel={inDialog ? () => setDialog(null) : undefined}
-        autoFocus={inDialog}
-      />
-    );
-
-  const lastDone = done[0];
-  const behindFirst = totals.behind[0];
+  const moving = dialog?.mode === 'move' ? viewOf(dialog.id) : undefined;
 
   return (
-    <main className={txStyles.page} style={{ fontSize: `${font.fontSizePx}px` }}>
-      <motion.section {...fadeIn(0)} className={txStyles.head}>
+    <main className={styles.page} style={{ fontSize: `${font.fontSizePx}px` }}>
+      <motion.section {...fadeIn(0)} className={styles.head}>
         <div>
-          <h1 className={txStyles.title}>Suas metas</h1>
-          <p className={txStyles.subtitle}>Junte dinheiro para o que importa, um pouquinho por mês. O Paggo mostra o caminho.</p>
+          <h1 className={styles.title}>Suas metas</h1>
+          <p className={styles.subtitle}>Guarde um pouco por mês para realizar seus sonhos.</p>
         </div>
-        <div className={txStyles.cta}>
-          {selected && (
-            <button type="button" className={txStyles.btnSecondary} onClick={() => openMove(selected.id, 'deposit')}>
-              <LuPlus size={17} /> Depositar
-            </button>
-          )}
-          <button type="button" className={txStyles.btnPrimary} onClick={() => newGoal()}>
-            {canCreate ? <LuTarget size={18} /> : <LuLock size={17} />} Nova meta
-          </button>
-        </div>
+        <button type="button" className={styles.btnMain} onClick={newGoal}>
+          {canCreate ? <LuPlus size={22} aria-hidden="true" /> : <LuLock size={20} aria-hidden="true" />} Criar nova meta
+        </button>
       </motion.section>
 
-      {/* ---------- Resumo ---------- */}
-      <section className={txStyles.kpis} aria-label="Resumo das metas">
-        <SummaryCard title="Guardado nas metas" icon={LuPiggyBank} hero value={brl(totals.saved)} className={txStyles.kpi} motionProps={fadeIn(1)}>
-          <span className={limStyles.meter} aria-hidden="true">
-            <span style={{ width: `${Math.min(100, totals.progress * 100)}%` }} />
-          </span>
-          <Pill tone="hero">
-            {Math.round(totals.progress * 100)}% de {brlInt(totals.target)} · {active.length} {active.length === 1 ? 'meta' : 'metas'}
-          </Pill>
-        </SummaryCard>
-        <SummaryCard
-          title={`Guardar em ${keys.name}`}
-          icon={LuTarget}
-          tone="ok"
-          value={
-            <>
-              {brlInt(totals.inMonth)} <small className={styles.kpiOf}>de {brlInt(totals.planned)}</small>
-            </>
-          }
-          className={txStyles.kpi}
-          motionProps={fadeIn(2)}
-        >
-          <Pill tone={totals.inMonth >= totals.planned ? 'ok' : 'warn'}>
-            {totals.planned === 0
-              ? 'Nenhuma meta com prazo'
-              : totals.inMonth >= totals.planned
-                ? 'Combinado do mês guardado!'
-                : `Faltam ${brlInt(totals.planned - totals.inMonth)}`}
-          </Pill>
-        </SummaryCard>
-        <SummaryCard
-          title="Metas no ritmo"
-          icon={LuClock}
-          tone="warn"
-          value={`${totals.onTrack} de ${active.length}`}
-          className={txStyles.kpi}
-          motionProps={fadeIn(3)}
-        >
-          {behindFirst ? (
-            <Pill tone="warn">
-              {shortGoalTitle(behindFirst.title)} está um pouco atrás
-              {totals.behind.length > 1 && ` e mais ${totals.behind.length - 1}`}
-            </Pill>
-          ) : (
-            <Pill tone="ok">{active.length ? 'Todas no ritmo' : 'Crie sua primeira meta'}</Pill>
-          )}
-        </SummaryCard>
-        <SummaryCard
-          title="Já conquistou"
-          icon={LuCheck}
-          tone="info"
-          value={`${done.length} ${done.length === 1 ? 'meta' : 'metas'}`}
-          className={txStyles.kpi}
-          motionProps={fadeIn(4)}
-        >
-          <Pill tone="info">
-            {lastDone
-              ? `${lastDone.title}${lastDone.completedAt ? ` · em ${MONTHS_LOWER[fromIsoDate(lastDone.completedAt).getMonth()]}` : ''}`
-              : 'A primeira vem aí'}
-          </Pill>
-        </SummaryCard>
+      {/* ---------- Resumo em frases ---------- */}
+      {active.length > 0 && (
+        <motion.section {...fadeIn(1)} className={styles.summary} aria-label="Resumo das metas">
+          <p className={styles.summaryBig}>
+            Você já guardou <strong>{brlInt(totals.saved)}</strong>
+          </p>
+          <p className={styles.summarySmall}>
+            de {brlInt(totals.target)} somando {active.length === 1 ? 'sua meta' : `suas ${active.length} metas`}
+          </p>
+          <div className={styles.summaryBar} aria-hidden="true">
+            <span style={{ width: `${percent}%` }} />
+          </div>
+          <p className={styles.summaryTip}>
+            {behind
+              ? `Atenção: em ${behind.missedMonth ?? 'um mês'} não entrou dinheiro na meta ${behind.title}.`
+              : totals.planned > 0 && missing > 0
+                ? `Em ${keys.name}, ainda faltam ${brlInt(missing)} para guardar o combinado do mês.`
+                : totals.planned > 0
+                  ? `Muito bem! O combinado de ${keys.name} já está guardado.`
+                  : 'Guarde quanto puder, quando puder.'}
+          </p>
+        </motion.section>
+      )}
+
+      {/* ---------- Metas em andamento ---------- */}
+      <section aria-labelledby="goals-title">
+        <h2 id="goals-title" className={styles.sectionTitle}>
+          Metas em andamento
+        </h2>
+        {active.length ? (
+          <div className={styles.list}>
+            {active.map((g, i) => (
+              <motion.div key={g.id} {...fadeIn(2 + i)}>
+                <GoalItem
+                  goal={g}
+                  onDeposit={(id) => openMove(id, 'deposit')}
+                  onWithdraw={(id) => openMove(id, 'withdraw')}
+                  onDelete={(id) => setDialog({ mode: 'delete', id })}
+                />
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <div className={styles.empty}>
+            <p>Você ainda não tem nenhuma meta.</p>
+            <p>Que tal começar? Pode ser uma viagem, uma reserva para emergências ou a casa própria.</p>
+            <button type="button" className={styles.btnMain} onClick={newGoal}>
+              <LuPlus size={22} aria-hidden="true" /> Criar minha primeira meta
+            </button>
+          </div>
+        )}
+        {!canCreate && plan !== 'premium' && (
+          <p className={styles.note}>
+            No plano grátis cabem {freeLimit} metas ao mesmo tempo.{' '}
+            <button type="button" className={styles.link} onClick={() => setDialog({ mode: 'premium' })}>
+              Ver o Premium
+            </button>
+          </p>
+        )}
       </section>
 
-      <div className={txStyles.grid}>
-        <div className={txStyles.side}>
-          {/* ---------- Cofrinhos ---------- */}
-          <motion.section {...fadeIn(5)} className={`${txStyles.card} ${styles.goals}`} aria-labelledby="goals-title">
-            <header className={styles.goalsHead}>
-              <h2 id="goals-title">Seus cofrinhos</h2>
-              <div className={txStyles.seg} role="radiogroup" aria-label="Mostrar">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={filter === 'andamento'}
-                  className={filter === 'andamento' ? txStyles.segOn : ''}
-                  onClick={() => setFilter('andamento')}
-                >
-                  Em andamento · {active.length}
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={filter === 'concluidas'}
-                  className={filter === 'concluidas' ? txStyles.segOn : ''}
-                  onClick={() => setFilter('concluidas')}
-                >
-                  Concluídas · {done.length}
-                </button>
-              </div>
-              <span className={styles.goalsNote}>Cada meta tem o seu próprio cofrinho</span>
-            </header>
+      {/* ---------- Conquistadas ---------- */}
+      {done.length > 0 && (
+        <section aria-labelledby="done-title">
+          <h2 id="done-title" className={styles.sectionTitle}>
+            Metas que você já conquistou
+          </h2>
+          <ul className={`${goalStyles.doneList} ${styles.doneList}`}>
+            {done.map((g) => (
+              <DoneGoalRow key={g.id} goal={g} />
+            ))}
+          </ul>
+        </section>
+      )}
 
-            {filter === 'andamento' ? (
-              <>
-                <div className={styles.goalGrid}>
-                  {active.map((g) => (
-                    <GoalCard
-                      key={g.id}
-                      goal={g}
-                      selected={g.id === selected?.id}
-                      onDeposit={(id) => openMove(id, 'deposit')}
-                      onWithdraw={(id) => openMove(id, 'withdraw')}
-                      onDelete={(id) => setDialog({ mode: 'delete', id })}
-                    />
-                  ))}
-                  {canCreate ? (
-                    <button type="button" className={styles.addGoal} onClick={() => newGoal()}>
-                      <span className={limStyles.limitIcon} aria-hidden="true">
-                        <LuPlus size={22} />
-                      </span>
-                      <b>Criar nova meta</b>
-                      <small>Viagem, reserva, imóvel, carro, estudos...</small>
-                    </button>
-                  ) : (
-                    <PremiumGoalSlot freeLimit={freeLimit} onUpgrade={openPremium} />
-                  )}
-                </div>
-                {!premium && <FreePlanBar used={active.length} limit={freeLimit} onUpgrade={openPremium} />}
-                {lastDone && (
-                  <ul className={styles.doneList}>
-                    <DoneGoalRow goal={lastDone} />
-                  </ul>
-                )}
-              </>
-            ) : done.length ? (
-              <ul className={styles.doneList}>
-                {done.map((g) => (
-                  <DoneGoalRow key={g.id} goal={g} />
-                ))}
-              </ul>
-            ) : (
-              <p className={`${txStyles.muted} ${styles.empty}`}>
-                Nenhuma meta concluída ainda. Quando um cofrinho chegar no valor, ele aparece aqui.
-              </p>
-            )}
-          </motion.section>
-
-          {/* ---------- Nova meta (computador) ---------- */}
-          <motion.section {...fadeIn(6)} className={`${txStyles.card} ${styles.newCard}`} aria-labelledby="new-goal-title">
-            <header className={txStyles.cardHead}>
-              <h2 id="new-goal-title">Nova meta</h2>
-              <span className={txStyles.badge}>3 passos</span>
-            </header>
-            <p className={txStyles.muted}>O que você quer conquistar? Depois é só dizer quanto e até quando.</p>
-            <NewGoalPicker onPick={newGoal} />
-            {!canCreate && (
-              <p className={limStyles.hint}>
-                <LuLock size={16} aria-hidden="true" />
-                <span>
-                  Suas {freeLimit} metas grátis já estão em uso. Conclua uma ou vire <b>Premium</b> para criar mais.
-                </span>
-              </p>
-            )}
-          </motion.section>
-        </div>
-
-        {/* ---------- Coluna da direita ---------- */}
-        <aside className={txStyles.side}>
-          {selected && (
-            <motion.section id="move-card" {...fadeIn(6)} className={`${txStyles.card} ${styles.moveCard}`} aria-labelledby="move-title">
-              <header className={txStyles.cardHead}>
-                <h2 id="move-title">Mexer no cofrinho</h2>
-                <span className={txStyles.badge}>{shortGoalTitle(selected.title)}</span>
-              </header>
-              {moveForm(false)}
-            </motion.section>
-          )}
-          {selected && (
-            <motion.div {...fadeIn(7)}>
-              <GoalPlanCard
-                title={shortGoalTitle(selected.title)}
-                steps={goalPlan(selected, { payday, monthName: keys.name })}
-                premium={premium}
-                onChat={() => (premium ? setToast('O chat com o Paggo chega em breve.') : openPremium())}
-              />
-            </motion.div>
-          )}
-        </aside>
-      </div>
-
-      <div className={txStyles.a11y} role="group" aria-label="Tamanho da letra">
+      <div className={styles.a11y} role="group" aria-label="Tamanho da letra">
         Tamanho da letra:
         <button type="button" onClick={() => font.changeFont(-1)} disabled={!font.canDecrease} aria-label="Diminuir letra">
           A−
@@ -353,20 +189,22 @@ export function GoalsPage({ month }: GoalsPageProps) {
         </button>
       </div>
 
-      {/* Celular e tablet: nova meta pelo botão "+" */}
-      <button type="button" className={txStyles.fab} onClick={() => newGoal()} aria-label="Nova meta">
-        <LuPlus size={28} />
-      </button>
-
-      {dialog?.mode === 'move' && selected && (
-        <Modal title="Mexer no cofrinho" onClose={() => setDialog(null)}>
-          {moveForm(true)}
+      {dialog?.mode === 'move' && moving && (
+        <Modal title={dialog.move === 'deposit' ? 'Guardar dinheiro' : 'Tirar dinheiro'} onClose={() => setDialog(null)}>
+          <MoneyForm
+            key={`${moving.id}-${dialog.move}`}
+            goal={moving}
+            mode={dialog.move}
+            freeBalance={freeBalance}
+            onConfirm={(amount) => confirmMove(moving.id, dialog.move, amount)}
+            onCancel={() => setDialog(null)}
+          />
         </Modal>
       )}
 
       {dialog?.mode === 'new' && (
         <Modal title="Nova meta" onClose={() => setDialog(null)}>
-          <NewGoalForm initialType={dialog.typeId} onSave={createGoal} onCancel={() => setDialog(null)} />
+          <NewGoalForm onSave={createGoal} onCancel={() => setDialog(null)} />
         </Modal>
       )}
 
@@ -377,15 +215,15 @@ export function GoalsPage({ month }: GoalsPageProps) {
         })()}
 
       {dialog?.mode === 'premium' && (
-        <Modal title="Metas ilimitadas no Premium" size="sm" onClose={() => setDialog(null)}>
-          <div className={styles.premiumBox}>
-            <p className={txStyles.muted}>
-              No plano grátis cabem <b>{freeLimit} metas</b> em andamento ao mesmo tempo. Com o Premium ({PREMIUM_PRICE}/mês)
-              você cria quantas quiser e conversa com o Paggo sobre cada uma.
+        <Modal title="Mais metas no Premium" size="sm" onClose={() => setDialog(null)}>
+          <div className={styles.form}>
+            <p className={styles.formLead}>
+              No plano grátis cabem <b>{freeLimit} metas</b> ao mesmo tempo. Com o Premium ({PREMIUM_PRICE}/mês) você cria quantas
+              quiser.
             </p>
-            <p className={txStyles.muted}>O pagamento do Premium ainda não está disponível neste protótipo.</p>
-            <div className={txStyles.formActions}>
-              <button type="button" className={txStyles.btnPrimary} onClick={() => setDialog(null)} data-autofocus>
+            <p className={styles.formLead}>O pagamento do Premium ainda não está disponível neste protótipo.</p>
+            <div className={styles.formActions}>
+              <button type="button" className={styles.btnMain} onClick={() => setDialog(null)} data-autofocus>
                 Entendi
               </button>
             </div>

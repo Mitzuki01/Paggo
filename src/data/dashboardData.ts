@@ -63,7 +63,7 @@ export const categoryLimitsData: CategoryLimit[] = [
         name: "Lazer",
         limit: 1200,
         spent: 500,
-        color: "#176b58",
+        color: "#a855f7",
         background: "#F3E8FF",
         icon: FaGamepad,
     },
@@ -90,8 +90,8 @@ export const categoryLimitsData: CategoryLimit[] = [
         name: "Educação",
         limit: 1200,
         spent: 700,
-        color: "#4fa98f",
-        background: "#d5e6d7",
+        color: "#3b82f6",
+        background: "#DBEAFE",
         icon: FaGraduationCap,
     },
     {
@@ -228,7 +228,7 @@ export const transitionData: Transition[] = [
             name: "Lazer",
             limit: 1200,
             spent: 500,
-            color: "#176b58",
+            color: "#a855f7",
             background: "#F3E8FF",
             icon: FaGamepad,
         }
@@ -258,8 +258,8 @@ export const transitionData: Transition[] = [
             name: "Educação",
             limit: 1200,
             spent: 700,
-            color: "#4fa98f",
-            background: "#d5e6d7",
+            color: "#3b82f6",
+            background: "#DBEAFE",
             icon: FaGraduationCap,
         }
     },
@@ -332,10 +332,10 @@ export const piggyBankData: piggybank[] = [
 
     icon: PiAirplaneTiltFill,
 
-    iconColor: "#176b58",
+    iconColor: "#7C3AED",
     iconBackground: "#F3E8FF",
 
-    progressColor: "#176b58",
+    progressColor: "#7C3AED",
 
     savedAmount: 3750,
     goalAmount: 5000,
@@ -438,8 +438,8 @@ export const billsToPayData: billsToPay[] = [
         status: 'Pendente',
 
         icon: TbWorld,
-        iconColor: '#176b58',
-        iconBackground: '#eef4ee',
+        iconColor: '#2563EB',
+        iconBackground: '#EFF6FF',
     },
     {
         id: 3,

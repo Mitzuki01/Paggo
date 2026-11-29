@@ -14,8 +14,8 @@
 }
 
 .box:focus-within {
-  border-color: #4fa98f;
-  box-shadow: 0 0 0 4px rgba(23, 107, 88, 0.14);
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.14);
 }
 
 .box small {

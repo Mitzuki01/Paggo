@@ -7,13 +7,13 @@
    ========================================================= */
 
 .signup {
-  --ok: #176b58;
-  --ok-bg: #d5e6d7;
-  --warn: #b3642a;
-  --weak: #b94a48;
-  --soft: #eef4ee;
-  --soft-border: #d5e6d7;
-  --soft-text: #18352e;
+  --ok: #15803d;
+  --ok-bg: #dcfce7;
+  --warn: #b45309;
+  --weak: #b91c1c;
+  --soft: #f3efff;
+  --soft-border: #ddd3fe;
+  --soft-text: #4c1d95;
 }
 
 .dark {
@@ -21,9 +21,9 @@
   --ok-bg: rgba(34, 197, 94, 0.15);
   --warn: #fbbf24;
   --weak: #fca5a5;
-  --soft: rgba(79, 169, 143, 0.14);
-  --soft-border: rgba(79, 169, 143, 0.4);
-  --soft-text: #8ed2bb;
+  --soft: rgba(139, 92, 246, 0.14);
+  --soft-border: rgba(139, 92, 246, 0.4);
+  --soft-text: #ddd6fe;
 }
 
 .highContrast {
@@ -31,14 +31,14 @@
   --warn: #7c2d12;
   --weak: #7f1d1d;
   --soft: #ffffff;
-  --soft-border: #18352e;
+  --soft-border: #17122b;
   --soft-text: #000000;
 }
 
 .highContrast.dark {
   --ok: #86efac;
-  --warn: #dda36e;
-  --weak: #ecc4c2;
+  --warn: #fde68a;
+  --weak: #fecaca;
   --soft: #000000;
   --soft-border: #ffffff;
   --soft-text: #ffffff;
@@ -78,7 +78,7 @@
 
 .stepDone b {
   background: #fff;
-  color: #125847;
+  color: #6d28d9;
   border-color: #fff;
 }
 
@@ -89,7 +89,7 @@ li.stepCurrent {
 
 .stepCurrent b {
   background: #e9c8ff;
-  color: #18352e;
+  color: #4c1d95;
   border-color: #e9c8ff;
   box-shadow: 0 0 0 5px rgba(233, 200, 255, 0.25);
 }
@@ -122,7 +122,7 @@ li.stepCurrent {
   width: 1.1em;
   height: 1.1em;
   border-radius: 50%;
-  background: #d5e6d7;
+  background: #dcfce7;
   color: #047857;
   font-size: 0.65em;
 }
@@ -164,7 +164,7 @@ li.stepCurrent {
 }
 
 .dark .progressLabel b {
-  color: #8ed2bb;
+  color: #c4b5fd;
 }
 
 .bars {

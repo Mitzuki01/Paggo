@@ -1,31 +1,31 @@
-/* Tokens Paggo (modo claro) — "Finanças com clareza". Os componentes filhos usam estas variáveis. */
+/* Tokens Paggo (modo claro) — paleta roxa. Os componentes filhos usam estas variáveis. */
 .shell {
-  --ink: #18352e;
-  --forest: #176b58;
-  --forest-hover: #125847;
-  --sage: #d5e6d7;
-  --paper: #f5f3ec;
-  --clay: #d68a58;
-  --bg: #f5f3ec;
+  --ink: #2e1065;
+  --forest: #7c3aed;
+  --forest-hover: #6d28d9;
+  --sage: #ede9fe;
+  --paper: #f6f4fc;
+  --clay: #f59e0b;
+  --bg: #f6f4fc;
   --surface: #ffffff;
-  --border: #e5e5df;
-  --text: #18352e;
-  --muted: #68766f;
-  --soft: #eef2ec;
-  --track: #e8e9e2;
-  --link: #176b58;
-  --ok: #176b58;
-  --ok-bg: #d5e6d7;
-  --bad: #b94a48;
-  --bad-bg: #f6e3e2;
-  --warn: #b3642a;
-  --warn-bg: #f7ead9;
-  --card-shadow: 0 1px 2px rgba(24, 53, 46, 0.05), 0 4px 16px rgba(24, 53, 46, 0.04);
-  --insight-bg: #eef4ee;
-  --insight-border: #d5e6d7;
-  --insight-tag: #176b58;
-  --insight-accent: #125847;
-  --insight-btn-bg: #176b58;
+  --border: #e9e5f5;
+  --text: #17122b;
+  --muted: #6b6684;
+  --soft: #f4f0ff;
+  --track: #eeeaf8;
+  --link: #6d28d9;
+  --ok: #059669;
+  --ok-bg: #d1fae5;
+  --bad: #e11d48;
+  --bad-bg: #ffe4e6;
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+  --card-shadow: 0 1px 2px rgba(23, 18, 43, 0.04), 0 8px 24px rgba(76, 29, 149, 0.05);
+  --insight-bg: linear-gradient(160deg, #f3edff, #ffffff);
+  --insight-border: #ddd3fe;
+  --insight-tag: #7c3aed;
+  --insight-accent: #9333ea;
+  --insight-btn-bg: linear-gradient(135deg, #7c3aed, #a855f7);
   --insight-btn-text: #ffffff;
   --radius-card: 14px;
   --radius-input: 10px;
@@ -38,36 +38,36 @@
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-/* Escuro verde-acinzentado: não é inversão — superfícies e semânticas adaptadas */
+/* Escuro roxo: superfícies e semânticas adaptadas */
 .dark {
   color-scheme: dark;
-  --ink: #e9efe9;
-  --forest: #4fa98f;
-  --forest-hover: #62bda2;
-  --sage: #2a3d36;
-  --paper: #101815;
-  --clay: #d68a58;
-  --bg: #101815;
-  --surface: #182420;
-  --border: #273631;
-  --text: #e9efe9;
-  --muted: #93a49b;
-  --soft: #1f2d27;
-  --track: #253530;
-  --link: #8ed2bb;
-  --ok: #5ec5a7;
-  --ok-bg: rgba(94, 197, 167, 0.14);
-  --bad: #d98886;
-  --bad-bg: rgba(185, 74, 72, 0.18);
-  --warn: #dda36e;
-  --warn-bg: rgba(214, 138, 88, 0.16);
+  --ink: #f5f3fc;
+  --forest: #a78bfa;
+  --forest-hover: #c4b5fd;
+  --sage: #2a1f4a;
+  --paper: #0e0a1c;
+  --clay: #fbbf24;
+  --bg: #0e0a1c;
+  --surface: #17122b;
+  --border: #2a2344;
+  --text: #f5f3fc;
+  --muted: #a29cbd;
+  --soft: #211a3b;
+  --track: #2a2344;
+  --link: #c4b5fd;
+  --ok: #34d399;
+  --ok-bg: rgba(16, 185, 129, 0.15);
+  --bad: #fb7185;
+  --bad-bg: rgba(244, 63, 94, 0.15);
+  --warn: #fbbf24;
+  --warn-bg: rgba(251, 191, 36, 0.15);
   --card-shadow: none;
-  --insight-bg: #1c2b25;
-  --insight-border: #2a3d36;
-  --insight-tag: #8ed2bb;
-  --insight-accent: #5ec5a7;
-  --insight-btn-bg: #d5e6d7;
-  --insight-btn-text: #18352e;
+  --insight-bg: linear-gradient(160deg, #2b1a55, #1b1336);
+  --insight-border: #3b2a6b;
+  --insight-tag: #e9d5ff;
+  --insight-accent: #f0abfc;
+  --insight-btn-bg: #ffffff;
+  --insight-btn-text: #6d28d9;
 }
 
 /* index.css aplica outra fonte em "*": aqui a página usa Manrope, a fonte da marca */

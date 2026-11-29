@@ -3,10 +3,10 @@ import type { AuthUser, UserFinancialProfile } from '../types/auth';
 
 export const DEFAULT_CATEGORIES = [
   { id: 'alimentacao', name: 'Alimentação', limit: 500, spent: 465, color: '#22c55e', background: '#DCFCE7' },
-  { id: 'lazer', name: 'Lazer', limit: 120, spent: 88, color: '#176b58', background: '#F3E8FF' },
+  { id: 'lazer', name: 'Lazer', limit: 120, spent: 88, color: '#a855f7', background: '#F3E8FF' },
   { id: 'transporte', name: 'Transporte', limit: 200, spent: 150, color: '#eab308', background: '#FEF9C3' },
   { id: 'saude', name: 'Saúde', limit: 90, spent: 32, color: '#ef4444', background: '#FEE2E2' },
-  { id: 'educacao', name: 'Educação', limit: 400, spent: 380, color: '#4fa98f', background: '#d5e6d7' },
+  { id: 'educacao', name: 'Educação', limit: 400, spent: 380, color: '#3b82f6', background: '#DBEAFE' },
   { id: 'casa', name: 'Casa & Moradia', limit: 760, spent: 709, color: '#f97316', background: '#FFEDD5' },
   { id: 'despesasPessoais', name: 'Despesas Pessoais', limit: 100, spent: 64, color: '#ec4899', background: '#FCE7F3' },
   { id: 'outros', name: 'Outros', limit: 60, spent: 15, color: '#0f766e', background: '#CCFBF1' },

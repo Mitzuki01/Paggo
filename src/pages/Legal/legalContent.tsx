@@ -282,7 +282,7 @@ export const SUMMARY: Record<LegalDoc, SummaryCard[]> = {
       title: 'Para maiores de 18',
       text: 'Uma conta por pessoa, com CPF válido e dados verdadeiros.',
       tags: ['18+', 'CPF'],
-      color: '#176b58',
+      color: '#7c3aed',
     },
     {
       icon: LuCreditCard,
@@ -312,7 +312,7 @@ export const SUMMARY: Record<LegalDoc, SummaryCard[]> = {
       title: 'O que coletamos',
       text: 'Nome, CPF, nascimento, renda, e-mail e senha. Só o necessário.',
       tags: ['Nome', 'CPF', 'Renda'],
-      color: '#176b58',
+      color: '#7c3aed',
     },
     {
       icon: LuTarget,

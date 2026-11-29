@@ -1,0 +1,414 @@
+/* Aba Metas, versão simples: letras maiores, poucos elementos e botões grandes.
+   As cores vêm das variáveis do HomeLayout (--surface, --text, --muted...) e do roxo da marca. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4em;
+  padding-bottom: 2em;
+  font-size: 1.05em;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1em;
+  flex-wrap: wrap;
+  margin-top: 0.6em;
+}
+
+.title {
+  font-size: 2em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  margin-top: 0.25em;
+  color: var(--muted);
+  font-size: 1.1em;
+}
+
+.sectionTitle {
+  margin-bottom: 0.7em;
+  font-size: 1.35em;
+  font-weight: 800;
+}
+
+/* ---------- Botões ---------- */
+.btnMain,
+.btnSoft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 3.3em;
+  padding: 0 1.4em;
+  border-radius: 0.9em;
+  font-size: 1em;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+
+.btnMain {
+  border: none;
+  color: #fff;
+  background: linear-gradient(135deg, #6d28d9, #9333ea);
+  box-shadow: 0 10px 24px rgba(124, 58, 237, 0.3);
+}
+
+.btnSoft {
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.btnMain:hover {
+  filter: brightness(1.08);
+}
+
+.btnSoft:hover:not(:disabled) {
+  border-color: #8b5cf6;
+}
+
+.btnMain:active,
+.btnSoft:active {
+  transform: scale(0.98);
+}
+
+.btnSoft:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.page button:focus-visible,
+.form button:focus-visible {
+  outline: 3px solid #8b5cf6;
+  outline-offset: 2px;
+}
+
+.link,
+.linkDanger {
+  border: none;
+  background: none;
+  padding: 0.3em 0;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link {
+  color: var(--link);
+}
+
+.linkDanger {
+  align-self: flex-start;
+  margin-top: 0.2em;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.linkDanger:hover {
+  color: var(--bad);
+}
+
+/* ---------- Resumo ---------- */
+.summary {
+  padding: 1.5em 1.6em;
+  border-radius: 1.3em;
+  color: #fff;
+  background:
+    radial-gradient(circle at 92% 0%, rgba(236, 72, 153, 0.38), transparent 50%),
+    linear-gradient(135deg, #4c1d95, #6d28d9 55%, #9333ea);
+}
+
+.summaryBig {
+  font-size: 1.5em;
+  font-weight: 700;
+}
+
+.summaryBig strong {
+  font-size: 1.3em;
+  font-weight: 800;
+}
+
+.summarySmall {
+  margin-top: 0.15em;
+  font-size: 1.05em;
+  opacity: 0.9;
+}
+
+.summaryBar {
+  height: 0.9em;
+  margin: 0.9em 0 0.8em;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+.summaryBar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #fff;
+}
+
+.summaryTip {
+  font-size: 1.05em;
+  font-weight: 600;
+}
+
+/* ---------- Lista de metas ---------- */
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21em), 1fr));
+  gap: 1.1em;
+}
+
+.goal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  height: 100%;
+  padding: 1.4em;
+  border: 1px solid var(--border);
+  border-radius: 1.3em;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.goalHead {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+
+.goalIcon {
+  flex: none;
+  width: 2.6em;
+  height: 2.6em;
+  display: grid;
+  place-items: center;
+  border-radius: 0.9em;
+  color: var(--goal-color);
+  background: color-mix(in srgb, var(--goal-color) 14%, transparent);
+}
+
+.goalName {
+  font-size: 1.25em;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.amount {
+  margin-top: 0.3em;
+  color: var(--muted);
+  font-size: 1.05em;
+}
+
+.amount strong {
+  color: var(--text);
+  font-size: 1.6em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  height: 0.85em;
+  border-radius: 99px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--goal-color);
+}
+
+.barText {
+  color: var(--muted);
+}
+
+.barText b {
+  color: var(--text);
+}
+
+.step {
+  margin-top: 0.3em;
+  font-size: 1.05em;
+  font-weight: 600;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-weight: 700;
+}
+
+.status > span {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.85em;
+  color: #fff;
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.ok > span {
+  background: var(--ok);
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.warn > span {
+  background: var(--warn);
+}
+
+.info {
+  color: var(--muted);
+}
+
+.info > span {
+  background: var(--muted);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.6em;
+  margin-top: auto;
+  padding-top: 0.6em;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6em;
+  padding: 1.6em;
+  border: 2px dashed var(--border);
+  border-radius: 1.3em;
+  font-size: 1.05em;
+}
+
+.note {
+  margin-top: 0.9em;
+  color: var(--muted);
+}
+
+.doneList {
+  margin-top: 0;
+  font-size: 1.05em;
+}
+
+/* Linha da meta conquistada: o selo desce para baixo do nome quando falta espaço */
+.doneList > li {
+  flex-wrap: wrap;
+}
+
+.doneList > li > span:nth-child(2) {
+  flex: 1 1 10em;
+  min-width: 0;
+}
+
+/* ---------- Janela de guardar / tirar ---------- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  font-size: 1.05em;
+}
+
+.formLead,
+.formAfter {
+  line-height: 1.5;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+}
+
+.quick button {
+  min-height: 2.8em;
+  padding: 0 1.1em;
+  border: 2px solid var(--border);
+  border-radius: 0.8em;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.quick button[aria-pressed='true'] {
+  border-color: #7c3aed;
+  background: var(--soft);
+  color: var(--link);
+}
+
+.error {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.formActions {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 0.6em;
+}
+
+.a11y {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.95em;
+}
+
+.a11y button {
+  min-width: 3em;
+  min-height: 2.4em;
+  border: 1px solid var(--border);
+  border-radius: 0.6em;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.a11y button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 620px) {
+  .title {
+    font-size: 1.7em;
+  }
+
+  .head .btnMain {
+    width: 100%;
+  }
+
+  .formActions {
+    grid-template-columns: 1fr;
+  }
+}

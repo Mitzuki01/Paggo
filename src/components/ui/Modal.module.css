@@ -20,7 +20,7 @@
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 24px 60px rgba(24, 53, 46, 0.3);
+  box-shadow: 0 24px 60px rgba(23, 18, 43, 0.3);
   animation: popIn 0.18s ease-out;
 }
 
@@ -55,7 +55,7 @@
 
 .backdrop button:focus-visible,
 .backdrop input:focus-visible {
-  outline: 3px solid #4fa98f;
+  outline: 3px solid #8b5cf6;
   outline-offset: 2px;
 }
 

@@ -257,15 +257,15 @@ export const AuthPage: React.FC = () => {
                 <svg className={styles.sparkline} viewBox="0 0 200 50" preserveAspectRatio="none">
                   <defs>
                     <linearGradient id="paggoSpark" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#176b58" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="#176b58" stopOpacity="0" />
+                      <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="#7c3aed" stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   <path d="M0 42 L30 36 L55 40 L85 28 L110 32 L140 20 L165 22 L200 8 L200 50 L0 50 Z" fill="url(#paggoSpark)" />
                   <path
                     d="M0 42 L30 36 L55 40 L85 28 L110 32 L140 20 L165 22 L200 8"
                     fill="none"
-                    stroke="#176b58"
+                    stroke="#7c3aed"
                     strokeWidth="3"
                     strokeLinejoin="round"
                     strokeLinecap="round"

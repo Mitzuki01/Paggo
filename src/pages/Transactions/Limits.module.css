@@ -30,11 +30,11 @@
 .viewTabs .viewOn {
   background: var(--surface);
   color: var(--link);
-  box-shadow: 0 1px 4px rgba(24, 53, 46, 0.1);
+  box-shadow: 0 1px 4px rgba(23, 18, 43, 0.1);
 }
 
 .viewTabs button:focus-visible {
-  outline: 3px solid #4fa98f;
+  outline: 3px solid #8b5cf6;
   outline-offset: 2px;
 }
 
@@ -127,7 +127,7 @@
 }
 
 .limitRowOn {
-  box-shadow: inset 0 0 0 1.5px #8ed2bb;
+  box-shadow: inset 0 0 0 1.5px #a78bfa;
 }
 
 .limitRow:hover::before,
@@ -155,7 +155,7 @@
 }
 
 .limitOpen:focus-visible {
-  outline: 3px solid #4fa98f;
+  outline: 3px solid #8b5cf6;
   outline-offset: -3px;
   border-radius: 1em;
 }
@@ -233,7 +233,7 @@
 }
 
 .fillWarn {
-  background: #d68a58;
+  background: #f59e0b;
 }
 
 /* Estourou: listras, para não depender só da cor */
@@ -327,7 +327,7 @@
 }
 
 .addRow:hover {
-  border-color: #8ed2bb;
+  border-color: #a78bfa;
 }
 
 .addRow .limitIcon {
@@ -405,7 +405,7 @@
 }
 
 .stepper > button:hover {
-  border-color: #4fa98f;
+  border-color: #8b5cf6;
 }
 
 .stepper > button:disabled {
@@ -431,11 +431,11 @@
 }
 
 .quickValues button:hover {
-  border-color: #8ed2bb;
+  border-color: #a78bfa;
 }
 
 .quickValues .quickOn {
-  border-color: #8ed2bb;
+  border-color: #a78bfa;
   background: var(--soft);
   color: var(--link);
 }
@@ -476,8 +476,8 @@
   border-radius: 1.3em;
   color: #fff;
   background:
-    radial-gradient(circle at 100% 0%, rgba(214, 138, 88, 0.35), transparent 55%),
-    linear-gradient(135deg, #18352e, #125847 60%, #125847);
+    radial-gradient(circle at 100% 0%, rgba(236, 72, 153, 0.35), transparent 55%),
+    linear-gradient(135deg, #4c1d95, #6d28d9 60%, #9333ea);
 }
 
 .tip h2 {

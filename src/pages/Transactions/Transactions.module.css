@@ -71,8 +71,8 @@
 .btnPrimary {
   border: none;
   color: #fff;
-  background: linear-gradient(135deg, #125847, #176b58);
-  box-shadow: 0 10px 24px rgba(23, 107, 88, 0.3);
+  background: linear-gradient(135deg, #6d28d9, #a855f7);
+  box-shadow: 0 10px 24px rgba(124, 58, 237, 0.3);
 }
 
 .btnSecondary,
@@ -89,7 +89,7 @@
 .btnDanger {
   border: none;
   color: #fff;
-  background: #b94a48;
+  background: #e11d48;
 }
 
 .btnPrimary:hover,
@@ -99,7 +99,7 @@
 
 .btnSecondary:hover,
 .btnGhost:hover {
-  border-color: #4fa98f;
+  border-color: #8b5cf6;
 }
 
 .btnPrimary:active,
@@ -111,7 +111,7 @@
 .page button:focus-visible,
 .page input:focus-visible,
 .catGrid:focus-visible {
-  outline: 3px solid #4fa98f;
+  outline: 3px solid #8b5cf6;
   outline-offset: 2px;
 }
 
@@ -202,7 +202,7 @@
 }
 
 .search:focus-within {
-  border-color: #4fa98f;
+  border-color: #8b5cf6;
 }
 
 .search input {
@@ -238,7 +238,7 @@
 .seg .segOn {
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 1px 4px rgba(24, 53, 46, 0.1);
+  box-shadow: 0 1px 4px rgba(23, 18, 43, 0.1);
 }
 
 .chips {
@@ -264,7 +264,7 @@
 }
 
 .chip:hover {
-  border-color: #4fa98f;
+  border-color: #8b5cf6;
 }
 
 .chipImpulse {
@@ -273,7 +273,7 @@
 
 .chip.chipOn {
   background: var(--soft);
-  border-color: #8ed2bb;
+  border-color: #a78bfa;
   color: var(--link);
 }
 
@@ -455,7 +455,7 @@
 }
 
 .rowActions button:hover {
-  border-color: #4fa98f;
+  border-color: #8b5cf6;
   color: var(--text);
 }
 
@@ -541,7 +541,7 @@
 }
 
 .steps3 .stepOn {
-  background: linear-gradient(90deg, #176b58, #c084fc);
+  background: linear-gradient(90deg, #7c3aed, #c084fc);
 }
 
 .kindSwitch {
@@ -567,7 +567,7 @@
 .kindSwitch .kindIncome,
 .kindSwitch .kindExpense {
   background: var(--surface);
-  box-shadow: 0 1px 4px rgba(24, 53, 46, 0.1);
+  box-shadow: 0 1px 4px rgba(23, 18, 43, 0.1);
 }
 
 .kindSwitch .kindIncome {
@@ -627,11 +627,11 @@
 }
 
 .catBtn:hover {
-  border-color: #8ed2bb;
+  border-color: #a78bfa;
 }
 
 .catBtn.catBtnOn {
-  border: 2px solid #176b58;
+  border: 2px solid #7c3aed;
   padding: calc(0.6em - 1px) calc(0.2em - 1px);
   background: var(--soft);
   color: var(--link);
@@ -673,7 +673,7 @@
 }
 
 .metaField:focus-within {
-  border-color: #4fa98f;
+  border-color: #8b5cf6;
 }
 
 .metaField input {
@@ -763,7 +763,7 @@
 }
 
 .impulseBox input:focus-visible + .switch {
-  outline: 3px solid #4fa98f;
+  outline: 3px solid #8b5cf6;
   outline-offset: 2px;
 }
 
@@ -909,8 +909,8 @@
   border-radius: 20px;
   place-items: center;
   color: #fff;
-  background: linear-gradient(135deg, #125847, #176b58);
-  box-shadow: 0 12px 26px rgba(23, 107, 88, 0.45);
+  background: linear-gradient(135deg, #6d28d9, #a855f7);
+  box-shadow: 0 12px 26px rgba(124, 58, 237, 0.45);
   cursor: pointer;
 }
 
@@ -952,11 +952,11 @@
   max-width: calc(100vw - 32px);
   padding: 10px 10px 10px 16px;
   border-radius: 14px;
-  background: #18352e;
+  background: #17122b;
   color: #fff;
   font-size: 14px;
   font-weight: 600;
-  box-shadow: 0 16px 40px rgba(24, 53, 46, 0.35);
+  box-shadow: 0 16px 40px rgba(23, 18, 43, 0.35);
   animation: popIn 0.18s ease-out;
 }
 
@@ -968,7 +968,7 @@
   border: none;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.12);
-  color: #d5e6d7;
+  color: #e9d5ff;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -1100,7 +1100,7 @@
   font-weight: 700;
   padding: 6px 10px;
   border-radius: 8px;
-  border: 1px solid var(--insight-border, rgba(23,107,88,.3));
+  border: 1px solid var(--insight-border, rgba(124,58,237,.3));
   background: transparent;
   color: inherit;
   cursor: pointer;

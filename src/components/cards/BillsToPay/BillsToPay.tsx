@@ -15,10 +15,10 @@ export function BillsToPay() {
   const getBillIcon = (title: string) => {
     const t = title.toLowerCase();
     if (t.includes('faculdade') || t.includes('estudo') || t.includes('escola')) {
-      return { icon: PiStudentBold, color: '#DC2626', bg: '#f6e3e2' };
+      return { icon: PiStudentBold, color: '#DC2626', bg: '#FEF2F2' };
     }
     if (t.includes('internet') || t.includes('fibra') || t.includes('wifi')) {
-      return { icon: TbWorld, color: '#176b58', bg: '#eef4ee' };
+      return { icon: TbWorld, color: '#2563EB', bg: '#EFF6FF' };
     }
     if (t.includes('luz') || t.includes('energia') || t.includes('enel')) {
       return { icon: LuLightbulb, color: '#EAB308', bg: '#FEFCE8' };
@@ -26,7 +26,7 @@ export function BillsToPay() {
     if (t.includes('água') || t.includes('agua') || t.includes('saneamento')) {
       return { icon: IoWaterOutline, color: '#14B8A6', bg: '#F0FDFA' };
     }
-    return { icon: LuReceipt, color: '#4fa98f', bg: '#F5F3FF' };
+    return { icon: LuReceipt, color: '#8B5CF6', bg: '#F5F3FF' };
   };
 
   const calculateDueText = (dueDay: number) => {
