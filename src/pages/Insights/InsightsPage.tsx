@@ -8,13 +8,18 @@ import {
   LuLightbulb,
   LuTag,
 } from 'react-icons/lu';
+import { useAuth } from '../../context/AuthContext';
 import { useFinance, useMonthFinance } from '../../context/FinanceContext';
 import { useTransactions } from '../../context/TransactionsContext';
 import { useFontStep } from '../../hooks/useFontStep';
 import { apiRequest, readAuthToken } from '../../services/apiClient';
 import { EXPENSE_CATEGORIES } from '../../data/transactionCategories';
+import { CHART_MONTHS, userPlan } from '../../data/plans';
 import { fade } from '../../components/animations/fade';
 import { brl, brlInt } from '../../utils/format';
+import { LeftoverChart } from './components/LeftoverChart';
+import { MonthCompare } from './components/MonthCompare';
+import { TopSpending } from './components/TopSpending';
 import styles from './Insights.module.css';
 
 interface Props {
@@ -33,13 +38,16 @@ const LOCAL_TIPS: NewsItem[] = [
 const fadeIn = (i: number) => fade(i, 0.3);
 
 /**
- * Aba "Insights", versão simples: o resumo do mês em uma frase, o que merece atenção
- * (limites e assinaturas), a semana comparada com a anterior e três dicas.
+ * Aba "Insights", versão simples: o resumo do mês em uma frase com o gráfico de quanto sobrou,
+ * o que merece atenção (limites e assinaturas), a comparação com o mês anterior, onde mais gastou,
+ * a semana comparada com a anterior e três dicas.
  */
 export function InsightsPage({ month }: Props) {
   const { subscriptions } = useFinance();
   const { transactions } = useTransactions();
-  const summary = useMonthFinance(month);
+  const { user } = useAuth();
+  // Gráfico de quanto sobrou: até 6 meses (o plano grátis vê 3, como no Dashboard)
+  const summary = useMonthFinance(month, Math.min(6, CHART_MONTHS[userPlan(user)]));
   const font = useFontStep();
   const monthName = summary.keys.name;
 
@@ -119,27 +127,30 @@ export function InsightsPage({ month }: Props) {
 
       {/* ---------- Resumo do mês ---------- */}
       <motion.section {...fadeIn(1)} className={styles.hero} aria-label="Resumo do mês">
-        <p className={styles.heroLabel}>{positive ? `Sobrou em ${monthName}` : `Faltou em ${monthName}`}</p>
-        <p className={styles.heroValue}>{brl(Math.abs(summary.balance))}</p>
-        <div className={styles.heroRow}>
-          <div>
-            <span>Entrou</span>
-            <b>{brl(summary.totalIn)}</b>
+        <div className={styles.heroMain}>
+          <p className={styles.heroLabel}>{positive ? `Sobrou em ${monthName}` : `Faltou em ${monthName}`}</p>
+          <p className={styles.heroValue}>{brl(Math.abs(summary.balance))}</p>
+          <div className={styles.heroRow}>
+            <div>
+              <span>Entrou</span>
+              <b>{brl(summary.totalIn)}</b>
+            </div>
+            <div>
+              <span>Saiu</span>
+              <b>{brl(summary.totalOut)}</b>
+            </div>
           </div>
-          <div>
-            <span>Saiu</span>
-            <b>{brl(summary.totalOut)}</b>
-          </div>
+          <p className={styles.heroTip}>
+            {!positive
+              ? 'Você gastou mais do que recebeu. Veja abaixo onde dá para segurar.'
+              : savedPct >= 10
+                ? `Muito bem! Você guardou ${savedPct}% do que entrou.`
+                : savedPct > 0
+                  ? `Você guardou ${savedPct}% do que entrou. A meta boa é chegar a 10%.`
+                  : 'Tente guardar um pouco no próximo mês, mesmo que pouco.'}
+          </p>
         </div>
-        <p className={styles.heroTip}>
-          {!positive
-            ? 'Você gastou mais do que recebeu. Veja abaixo onde dá para segurar.'
-            : savedPct >= 10
-              ? `Muito bem! Você guardou ${savedPct}% do que entrou.`
-              : savedPct > 0
-                ? `Você guardou ${savedPct}% do que entrou. A meta boa é chegar a 10%.`
-                : 'Tente guardar um pouco no próximo mês, mesmo que pouco.'}
-        </p>
+        <LeftoverChart series={summary.series} />
       </motion.section>
 
       {/* ---------- O que merece atenção ---------- */}
@@ -209,9 +220,23 @@ export function InsightsPage({ month }: Props) {
         )}
       </motion.section>
 
+      {/* ---------- Comparação com o mês anterior e onde mais gastou ---------- */}
+      <motion.div {...fadeIn(3)} className={styles.duo}>
+        <MonthCompare
+          prevName={summary.keys.prevName}
+          monthName={monthName}
+          prevIn={summary.prevIn}
+          prevOut={summary.prevOut}
+          totalIn={summary.totalIn}
+          totalOut={summary.totalOut}
+          hint={summary.vsPrevHint}
+        />
+        <TopSpending byCategory={summary.byCategory} />
+      </motion.div>
+
       {/* ---------- Semana ---------- */}
       {week.outPrev > 0 && (
-        <motion.section {...fadeIn(3)} className={`${styles.card} ${styles.week}`} aria-labelledby="ins-week">
+        <motion.section {...fadeIn(4)} className={`${styles.card} ${styles.week}`} aria-labelledby="ins-week">
           <span className={`${styles.badge} ${lessThanBefore ? styles.badgeOk : styles.badgeWarn}`} aria-hidden="true">
             {lessThanBefore ? <LuArrowDownRight size={26} /> : <LuArrowUpRight size={26} />}
           </span>
@@ -235,7 +260,7 @@ export function InsightsPage({ month }: Props) {
       )}
 
       {/* ---------- Dicas ---------- */}
-      <motion.section {...fadeIn(4)} aria-labelledby="ins-tips">
+      <motion.section {...fadeIn(5)} aria-labelledby="ins-tips">
         <h2 id="ins-tips" className={styles.sectionTitle}>
           {news && news.source !== 'local' ? 'Notícias de economia' : 'Dicas para economizar'}
         </h2>
