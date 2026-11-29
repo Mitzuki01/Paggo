@@ -172,8 +172,9 @@
 /* ---------- Corpo ---------- */
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(20em, 23.75em);
-  gap: 1.1em;
+  /* Lista à esquerda, coluna lateral (registro rápido / editor de limite) mais larga à direita */
+  grid-template-columns: minmax(0, 1.6fr) minmax(22em, 1fr);
+  gap: 1.25em;
   align-items: start;
 }
 
@@ -309,8 +310,8 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 0.9em;
-  padding: 0.7em 0.75em;
+  gap: 1em;
+  padding: 0.8em 0.85em;
   border-radius: 1em;
   transition: background-color 0.15s;
 }
@@ -399,7 +400,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 0.4em;
+  gap: 0.2em 0.5em;
+  margin-top: 0.2em;
   font-size: 0.84em;
   color: var(--muted);
 }
