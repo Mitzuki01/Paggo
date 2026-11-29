@@ -1,24 +1,47 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuTriangleAlert, LuNewspaper, LuBadgePercent, LuTrendingDown } from 'react-icons/lu';
+import { motion } from 'motion/react';
+import {
+  LuArrowDownRight,
+  LuArrowUpRight,
+  LuBadgePercent,
+  LuCircleCheck,
+  LuLightbulb,
+  LuTag,
+} from 'react-icons/lu';
 import { useFinance, useMonthFinance } from '../../context/FinanceContext';
 import { useTransactions } from '../../context/TransactionsContext';
+import { useFontStep } from '../../hooks/useFontStep';
 import { apiRequest, readAuthToken } from '../../services/apiClient';
-import { brl } from '../../utils/format';
+import { EXPENSE_CATEGORIES } from '../../data/transactionCategories';
+import { fade } from '../../components/animations/fade';
+import { brl, brlInt } from '../../utils/format';
 import styles from './Insights.module.css';
 
 interface Props {
   month: string;
 }
 
+type NewsItem = { kind: 'noticia' | 'dica'; title: string; url?: string };
+
+/** Dicas mostradas quando não há internet ou a API de notícias não responde. */
+const LOCAL_TIPS: NewsItem[] = [
+  { kind: 'dica', title: 'Guarde um pouco logo que o salário cair. O que sobra no fim do mês costuma ser menos.' },
+  { kind: 'dica', title: 'Revise suas assinaturas: cancele o que você não usou no último mês.' },
+  { kind: 'dica', title: 'Antes de uma compra grande, espere um dia. Se ainda fizer sentido amanhã, compre.' },
+];
+
+const fadeIn = (i: number) => fade(i, 0.3);
+
 /**
- * Aba "Insights": junta em um lugar só o que o app já sabe —
- * limites estourando ou quase, assinaturas acima do preço oficial e
- * manchetes de economia (ou dicas locais quando o scraping falha).
+ * Aba "Insights", versão simples: o resumo do mês em uma frase, o que merece atenção
+ * (limites e assinaturas), a semana comparada com a anterior e três dicas.
  */
 export function InsightsPage({ month }: Props) {
   const { subscriptions } = useFinance();
   const { transactions } = useTransactions();
   const summary = useMonthFinance(month);
+  const font = useFontStep();
+  const monthName = summary.keys.name;
 
   // Resumo semanal: últimos 7 dias vs. os 7 anteriores (pelas datas das transações)
   const week = useMemo(() => {
@@ -27,26 +50,24 @@ export function InsightsPage({ month }: Props) {
     const now = transactions.reduce((m, t) => Math.max(m, new Date(`${t.date}T12:00:00`).getTime()), 0) || 1;
     const last7 = now - 7 * day;
     const prev7 = now - 14 * day;
-    const sum = (from: number, to: number, kind: 'receita' | 'despesa') =>
+    const sum = (from: number, to: number) =>
       transactions
-        .filter((t) => t.kind === kind && new Date(`${t.date}T12:00:00`).getTime() > from && new Date(`${t.date}T12:00:00`).getTime() <= to)
+        .filter((t) => t.kind === 'despesa' && new Date(`${t.date}T12:00:00`).getTime() > from && new Date(`${t.date}T12:00:00`).getTime() <= to)
         .reduce((s, t) => s + t.amount, 0);
-    return {
-      out7: sum(last7, now, 'despesa'),
-      outPrev: sum(prev7, last7, 'despesa'),
-      in7: sum(last7, now, 'receita'),
-    };
+    return { out7: sum(last7, now), outPrev: sum(prev7, last7) };
   }, [transactions]);
 
   const [subPrices, setSubPrices] = useState<Record<string, Record<string, number>>>({});
-  const [news, setNews] = useState<{ items: { kind: 'noticia' | 'dica'; title: string; url?: string }[]; source: string }>({
-    items: [],
-    source: 'local',
-  });
+  const [news, setNews] = useState<{ items: NewsItem[]; source: string } | null>(null);
 
   useEffect(() => {
-    if (!readAuthToken()) return;
     let active = true;
+    if (!readAuthToken()) {
+      Promise.resolve().then(() => active && setNews({ items: LOCAL_TIPS, source: 'local' }));
+      return () => {
+        active = false;
+      };
+    }
     apiRequest<{ services: { service: string; plans: { name: string; price: number }[] }[] }>('/market/subscriptions')
       .then((res) => {
         if (!active) return;
@@ -55,20 +76,23 @@ export function InsightsPage({ month }: Props) {
         setSubPrices(map);
       })
       .catch(() => {});
-    apiRequest<{ items: { kind: 'noticia' | 'dica'; title: string; url?: string }[]; source: string }>('/market/news')
+    apiRequest<{ items: NewsItem[]; source: string }>('/market/news')
       .then((res) => {
-        if (active) setNews(res);
+        if (active) setNews(res.items.length ? res : { items: LOCAL_TIPS, source: 'local' });
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setNews({ items: LOCAL_TIPS, source: 'local' });
+      });
     return () => {
       active = false;
     };
   }, []);
 
-  // Limites do mês: estourou (>100%), quase lá (>=80%) ou tranquilo
-  const budgets = summary.categoryBudgets.filter((b) => b.limit > 0);
-  const over = budgets.filter((b) => b.spent > b.limit);
-  const near = budgets.filter((b) => b.spent <= b.limit && b.spent >= b.limit * 0.8);
+  // Limites do mês: estourou (>100%) ou quase lá (>=80%), do mais grave para o menos grave
+  const alerts = summary.categoryBudgets
+    .filter((b) => b.limit > 0 && b.spent >= b.limit * 0.8)
+    .map((b) => ({ ...b, ratio: b.spent / b.limit }))
+    .sort((a, b) => b.ratio - a.ratio);
 
   // Assinaturas pagas acima do menor preço oficial do mesmo serviço
   const overpricedSubs = subscriptions
@@ -79,90 +103,181 @@ export function InsightsPage({ month }: Props) {
     })
     .filter((x): x is { sub: (typeof subscriptions)[0]; cheapest: number } => x !== null);
 
+  const positive = summary.balance >= 0;
+  const savedPct = Math.round(summary.savingsRate * 100);
+  const lessThanBefore = week.out7 <= week.outPrev;
+  const weekDiff = Math.abs(week.out7 - week.outPrev);
+  const tips = (news?.items ?? []).slice(0, 3);
+  const nothingToWorry = alerts.length === 0 && overpricedSubs.length === 0;
+
   return (
-    <main className={styles.page}>
-      <h1 className={styles.title}>Insights do mês</h1>
+    <main className={styles.page} style={{ fontSize: `${font.fontSizePx}px` }}>
+      <motion.header {...fadeIn(0)} className={styles.head}>
+        <h1 className={styles.title}>Seu mês em resumo</h1>
+        <p className={styles.subtitle}>O que o Paggo percebeu sobre o seu dinheiro em {monthName}.</p>
+      </motion.header>
 
-      <section className={styles.section} aria-labelledby="insights-limits">
-        <h2 id="insights-limits">
-          <LuTriangleAlert aria-hidden /> Limites e alertas
-        </h2>
-        {over.length === 0 && near.length === 0 ? (
-          <p className={styles.calm}>Tudo tranquilo: nenhuma categoria passou de 80% do limite.</p>
-        ) : (
-          <ul className={styles.list}>
-            {over.map((b) => (
-              <li key={b.id} className={styles.bad}>
-                <b>{b.name}</b> estourou o limite: {brl(b.spent)} de {brl(b.limit)}.
-              </li>
-            ))}
-            {near.map((b) => (
-              <li key={b.id} className={styles.warn}>
-                <b>{b.name}</b> já usou {Math.round((b.spent / b.limit) * 100)}% do limite ({brl(b.spent)} de {brl(b.limit)}).
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className={styles.section} aria-labelledby="insights-subs">
-        <h2 id="insights-subs">
-          <LuBadgePercent aria-hidden /> Assinaturas vs. preço oficial
-        </h2>
-        {overpricedSubs.length === 0 ? (
-          <p className={styles.calm}>Suas assinaturas estão no preço oficial ou abaixo dele.</p>
-        ) : (
-          <ul className={styles.list}>
-            {overpricedSubs.map(({ sub, cheapest }) => (
-              <li key={sub.id} className={styles.warn}>
-                <b>{sub.name}</b>: você paga {brl(sub.price)}, mas o plano oficial sai por {brl(cheapest)} — potencial de
-                economia de {brl(sub.price - cheapest)}/mês.
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className={styles.section} aria-labelledby="insights-balance">
-        <h2 id="insights-balance">
-          <LuTrendingDown aria-hidden /> Resumo rápido
-        </h2>
-        <p className={styles.calm}>
-          Entraram {brl(summary.totalIn)} e saíram {brl(summary.totalOut)} este mês — saldo de {brl(summary.balance)}
-          {summary.savingsRate > 0 ? `, guardando ${Math.round(summary.savingsRate * 100)}% do que entra` : ''}.
-        </p>
-        <p className={styles.calm} style={{ marginTop: 8 }}>
-          Últimos 7 dias: {brl(week.out7)} gastos ({brl(week.in7)} recebidos)
-          {week.outPrev > 0
-            ? ` — ${week.out7 <= week.outPrev ? 'menos' : 'mais'} que os ${brl(week.outPrev)} da semana anterior`
-            : ''}
-          .
-        </p>
-      </section>
-
-      <section className={styles.section} aria-labelledby="insights-news">
-        <h2 id="insights-news">
-          <LuNewspaper aria-hidden /> {news.source === 'local' ? 'Dicas de economia' : 'Economia agora'}
-        </h2>
-        {news.items.length === 0 ? (
-          <div className={styles.skeleton} aria-busy="true" aria-label="Carregando notícias">
-            <i /><i /><i />
+      {/* ---------- Resumo do mês ---------- */}
+      <motion.section {...fadeIn(1)} className={styles.hero} aria-label="Resumo do mês">
+        <p className={styles.heroLabel}>{positive ? `Sobrou em ${monthName}` : `Faltou em ${monthName}`}</p>
+        <p className={styles.heroValue}>{brl(Math.abs(summary.balance))}</p>
+        <div className={styles.heroRow}>
+          <div>
+            <span>Entrou</span>
+            <b>{brl(summary.totalIn)}</b>
           </div>
-        ) : null}
-        <ul className={styles.list}>
-          {news.items.map((item, i) => (
-            <li key={i} className={styles.newsItem}>
-              {item.url ? (
-                <a href={item.url} target="_blank" rel="noopener noreferrer">
-                  {item.title}
-                </a>
+          <div>
+            <span>Saiu</span>
+            <b>{brl(summary.totalOut)}</b>
+          </div>
+        </div>
+        <p className={styles.heroTip}>
+          {!positive
+            ? 'Você gastou mais do que recebeu. Veja abaixo onde dá para segurar.'
+            : savedPct >= 10
+              ? `Muito bem! Você guardou ${savedPct}% do que entrou.`
+              : savedPct > 0
+                ? `Você guardou ${savedPct}% do que entrou. A meta boa é chegar a 10%.`
+                : 'Tente guardar um pouco no próximo mês, mesmo que pouco.'}
+        </p>
+      </motion.section>
+
+      {/* ---------- O que merece atenção ---------- */}
+      <motion.section {...fadeIn(2)} aria-labelledby="ins-attention">
+        <h2 id="ins-attention" className={styles.sectionTitle}>
+          O que merece atenção
+        </h2>
+
+        {nothingToWorry ? (
+          <div className={`${styles.card} ${styles.calm}`}>
+            <span className={`${styles.badge} ${styles.badgeOk}`} aria-hidden="true">
+              <LuCircleCheck size={26} />
+            </span>
+            <p>
+              <b>Tudo tranquilo!</b> Nenhum gasto passou do limite e suas assinaturas estão no preço certo.
+            </p>
+          </div>
+        ) : (
+          <div className={styles.alerts}>
+            {alerts.map((b) => {
+              const cat = EXPENSE_CATEGORIES.find((c) => c.id === b.id);
+              const Icon = cat?.icon ?? LuTag;
+              const over = b.spent > b.limit;
+              const pct = Math.round(b.ratio * 100);
+              return (
+                <article key={b.id} className={`${styles.card} ${styles.alert} ${over ? styles.alertBad : styles.alertWarn}`}>
+                  <span className={styles.badge} style={{ '--cat': cat?.color ?? '#7c3aed' } as React.CSSProperties} aria-hidden="true">
+                    <Icon size={22} />
+                  </span>
+                  <div className={styles.alertBody}>
+                    <h3>{b.name}</h3>
+                    <p>
+                      {over ? (
+                        <>
+                          <span aria-hidden="true">! </span>Passou do limite em <b>{brl(b.spent - b.limit)}</b>
+                        </>
+                      ) : (
+                        <>
+                          Já usou <b>{pct}%</b>. Sobram {brl(Math.max(0, b.limit - b.spent))}
+                        </>
+                      )}
+                    </p>
+                    <div className={styles.meter} aria-hidden="true">
+                      <span style={{ width: `${Math.min(100, pct)}%` }} />
+                    </div>
+                    <small>
+                      {brlInt(b.spent)} de {brlInt(b.limit)}
+                    </small>
+                  </div>
+                </article>
+              );
+            })}
+            {overpricedSubs.map(({ sub, cheapest }) => (
+              <article key={sub.id} className={`${styles.card} ${styles.alert} ${styles.alertWarn}`}>
+                <span className={styles.badge} aria-hidden="true">
+                  <LuBadgePercent size={22} />
+                </span>
+                <div className={styles.alertBody}>
+                  <h3>{sub.name}</h3>
+                  <p>
+                    Você paga {brl(sub.price)}. Existe plano por {brl(cheapest)}: economia de <b>{brl(sub.price - cheapest)} por mês</b>.
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </motion.section>
+
+      {/* ---------- Semana ---------- */}
+      {week.outPrev > 0 && (
+        <motion.section {...fadeIn(3)} className={`${styles.card} ${styles.week}`} aria-labelledby="ins-week">
+          <span className={`${styles.badge} ${lessThanBefore ? styles.badgeOk : styles.badgeWarn}`} aria-hidden="true">
+            {lessThanBefore ? <LuArrowDownRight size={26} /> : <LuArrowUpRight size={26} />}
+          </span>
+          <div>
+            <h2 id="ins-week" className={styles.weekTitle}>
+              Nos últimos 7 dias você gastou {brl(week.out7)}
+            </h2>
+            <p className={styles.muted}>
+              {lessThanBefore ? (
+                <>
+                  <b className={styles.okText}>{brl(weekDiff)} a menos</b> que na semana anterior. Continue assim!
+                </>
               ) : (
-                item.title
+                <>
+                  <b className={styles.warnText}>{brl(weekDiff)} a mais</b> que na semana anterior.
+                </>
               )}
-            </li>
-          ))}
-        </ul>
-      </section>
+            </p>
+          </div>
+        </motion.section>
+      )}
+
+      {/* ---------- Dicas ---------- */}
+      <motion.section {...fadeIn(4)} aria-labelledby="ins-tips">
+        <h2 id="ins-tips" className={styles.sectionTitle}>
+          {news && news.source !== 'local' ? 'Notícias de economia' : 'Dicas para economizar'}
+        </h2>
+        {news === null ? (
+          <div className={styles.skeleton} aria-busy="true" aria-label="Carregando dicas">
+            <i />
+            <i />
+            <i />
+          </div>
+        ) : (
+          <ul className={styles.tips}>
+            {tips.map((item, i) => (
+              <li key={i} className={styles.card}>
+                <span className={`${styles.badge} ${styles.badgeTip}`} aria-hidden="true">
+                  <LuLightbulb size={22} />
+                </span>
+                <p>
+                  {item.title}
+                  {item.url && (
+                    <>
+                      {' '}
+                      <a href={item.url} target="_blank" rel="noopener noreferrer">
+                        Ler mais
+                      </a>
+                    </>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </motion.section>
+
+      <div className={styles.a11y} role="group" aria-label="Tamanho da letra">
+        Tamanho da letra:
+        <button type="button" onClick={() => font.changeFont(-1)} disabled={!font.canDecrease} aria-label="Diminuir letra">
+          A−
+        </button>
+        <button type="button" onClick={() => font.changeFont(1)} disabled={!font.canIncrease} aria-label="Aumentar letra">
+          A+
+        </button>
+      </div>
     </main>
   );
 }

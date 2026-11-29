@@ -1,88 +1,245 @@
+/* Aba Insights, versão simples: um resumo grande, cartões claros e letras maiores.
+   As cores vêm das variáveis do HomeLayout e do roxo da marca. */
 .page {
-  padding: 24px;
-  max-width: 860px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4em;
+  width: 100%;
+  max-width: 56em;
   margin: 0 auto;
+  padding: 0.6em 0 2em;
+  font-size: 1.05em;
 }
 
 .title {
-  font-size: 22px;
+  font-size: 2em;
   font-weight: 800;
-  margin-bottom: 20px;
+  letter-spacing: -0.02em;
 }
 
-.section {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 18px 20px;
-  margin-bottom: 16px;
+.subtitle {
+  margin-top: 0.25em;
+  color: var(--muted);
+  font-size: 1.1em;
 }
 
-.section h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
+.sectionTitle {
+  margin-bottom: 0.7em;
+  font-size: 1.35em;
   font-weight: 800;
-  margin-bottom: 12px;
 }
 
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.muted {
+  color: var(--muted);
+}
+
+/* ---------- Resumo do mês ---------- */
+.hero {
+  padding: 1.6em 1.7em;
+  border-radius: 1.3em;
+  color: #fff;
+  background:
+    radial-gradient(circle at 92% 0%, rgba(236, 72, 153, 0.38), transparent 50%),
+    linear-gradient(135deg, #4c1d95, #6d28d9 55%, #9333ea);
+}
+
+.heroLabel {
+  font-size: 1.1em;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.heroValue {
+  margin-top: 0.1em;
+  font-size: 2.6em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8em;
+  margin: 1em 0;
+}
+
+.heroRow > div {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.15em;
+  padding: 0.8em 1em;
+  border-radius: 1em;
+  background: rgba(255, 255, 255, 0.14);
 }
 
-.list li {
-  font-size: 14px;
-  line-height: 1.5;
-  padding: 10px 12px;
-  border-radius: 12px;
+.heroRow span {
+  font-size: 0.95em;
+  opacity: 0.9;
 }
 
-.bad {
-  background: rgba(224, 82, 82, 0.1);
-  border: 1px solid rgba(224, 82, 82, 0.3);
+.heroRow b {
+  font-size: 1.3em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.warn {
-  background: rgba(240, 173, 78, 0.12);
-  border: 1px solid rgba(240, 173, 78, 0.3);
-}
-
-.newsItem {
-  background: var(--bg-soft, rgba(23, 18, 43, 0.05));
-}
-
-.newsItem a {
-  color: inherit;
-  text-decoration: none;
+.heroTip {
+  font-size: 1.05em;
   font-weight: 600;
 }
 
-.newsItem a:hover {
-  text-decoration: underline;
+/* ---------- Cartões ---------- */
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9em;
+  padding: 1.2em 1.3em;
+  border: 1px solid var(--border);
+  border-radius: 1.2em;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  line-height: 1.5;
+}
+
+.badge {
+  --cat: #7c3aed;
+  flex: none;
+  width: 2.7em;
+  height: 2.7em;
+  display: grid;
+  place-items: center;
+  border-radius: 0.9em;
+  color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 14%, transparent);
+}
+
+.badgeOk {
+  --cat: var(--ok);
+}
+
+.badgeWarn {
+  --cat: var(--warn);
+}
+
+.badgeTip {
+  --cat: #f59e0b;
 }
 
 .calm {
-  font-size: 14px;
-  opacity: 0.8;
+  align-items: center;
+  font-size: 1.05em;
+}
+
+.alerts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19em), 1fr));
+  gap: 0.9em;
+}
+
+.alert {
+  border-left-width: 0.35em;
+}
+
+.alertBad {
+  border-left-color: var(--bad);
+}
+
+.alertWarn {
+  border-left-color: var(--warn);
+}
+
+.alertBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.alertBody h3 {
+  font-size: 1.15em;
+  font-weight: 800;
+}
+
+.alertBody p {
+  margin-top: 0.15em;
+}
+
+.alertBad .alertBody p {
+  color: var(--bad);
+}
+
+.alertBody small {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.meter {
+  height: 0.6em;
+  margin: 0.6em 0 0.3em;
+  border-radius: 99px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--warn);
+}
+
+.alertBad .meter span {
+  background: var(--bad);
+}
+
+/* ---------- Semana ---------- */
+.week {
+  align-items: center;
+}
+
+.weekTitle {
+  font-size: 1.2em;
+  font-weight: 800;
+}
+
+.okText {
+  color: var(--ok);
+}
+
+.warnText {
+  color: var(--warn);
+}
+
+/* ---------- Dicas ---------- */
+.tips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+  list-style: none;
   margin: 0;
+  padding: 0;
+}
+
+.tips li {
+  align-items: center;
+  font-size: 1.02em;
+}
+
+.tips a {
+  color: var(--link);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .skeleton {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.7em;
 }
 
 .skeleton i {
-  height: 40px;
-  border-radius: 12px;
-  background: linear-gradient(90deg, var(--bg-soft, rgba(23,18,43,0.07)) 25%, rgba(23,18,43,0.15) 50%, var(--bg-soft, rgba(23,18,43,0.07)) 75%);
+  height: 3.4em;
+  border-radius: 1.2em;
+  background: linear-gradient(90deg, var(--soft) 25%, var(--track) 50%, var(--soft) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.2s infinite;
 }
@@ -90,5 +247,50 @@
 @keyframes shimmer {
   to {
     background-position: -200% 0;
+  }
+}
+
+.a11y {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.95em;
+}
+
+.a11y button {
+  min-width: 3em;
+  min-height: 2.4em;
+  border: 1px solid var(--border);
+  border-radius: 0.6em;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.a11y button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page button:focus-visible,
+.page a:focus-visible {
+  outline: 3px solid #8b5cf6;
+  outline-offset: 2px;
+}
+
+@media (max-width: 620px) {
+  .title {
+    font-size: 1.7em;
+  }
+
+  .heroValue {
+    font-size: 2.2em;
+  }
+
+  .heroRow b {
+    font-size: 1.1em;
   }
 }
