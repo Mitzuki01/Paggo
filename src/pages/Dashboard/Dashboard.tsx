@@ -83,6 +83,7 @@ export function Dashboard({
   onNewTransaction,
   onOpenLimits,
   onOpenGoals,
+  onOpenBills,
 }: {
   month: string;
   palette?: PaletteId;
@@ -91,6 +92,8 @@ export function Dashboard({
   onNewTransaction?: () => void;
   /** "Ver todos" do cartão de limites abre Transações na aba "Limites do mês". */
   onOpenLimits?: () => void;
+  /** "Ver todos" dos boletos e das assinaturas abre Transações na aba "Boletos e assinaturas". */
+  onOpenBills?: () => void;
   /** "Nova meta", "Criar novo cofrinho" e os cofrinhos abrem a aba Metas. */
   onOpenGoals?: () => void;
 }) {
@@ -479,7 +482,7 @@ export function Dashboard({
         <motion.article {...fade(8)} className={`${styles.card} ${styles.listCard}`}>
           <header className={styles.cardHead}>
             <h3>Boletos a vencer</h3>
-            <button type="button" className={styles.link}>
+            <button type="button" className={styles.link} onClick={onOpenBills}>
               Ver todos <GoArrowRight size={14} />
             </button>
           </header>
@@ -523,7 +526,9 @@ export function Dashboard({
         <motion.article {...fade(9)} className={`${styles.card} ${styles.listCard}`}>
           <header className={styles.cardHead}>
             <h3>Assinaturas</h3>
-            <span className={styles.linkStatic}>{brl(subsTotal)}/mês</span>
+            <button type="button" className={styles.link} onClick={onOpenBills}>
+              {brl(subsTotal)}/mês <GoArrowRight size={14} />
+            </button>
           </header>
           <div className={styles.subs}>
             {subscriptions.slice(0, 3).map((s) => {

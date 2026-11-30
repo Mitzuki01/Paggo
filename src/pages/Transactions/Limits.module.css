@@ -538,13 +538,19 @@
     align-self: stretch;
     display: grid;
     /* minmax(0,…) impede que o texto das abas estoure a coluna em fonte grande */
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  /* Três abas no celular: ícone em cima e o nome embaixo, para caber sem cortar */
   .viewTabs button {
     min-width: 0;
+    flex-direction: column;
+    gap: 0.2em;
+    padding: 0.5em 0.3em;
     white-space: normal;
     text-align: center;
+    line-height: 1.2;
+    font-size: 0.82em;
   }
 
   .limits {

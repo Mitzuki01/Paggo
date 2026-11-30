@@ -1,12 +1,13 @@
-import { LuArrowLeftRight, LuWallet } from 'react-icons/lu';
+import { LuArrowLeftRight, LuReceipt, LuWallet } from 'react-icons/lu';
 import styles from '../Limits.module.css';
 
-/** As duas visões da aba Transações. */
-export type TransactionsView = 'lancamentos' | 'limites';
+/** As visões da aba Transações. */
+export type TransactionsView = 'lancamentos' | 'limites' | 'boletos';
 
 const VIEWS: { id: TransactionsView; label: string; icon: typeof LuWallet }[] = [
   { id: 'lancamentos', label: 'Lançamentos', icon: LuArrowLeftRight },
   { id: 'limites', label: 'Limites do mês', icon: LuWallet },
+  { id: 'boletos', label: 'Boletos e assinaturas', icon: LuReceipt },
 ];
 
 export interface ViewTabsProps {

@@ -3,6 +3,7 @@ import { TopNav, type PageId } from '../TopNav/TopNav';
 import { Dashboard } from '../../../pages/Dashboard/Dashboard';
 import { TransactionsPage } from '../../../pages/Transactions/TransactionsPage';
 import { LimitsPage } from '../../../pages/Transactions/LimitsPage';
+import { BillsPage } from '../../../pages/Transactions/BillsPage';
 import { GoalsPage } from '../../../pages/Goals/GoalsPage';
 import { InsightsPage } from '../../../pages/Insights/InsightsPage';
 import type { TransactionsView } from '../../../pages/Transactions/components/ViewTabs';
@@ -21,7 +22,7 @@ import styles from './HomeLayout.module.css';
 
 /** Todas as abas do menu têm tela. */
 const READY_PAGES = ['Dashboard', 'Transações', 'Metas', 'Insights'] as const satisfies readonly PageId[];
-const TX_VIEWS = ['lancamentos', 'limites'] as const satisfies readonly TransactionsView[];
+const TX_VIEWS = ['lancamentos', 'limites', 'boletos'] as const satisfies readonly TransactionsView[];
 
 /**
  * Casca do app logado: menu do topo + a aba escolhida.
@@ -101,6 +102,8 @@ export function HomeLayout() {
         ) : page === 'Transações' ? (
           txView === 'limites' ? (
             <LimitsPage month={month} palette={palette} dark={dark} onViewChange={changeTxView} />
+          ) : txView === 'boletos' ? (
+            <BillsPage month={month} palette={palette} dark={dark} onViewChange={changeTxView} />
           ) : (
             <TransactionsPage month={month} palette={palette} dark={dark} onViewChange={changeTxView} />
           )
@@ -111,6 +114,7 @@ export function HomeLayout() {
             dark={dark}
             onNewTransaction={() => openTransactions('lancamentos')}
             onOpenLimits={() => openTransactions('limites')}
+            onOpenBills={() => openTransactions('boletos')}
             onOpenGoals={() => navigate('Metas')}
           />
         )}

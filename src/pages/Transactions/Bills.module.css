@@ -1,0 +1,822 @@
+/* Aba "Boletos e assinaturas" de Transações.
+   Cores vêm de HomeLayout.module.css (tema claro/escuro e paletas de daltonismo: --ok, --bad, --warn).
+   Tamanhos em "em" para acompanhar o A−/A+. Cabeçalho, resumo, grade e cartões reaproveitam Transactions.module.css. */
+
+/* ---------- Lista de boletos ---------- */
+.bills {
+  padding: 1.1em 1.25em 0.8em;
+}
+
+.billsHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7em 1em;
+}
+
+.billsHead h2 {
+  font-size: 1.1em;
+  font-weight: 800;
+}
+
+.billsHead button {
+  white-space: nowrap;
+}
+
+.count {
+  font-style: normal;
+  font-weight: 700;
+  opacity: 0.6;
+  margin-left: 0.15em;
+}
+
+.group {
+  margin: 1.2em 0 0.45em 0.2em;
+  font-size: 0.72em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0.75em 0.85em;
+  border: 1px solid transparent;
+  border-radius: 1em;
+}
+
+.rowLate {
+  background: var(--bad-bg);
+  border-color: color-mix(in srgb, var(--bad) 28%, transparent);
+}
+
+.rowToday {
+  background: var(--warn-bg);
+  border-color: color-mix(in srgb, var(--warn) 28%, transparent);
+}
+
+.rowIcon {
+  width: 2.6em;
+  height: 2.6em;
+  border-radius: 0.8em;
+  display: grid;
+  place-items: center;
+}
+
+.rowInfo {
+  min-width: 0;
+}
+
+.rowInfo b {
+  display: block;
+  font-size: 1em;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.rowInfo small {
+  display: block;
+  margin-top: 0.15em;
+  color: var(--muted);
+  font-size: 0.84em;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  min-width: 9.5em;
+  padding: 0.35em 0.75em;
+  border-radius: 99px;
+  font-size: 0.8em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stLate {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.rowLate .stLate {
+  background: var(--surface);
+}
+
+.stToday {
+  background: var(--surface);
+  color: var(--warn);
+}
+
+.stSoon,
+.stLater {
+  background: var(--soft);
+  color: var(--link);
+}
+
+.stPaid {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.rowValue {
+  min-width: 6.5em;
+  text-align: right;
+  font-size: 1.08em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rowValuePaid {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35em;
+  min-width: 10.5em;
+}
+
+.payMain,
+.payOutline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: 2.75em;
+  padding: 0 1em;
+  border-radius: 0.8em;
+  font: inherit;
+  font-size: 0.92em;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Roxo fixo (não --forest): no escuro o --forest fica lilás claro e o texto branco perde contraste */
+.payMain {
+  border: none;
+  background: #7c3aed;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.25);
+}
+
+.payMain:hover {
+  background: #6d28d9;
+}
+
+.payOutline {
+  border: 1.5px solid color-mix(in srgb, var(--forest) 40%, var(--border));
+  background: var(--surface);
+  color: var(--link);
+}
+
+.payOutline:hover {
+  background: var(--soft);
+}
+
+.editBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  min-width: 2.75em;
+  min-height: 2.75em;
+  padding: 0 0.6em;
+  border: none;
+  border-radius: 0.8em;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editBtn:hover {
+  background: var(--soft);
+  color: var(--link);
+}
+
+.empty {
+  padding: 1.2em 0.4em 0.4em;
+}
+
+.addRow {
+  margin-top: 1em;
+}
+
+.addRow small {
+  display: block;
+  margin-top: 0.15em;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.88em;
+}
+
+/* ---------- Calendário ---------- */
+.calendar {
+  padding: 1.15em 1.2em 1.1em;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25em;
+  margin-top: 0.9em;
+  text-align: center;
+}
+
+.weekday {
+  padding-bottom: 0.2em;
+  color: var(--muted);
+  font-size: 0.74em;
+  font-weight: 800;
+}
+
+.day {
+  height: 2.5em;
+  border-radius: 0.7em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  font-size: 0.9em;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.dayPast {
+  color: var(--muted);
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.dayOpen {
+  background: var(--soft);
+  opacity: 1;
+}
+
+.dayLate {
+  background: var(--bad-bg);
+  color: var(--bad);
+  opacity: 1;
+}
+
+.dayToday {
+  background: #7c3aed;
+  color: #fff;
+  opacity: 1;
+  box-shadow: 0 6px 14px rgba(124, 58, 237, 0.28);
+}
+
+.dots {
+  display: flex;
+  gap: 0.15em;
+  height: 0.38em;
+}
+
+.dots i,
+.calLegend i {
+  display: block;
+  width: 0.38em;
+  height: 0.38em;
+  border-radius: 50%;
+}
+
+.dot_late {
+  background: var(--bad);
+}
+
+.dot_open {
+  background: var(--clay);
+}
+
+.dot_paid {
+  background: var(--ok);
+}
+
+.dot_sub {
+  background: #a78bfa;
+}
+
+/* No dia de hoje (fundo roxo) as bolinhas ficam brancas para aparecer */
+.dayToday .dots i {
+  background: #fff;
+}
+
+.calLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 1em;
+  margin: 0.9em 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+.calLegend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.calLegend i {
+  width: 0.6em;
+  height: 0.6em;
+}
+
+.bellNote {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  margin-top: 1em;
+  padding: 0.75em 0.85em;
+  border: 1px solid var(--border);
+  border-radius: 1em;
+  color: var(--muted);
+  font-size: 0.86em;
+  line-height: 1.4;
+}
+
+.bellNote > span {
+  flex: none;
+  width: 2.4em;
+  height: 2.4em;
+  border-radius: 0.75em;
+  display: grid;
+  place-items: center;
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+/* ---------- Dica ---------- */
+.tipBody {
+  font-size: 0.92em;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.tipBody p {
+  font-size: 1em;
+}
+
+.tipBody p + p {
+  margin-top: 0.6em;
+}
+
+/* ---------- Assinaturas ---------- */
+.subs {
+  margin-top: 1.25em;
+  padding: 1.2em 1.25em 1.25em;
+}
+
+.subsHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.7em 1em;
+}
+
+.subsHead h2 {
+  font-size: 1.1em;
+  font-weight: 800;
+  margin-bottom: 0.2em;
+}
+
+.subsHead b {
+  color: var(--text);
+}
+
+.subGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17em, 1fr));
+  gap: 1em;
+  margin: 1.1em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sub {
+  display: flex;
+  flex-direction: column;
+  padding: 1em 1.05em 1.05em;
+  border: 1px solid var(--border);
+  border-radius: 1.1em;
+  min-width: 0;
+}
+
+.subWarn {
+  border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+  box-shadow: 0 0 0 3px var(--warn-bg);
+}
+
+.subTop {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+
+.brand {
+  flex: none;
+  width: 2.5em;
+  height: 2.5em;
+  border-radius: 0.75em;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 1.1em;
+  font-weight: 800;
+}
+
+.subName {
+  flex: 1;
+  min-width: 0;
+}
+
+.subName b {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.subName small {
+  color: var(--muted);
+  font-size: 0.82em;
+}
+
+.subPrice {
+  margin-top: 0.8em;
+  font-size: 1.55em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.subPrice span {
+  font-size: 0.55em;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+
+.subMeta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.2em 0.8em;
+  margin-top: 0.4em;
+  padding-bottom: 0.8em;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.84em;
+}
+
+.subMeta b {
+  color: var(--text);
+}
+
+.note {
+  display: flex;
+  gap: 0.55em;
+  margin-top: 0.8em;
+  padding: 0.75em 0.8em;
+  border-radius: 0.85em;
+  font-size: 0.85em;
+  line-height: 1.45;
+}
+
+.note svg {
+  flex: none;
+  margin-top: 0.1em;
+}
+
+.noteWarn {
+  background: var(--warn-bg);
+  color: var(--text);
+}
+
+.noteWarn svg {
+  color: var(--warn);
+}
+
+.noteOk {
+  background: var(--ok-bg);
+  color: var(--text);
+}
+
+.noteOk svg {
+  color: var(--ok);
+}
+
+.subAdd {
+  width: 100%;
+  height: 100%;
+  min-height: 12em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 1em;
+  border: 2px dashed var(--border);
+  border-radius: 1.1em;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.subAdd:hover {
+  border-color: #a78bfa;
+}
+
+.subAdd > span {
+  width: 2.75em;
+  height: 2.75em;
+  border-radius: 0.85em;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+}
+
+.subAdd small {
+  color: var(--muted);
+  font-size: 0.82em;
+  line-height: 1.4;
+}
+
+/* ---------- Formulários (janelas) ---------- */
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.fieldLabel {
+  display: block;
+  margin: 0.9em 0 0.45em;
+  font-size: 0.84em;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.form > .fieldLabel:first-child {
+  margin-top: 0.2em;
+}
+
+.textInput {
+  width: 100%;
+  min-height: 2.9em;
+  padding: 0 0.9em;
+  border: 1px solid var(--border);
+  border-radius: 0.8em;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+}
+
+.textInput:focus {
+  outline: none;
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+}
+
+.inputError {
+  border-color: var(--bad);
+}
+
+.formSpace {
+  margin-top: 0.9em;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.8em;
+  align-items: start;
+  margin-top: 0.2em;
+}
+
+.formCol {
+  min-width: 0;
+}
+
+.selectAlign {
+  margin-top: 2.3em;
+}
+
+.formRow .formCol:first-child:has(> label) {
+  margin-top: 0.9em;
+}
+
+.dayField label {
+  display: block;
+  margin: 0.9em 0 0.45em;
+  font-size: 0.84em;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.dayField > div {
+  display: grid;
+  grid-template-columns: 2.9em minmax(0, 1fr) 2.9em;
+  gap: 0.35em;
+}
+
+.dayField button {
+  min-height: 2.9em;
+  border: 1px solid var(--border);
+  border-radius: 0.8em;
+  background: var(--surface);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.dayField button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dayField input {
+  min-width: 0;
+  min-height: 2.9em;
+  border: 1px solid var(--border);
+  border-radius: 0.8em;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.15em;
+  font-weight: 800;
+  text-align: center;
+}
+
+.dayField input:focus {
+  outline: none;
+  border-color: #8b5cf6;
+}
+
+.dayField small {
+  display: block;
+  margin-top: 0.35em;
+  color: var(--muted);
+  font-size: 0.78em;
+}
+
+.serviceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45em;
+}
+
+.serviceBtn {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  min-height: 3em;
+  padding: 0.4em 0.6em;
+  border: 1px solid var(--border);
+  border-radius: 0.9em;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9em;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.serviceOn {
+  border: 2px solid var(--forest);
+  padding: calc(0.4em - 1px) calc(0.6em - 1px);
+  background: var(--soft);
+}
+
+.brandSmall {
+  flex: none;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 0.55em;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 800;
+}
+
+.planChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+
+.removeBox {
+  margin-top: 1em;
+  padding: 0.9em;
+  border-radius: 0.9em;
+  background: var(--bad-bg);
+}
+
+.removeBox p {
+  font-size: 0.92em;
+  line-height: 1.45;
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1400px) {
+  /* Telas médias: o valor e o botão descem para a segunda linha da conta */
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon info status'
+      'icon value actions';
+    row-gap: 0.5em;
+  }
+
+  .rowIcon {
+    grid-area: icon;
+    align-self: start;
+  }
+
+  .rowInfo {
+    grid-area: info;
+  }
+
+  .status {
+    grid-area: status;
+    justify-self: end;
+    min-width: 0;
+  }
+
+  .rowValue {
+    grid-area: value;
+    text-align: left;
+  }
+
+  .rowActions {
+    grid-area: actions;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .bills {
+    padding: 0.9em 0.75em 0.6em;
+  }
+
+  .billsHead > div {
+    width: 100%;
+  }
+
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'icon info'
+      'icon status'
+      'value actions';
+    padding: 0.75em 0.65em;
+  }
+
+  .status {
+    justify-self: start;
+  }
+
+  .rowActions {
+    justify-content: flex-end;
+  }
+
+  .formRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .subGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .subAdd {
+    min-height: 8em;
+  }
+}
