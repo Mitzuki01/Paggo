@@ -19,7 +19,9 @@
   font-weight: 800;
 }
 
+/* Os botões do filtro não encolhem: senão o número ("Para pagar 4") vaza para fora do fundo do botão escolhido */
 .billsHead button {
+  flex: 0 0 auto;
   white-space: nowrap;
 }
 
@@ -791,12 +793,13 @@
     width: 100%;
   }
 
+  /* O valor ocupa duas colunas para a coluna do ícone não ficar larga */
   .row {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'icon info'
-      'icon status'
-      'value actions';
+      'icon info info'
+      'icon status status'
+      'value value actions';
     padding: 0.75em 0.65em;
   }
 
