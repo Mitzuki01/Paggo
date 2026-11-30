@@ -163,20 +163,22 @@ export class PrismaUserStore implements UserStore {
 
   async saveOnboardingProfile(userId: string, profile: UserFinancialProfile): Promise<StoredUserRecord> {
     const row = await this.prisma.$transaction(async (tx) => {
-      await tx.category.deleteMany({ where: { userId } });
-
-      if (profile.categoryBudgets.length > 0) {
-        await tx.category.createMany({
-          data: profile.categoryBudgets.map((cat) => ({
-            userId,
-            slug: cat.id,
-            name: cat.name,
-            monthlyLimit: cat.limit,
-            color: cat.color,
-            background: cat.background,
-          })),
+      // Atualiza as categorias no lugar (nunca apaga): apagar deixava as transações
+      // sem categoria (category_id vira NULL) e elas apareciam como "Outros".
+      const slugs = profile.categoryBudgets.map((cat) => cat.id);
+      for (const cat of profile.categoryBudgets) {
+        const fields = { name: cat.name, monthlyLimit: cat.limit, color: cat.color, background: cat.background };
+        await tx.category.upsert({
+          where: { userId_slug: { userId, slug: cat.id } },
+          update: fields,
+          create: { userId, slug: cat.id, ...fields },
         });
       }
+      // Limite removido: a categoria fica (pode ter transações), só o limite volta a zero.
+      await tx.category.updateMany({
+        where: { userId, slug: { notIn: slugs } },
+        data: { monthlyLimit: 0 },
+      });
 
       const initialBalance = Number(profile.salary || 0) + Number(profile.extraIncome || 0);
       const primaryAccount = await tx.account.findFirst({ where: { userId } });
