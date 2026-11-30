@@ -20,6 +20,10 @@ interface AuthContextType {
   isEmailRegistered: (email: string) => Promise<boolean>;
   isCpfRegistered: (cpf: string) => Promise<boolean>;
   saveFinancialProfile: (profile: UserFinancialProfile) => Promise<void>;
+  /** true quando a última gravação do perfil não chegou ao servidor. */
+  profileSyncPending: boolean;
+  /** Reenvia o perfil que falhou. */
+  retryProfileSync: () => void;
   logout: () => void;
   loginAsDemo: () => Promise<void>;
 }
@@ -93,18 +97,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return newUser;
   };
 
+  // Perfil que o servidor não guardou (limites, boletos, cofrinhos): a tela mostra o aviso
+  // e "Tentar de novo" reenvia. Qualquer gravação seguinte também reenvia o perfil inteiro.
+  const [pendingProfile, setPendingProfile] = useState<UserFinancialProfile | null>(null);
+
   const saveFinancialProfile = async (profile: UserFinancialProfile) => {
     if (!user) return;
     const optimistic = authService.saveProfile(user, profile);
     persistUser(optimistic);
-    const synced = await authService.saveProfileRemote(user, profile);
-    persistUser(synced);
+    const result = await authService.saveProfileRemote(user, profile);
+    persistUser(result.user);
+    setPendingProfile(result.saved ? null : profile);
+  };
+
+  const retryProfileSync = () => {
+    if (pendingProfile) void saveFinancialProfile(pendingProfile);
   };
 
   const logout = () => {
     // Revoga o token no servidor (denylist); a limpeza local acontece mesmo se a API falhar.
     authService.logoutRemote().catch(() => {});
     persistUser(null);
+    setPendingProfile(null);
   };
 
   return (
@@ -118,6 +132,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isEmailRegistered: authService.checkEmailRegisteredRemote,
         isCpfRegistered: authService.checkCpfRegisteredRemote,
         saveFinancialProfile,
+        profileSyncPending: pendingProfile !== null,
+        retryProfileSync,
         logout,
         loginAsDemo,
       }}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { TopNav, type PageId } from '../TopNav/TopNav';
 import { Dashboard } from '../../../pages/Dashboard/Dashboard';
 import { TransactionsPage } from '../../../pages/Transactions/TransactionsPage';
@@ -16,6 +16,7 @@ import { buildAiUiContext } from '../../../services/aiService';
 import { FONT_STEPS } from '../../../constants/palettes';
 import { monthLabel } from '../../../utils/dates';
 import { useTransactions } from '../../../context/TransactionsContext';
+import { useAuth } from '../../../context/AuthContext';
 import styles from './HomeLayout.module.css';
 
 /** Todas as abas do menu têm tela. */
@@ -38,7 +39,14 @@ export function HomeLayout() {
   const [txView, changeTxView] = useStoredPage(TX_VIEWS, 'lancamentos', 'transactionsView');
 
   // Falha de sync: aviso visível + retry automático quando a rede volta.
-  const { syncPending, retrySync } = useTransactions();
+  // Vale para transações e para o perfil (limites, boletos, cofrinhos).
+  const { syncPending: txSyncPending, retrySync: retryTxSync } = useTransactions();
+  const { profileSyncPending, retryProfileSync } = useAuth();
+  const syncPending = txSyncPending || profileSyncPending;
+  const retrySync = useCallback(() => {
+    if (txSyncPending) retryTxSync();
+    if (profileSyncPending) retryProfileSync();
+  }, [txSyncPending, retryTxSync, profileSyncPending, retryProfileSync]);
   useEffect(() => {
     if (!syncPending) return;
     const online = () => retrySync();

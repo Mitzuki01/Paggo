@@ -5,6 +5,7 @@ import {
   ApiError,
   ApiUnavailableError,
   apiRequest,
+  isDemoSession,
   readAuthToken,
   writeAuthToken,
 } from './apiClient';
@@ -261,9 +262,17 @@ export async function loginWithGoogleRemote(payload: {
   }
 }
 
-export async function saveProfileRemote(user: AuthUser, profile: UserFinancialProfile): Promise<AuthUser> {
+/**
+ * Salva o perfil (limites, boletos, assinaturas, cofrinhos) no navegador e no servidor.
+ * `saved: false` = o servidor não guardou (fora do ar ou recusou): a tela precisa avisar.
+ * Sem sessão da API ou na conta demo (somente leitura) o perfil é só local, e isso não é falha.
+ */
+export async function saveProfileRemote(
+  user: AuthUser,
+  profile: UserFinancialProfile,
+): Promise<{ user: AuthUser; saved: boolean }> {
   const localUpdated = saveProfile(user, profile);
-  if (!readAuthToken()) return localUpdated;
+  if (!readAuthToken() || isDemoSession()) return { user: localUpdated, saved: true };
 
   try {
     const res = await apiRequest<{ user: AuthUser }>('/onboarding', {
@@ -271,12 +280,10 @@ export async function saveProfileRemote(user: AuthUser, profile: UserFinancialPr
       body: JSON.stringify(profile),
     });
     cacheAccount(res.user);
-    return res.user;
+    return { user: res.user, saved: true };
   } catch (err) {
-    if (err instanceof ApiUnavailableError) {
-      return localUpdated;
-    }
-    return localUpdated;
+    console.warn('[paggo] perfil não salvo no servidor:', err instanceof Error ? err.message : err);
+    return { user: localUpdated, saved: false };
   }
 }
 
