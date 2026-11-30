@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { MdBarChart, MdSwapHoriz, MdLightbulbOutline, MdOutlineDarkMode } from 'react-icons/md';
 import { LuPiggyBank, LuLogOut, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { IoMdNotificationsOutline } from 'react-icons/io';
@@ -7,8 +7,10 @@ import { FaCalendar } from 'react-icons/fa';
 import { FiChevronDown } from 'react-icons/fi';
 import { CiUser } from 'react-icons/ci';
 import { useAuth } from '../../../context/AuthContext';
-import { deleteAccountRemote } from '../../../services/authService';
-import { apiRequest, readAuthToken } from '../../../services/apiClient';
+import { isDemoSession } from '../../../services/apiClient';
+import { ProfileDialogs, type ProfileDialog } from './ProfileDialogs';
+import { useFinance } from '../../../context/FinanceContext';
+import { REMIND_DAYS, billView, currentMonthKey, stateLabel } from '../../../pages/Transactions/billUtils';
 import { brl } from '../../../utils/format';
 import { useDismiss } from '../../../hooks/useDismiss';
 import { usePrefs } from '../../../hooks/usePrefs';
@@ -57,10 +59,19 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
   const [a11yOpen, setA11yOpen] = useState(false);
   const a11yRef = useRef<HTMLDivElement>(null);
   const { prefs, updatePrefs } = usePrefs();
-  // Sino: boletos vencidos ou vencendo em 3 dias (GET /reminders, com fallback vazio)
+  // Sino: boletos vencidos ou vencendo em 3 dias. Calculado dos boletos do perfil (mesma regra do
+  // GET /reminders), então "Já paguei" tira o aviso na hora, sem recarregar a página.
   const [bellOpen, setBellOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
-  const [reminders, setReminders] = useState<{ id: string; title: string; value: number; label: string; code: string }[]>([]);
+  const { fixedBills } = useFinance();
+  const reminders = useMemo(() => {
+    const key = currentMonthKey();
+    return fixedBills
+      .map((b) => billView(b, key))
+      .filter((v) => v.state === 'late' || v.state === 'today' || (v.state === 'soon' && v.daysUntil <= REMIND_DAYS))
+      .sort((a, b) => a.daysUntil - b.daysUntil)
+      .map((v) => ({ id: v.bill.id, title: v.bill.title, value: v.bill.value, label: stateLabel(v), code: v.state }));
+  }, [fixedBills]);
 
   const now = new Date();
   const thisYear = now.getFullYear();
@@ -74,32 +85,14 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
   useDismiss(profileOpen, [profileRef], () => setProfileOpen(false), { escape: true });
   useDismiss(bellOpen, [bellRef], () => setBellOpen(false), { escape: true });
 
-  useEffect(() => {
-    if (!readAuthToken()) return;
-    let active = true;
-    apiRequest<{ items: { id: string; title: string; value: number; label: string; code: string }[] }>('/reminders')
-      .then((res) => {
-        if (active) setReminders(res.items);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const deleteAccount = async () => {
+  // Janelas do menu do perfil (renda, senha, excluir conta)
+  const [dialog, setDialog] = useState<ProfileDialog>(null);
+  const openDialog = (d: ProfileDialog) => {
     setProfileOpen(false);
-    const ok = window.confirm(
-      'Excluir sua conta apaga TODOS os seus dados (transações, metas, boletos) sem volta. Continuar?',
-    );
-    if (!ok) return;
-    try {
-      await deleteAccountRemote();
-    } catch {
-      /* mesmo se a API falhar, a sessão local é encerrada abaixo */
-    }
-    logout();
+    setDialog(d);
   };
+  // A conta demo é compartilhada com a banca: não troca senha nem é excluída
+  const demo = isDemoSession();
 
   const openPicker = () => {
     setPickerYear(selYear);
@@ -211,7 +204,7 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
                 <span className={styles.reminderEmpty}>Nenhum boleto pedindo atenção.</span>
               ) : (
                 reminders.map((r) => (
-                  <span key={r.id} className={`${styles.reminderItem} ${r.code === 'overdue' ? styles.reminderBad : ''}`}>
+                  <span key={r.id} className={`${styles.reminderItem} ${r.code === 'late' ? styles.reminderBad : ''}`}>
                     <b>{r.title}</b> · {brl(r.value)} — {r.label}
                   </span>
                 ))
@@ -222,7 +215,7 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
         <div className={styles.monthWrap} ref={a11yRef}>
           <button
             type="button"
-            className={`${styles.iconBtn} ${styles.hideSm}`}
+            className={styles.iconBtn}
             title="Acessibilidade"
             aria-label="Acessibilidade"
             aria-haspopup="dialog"
@@ -312,9 +305,24 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
           </button>
           {profileOpen && (
             <div className={styles.monthMenu} role="menu">
-              <button type="button" role="menuitem" className={`${styles.profileMenuItem} ${styles.profileDanger}`} onClick={deleteAccount}>
-                Excluir minha conta
+              <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('income')}>
+                Minha renda por mês
               </button>
+              {!demo && (
+                <>
+                  <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('password')}>
+                    Trocar senha
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`${styles.profileMenuItem} ${styles.profileDanger}`}
+                    onClick={() => openDialog('delete')}
+                  >
+                    Excluir minha conta
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -328,6 +336,7 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
           <LuLogOut size={18} />
         </button>
       </div>
+      <ProfileDialogs open={dialog} onClose={() => setDialog(null)} />
     </header>
   );
 }

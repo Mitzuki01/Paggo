@@ -4,6 +4,7 @@ import { env, isGoogleMockAllowed } from '../config/env.js';
 import { DEMO_ALIAS_EMAIL, DEMO_EMAIL } from '../data/demoSeed.js';
 import { requireAuth, revokeToken, type AuthenticatedRequest } from '../middleware/auth.js';
 import { lookupRateLimit } from '../middleware/rateLimit.js';
+import { clearSessionCookie } from '../middleware/sessionCookie.js';
 import { toPublicUser, type UserStore } from '../repositories/userRepository.js';
 import {
   signGoogleSignupToken,
@@ -372,6 +373,8 @@ export function createAuthRouter(store: UserStore): Router {
         res.status(404).json({ error: 'Usuário não encontrado.' });
         return;
       }
+      if (req.rawToken) revokeToken(req.rawToken, tokenExpiryMs(req.rawToken));
+      clearSessionCookie(req, res);
       res.json({ deleted: true });
     } catch (err) {
       next(err);
@@ -440,6 +443,7 @@ Se não foi você, ignore este e-mail.`,
   /** POST /logout — revoga o token atual (denylist) até a expiração natural dele. */
   router.post('/logout', requireAuth, (req: AuthenticatedRequest, res) => {
     if (req.rawToken) revokeToken(req.rawToken, tokenExpiryMs(req.rawToken));
+    clearSessionCookie(req, res);
     res.json({ ok: true });
   });
 

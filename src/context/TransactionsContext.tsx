@@ -116,7 +116,12 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   // Aviso de sync pendente: o service avisa quando uma gravação falha/recupera.
   const [syncPending, setSyncPending] = useState(hasPendingSync());
-  useEffect(() => onSyncPending(setSyncPending), []);
+  useEffect(() => {
+    const off = onSyncPending(setSyncPending);
+    return () => {
+      off();
+    };
+  }, []);
 
   const retrySync = useCallback(() => {
     retrySyncNow(state.userId, items);

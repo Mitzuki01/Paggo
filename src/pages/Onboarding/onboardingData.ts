@@ -116,9 +116,9 @@ export interface LimitCategory {
 }
 
 export const LIMIT_CATEGORIES: LimitCategory[] = [
-  { id: 'mercado', label: 'Mercado', emoji: '🛒', tone: 'g', share: 0.22, dashboardId: 'alimentacao', color: '#22c55e', background: '#DCFCE7' },
+  { id: 'mercado', label: 'Alimentação', emoji: '🛒', tone: 'g', share: 0.22, dashboardId: 'alimentacao', color: '#22c55e', background: '#DCFCE7' },
   { id: 'transporte', label: 'Transporte', emoji: '🚌', tone: 'b', share: 0.08, dashboardId: 'transporte', color: '#eab308', background: '#FEF9C3' },
-  { id: 'lazer', label: 'Lazer e restaurantes', emoji: '🍔', tone: 'o', share: 0.09, dashboardId: 'lazer', color: '#a855f7', background: '#F3E8FF' },
+  { id: 'lazer', label: 'Lazer', emoji: '🍔', tone: 'o', share: 0.09, dashboardId: 'lazer', color: '#a855f7', background: '#F3E8FF' },
   { id: 'saude', label: 'Saúde', emoji: '💊', tone: 'r', share: 0.06, dashboardId: 'saude', color: '#ef4444', background: '#FEE2E2' },
 ];
 
@@ -302,7 +302,7 @@ export function buildAiPlan(s: OnboardingState): AiPlanAction[] {
   const topLimit = [...s.limits].sort((a, b) => b.value - a.value)[0];
   const topCat = topLimit && LIMIT_CATEGORIES.find((c) => c.id === topLimit.id);
   if (topLimit && topCat && topLimit.value > 0) {
-    const where = topCat.id === 'mercado' ? 'no mercado' : `em ${topCat.label.toLowerCase()}`;
+    const where = `em ${topCat.label.toLowerCase()}`;
     actions.push({
       text: `Tente gastar até **${brlInt(topLimit.value / 4)} por semana** ${where}.`,
       detail: `Assim você fica dentro do limite de ${brlInt(topLimit.value)}.`,
@@ -310,7 +310,7 @@ export function buildAiPlan(s: OnboardingState): AiPlanAction[] {
     });
   } else {
     actions.push({
-      text: `Defina um limite para o **mercado**: cerca de ${brlInt(suggestedLimit(LIMIT_CATEGORIES[0], s.income))} por mês.`,
+      text: `Defina um limite para **alimentação**: cerca de ${brlInt(suggestedLimit(LIMIT_CATEGORIES[0], s.income))} por mês.`,
       detail: 'Você pode criar limites a qualquer momento no painel.',
       tag: 'Economia',
     });
@@ -353,6 +353,10 @@ export function toFinancialProfile(s: OnboardingState, plan: AiPlanAction[]): Us
   const dueDay = s.payday ?? 10;
   const allBills = [...HOUSE_BILLS];
 
+  // Conta que vence num dia que já passou neste mês: quem está se cadastrando hoje já pagou.
+  // Marca como paga (o lançamento do mês entra em "Saiu") em vez de abrir o app com "vencido há 25 dias".
+  const today = new Date();
+  const thisMonth = toIsoMonth(today.getFullYear(), today.getMonth());
   const fixedBills: FixedBillItem[] = s.bills.map((b, i) => ({
     id: `bill_${i + 1}`,
     title: b.label,
@@ -360,6 +364,7 @@ export function toFinancialProfile(s: OnboardingState, plan: AiPlanAction[]): Us
     dueDay,
     category: allBills.find((c) => c.id === b.id)?.category ?? 'outros',
     status: 'Pendente',
+    ...(dueDay < today.getDate() ? { paidMonth: thisMonth } : {}),
   }));
 
   const subscriptions: SubscriptionItem[] = s.subscriptions.map((sub, i) => {

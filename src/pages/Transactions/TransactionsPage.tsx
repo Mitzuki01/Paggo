@@ -112,6 +112,8 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
 
   const impulseCompare = impulseComparison(impulseTotal, fixedBills);
   const byCategory = topCategories(spentMap);
+  // Total do gráfico "Para onde foi o dinheiro": só gastos (o que foi para o cofrinho não entra)
+  const spentTotal = [...spentMap.values()].reduce((s, v) => s + v, 0);
   const limitAlert = closestLimit(categoryBudgets);
 
   // ---------- Ações ----------
@@ -283,7 +285,7 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
               <span className={styles.linkStatic}>{keys.name[0].toUpperCase() + keys.name.slice(1)}</span>
             </header>
             {byCategory.length ? (
-              <CategoryDonut data={byCategory} total={totalOut} palette={palette} dark={dark} />
+              <CategoryDonut data={byCategory} total={spentTotal} palette={palette} dark={dark} />
             ) : (
               <p className={styles.muted}>Quando você registrar despesas, o gráfico aparece aqui.</p>
             )}

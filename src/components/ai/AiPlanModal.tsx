@@ -2,6 +2,7 @@ import { LuCrown, LuSparkles } from 'react-icons/lu';
 import type { AiPlanAction } from '../../types/auth';
 import { Modal } from '../ui/Modal';
 import { RichText } from '../ui/RichText';
+import { PREMIUM_PRICE } from '../../data/plans';
 import styles from './Ai.module.css';
 
 /**
@@ -31,7 +32,7 @@ export function AiPlanModal({
         <div className={styles.planBlocked} role="alert">
           <LuCrown size={22} aria-hidden="true" />
           <p>{blocked}</p>
-          <small>Por <b>R$ 14,90/mês</b>: planos ilimitados, assistente sem limite e histórico do ano todo.</small>
+          <small>Por <b>{PREMIUM_PRICE}/mês</b>: planos ilimitados, assistente sem limite e histórico do ano todo.</small>
         </div>
       ) : (
         <ol className={styles.planList} aria-live="polite">

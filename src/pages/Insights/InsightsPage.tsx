@@ -17,6 +17,7 @@ import { EXPENSE_CATEGORIES } from '../../data/transactionCategories';
 import { CHART_MONTHS, userPlan } from '../../data/plans';
 import { fade } from '../../components/animations/fade';
 import { brl, brlInt } from '../../utils/format';
+import { SAVINGS_TARGET } from '../../data/financeSummary';
 import { LeftoverChart } from './components/LeftoverChart';
 import { MonthCompare } from './components/MonthCompare';
 import { TopSpending } from './components/TopSpending';
@@ -143,10 +144,10 @@ export function InsightsPage({ month }: Props) {
           <p className={styles.heroTip}>
             {!positive
               ? 'Você gastou mais do que recebeu. Veja abaixo onde dá para segurar.'
-              : savedPct >= 10
+              : savedPct >= SAVINGS_TARGET * 100
                 ? `Muito bem! Você guardou ${savedPct}% do que entrou.`
                 : savedPct > 0
-                  ? `Você guardou ${savedPct}% do que entrou. A meta boa é chegar a 10%.`
+                  ? `Você guardou ${savedPct}% do que entrou. A meta é chegar a ${Math.round(SAVINGS_TARGET * 100)}%.`
                   : 'Tente guardar um pouco no próximo mês, mesmo que pouco.'}
           </p>
         </div>

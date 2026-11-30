@@ -12,16 +12,19 @@ import { SiNetflix, SiSpotify } from 'react-icons/si';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance, useMonthFinance } from '../../context/FinanceContext';
 import { useGoals } from '../../hooks/useGoals';
+import { useBillPayment } from '../../hooks/useBillPayment';
 import { ALL_CATEGORIES } from '../../data/transactionCategories';
 import { CHART_MONTHS, PREMIUM_PRICE, userPlan } from '../../data/plans';
 import { buildLimitRows } from '../Transactions/limitUtils';
 import type { AiPlanAction, FixedBillItem } from '../../types/auth';
 import { AiPlanModal } from '../../components/ai/AiPlanModal';
-import { buildAiUiContext, fetchAiPlan } from '../../services/aiService';
+import { buildAiUiContext, fetchAiPlan, suggestedSaving } from '../../services/aiService';
 import { apiRequest, readAuthToken } from '../../services/apiClient';
 import { sendEmailVerificationRemote, verifyEmailRemote } from '../../services/authService';
 import { isDemoSession } from '../../services/apiClient';
 import { brl, pct, signedBrl } from '../../utils/format';
+import { SAVINGS_TARGET } from '../../data/financeSummary';
+import { MONTHS_LOWER, parseIsoMonth } from '../../utils/dates';
 import { Pill } from '../../components/finance/Pill';
 import { BalanceDelta, ExpenseCard, IncomeCard } from '../../components/finance/MonthCards';
 import { fade } from '../../components/animations/fade';
@@ -29,10 +32,6 @@ import { seriesColor } from '../../utils/palette';
 import type { PaletteId } from '../../types/prefs';
 import styles from './Dashboard.module.css';
 
-/** Meta de economia usada no bloco "Taxa de economia" (parte da renda que deveria sobrar). */
-const SAVINGS_TARGET = 0.3;
-/** Valor semanal sugerido no insight da IA. */
-const WEEKLY_SAVING = 150;
 
 function greeting() {
   const h = new Date().getHours();
@@ -100,7 +99,8 @@ export function Dashboard({
   const [ringStart, ringEnd] =
     palette === 'padrao' ? ['#7c3aed', '#e879f9'] : [seriesColor(palette, dark, 0, ''), seriesColor(palette, dark, 0, '')];
   const { user } = useAuth();
-  const { fixedBills, subscriptions, saveFixedBills } = useFinance();
+  const { fixedBills, subscriptions } = useFinance();
+  const setBillPaid = useBillPayment();
   // "Pedir plano à IA": abre a janela e busca as 3 ações (API ou plano local com os mesmos números)
   const [aiPlan, setAiPlan] = useState<{ actions: AiPlanAction[]; loading: boolean; blocked?: string } | null>(null);
   // Cofrinhos: os mesmos dados (e contas) da aba Metas
@@ -170,7 +170,11 @@ export function Dashboard({
 
   // Insight: a meta mais próxima de terminar com o valor semanal sugerido
   const focusGoal = [...goalTotals.active].sort((a, b) => a.left - b.left)[0];
-  const weeksToGoal = focusGoal ? Math.ceil(focusGoal.left / WEEKLY_SAVING) : 0;
+  // Meta sem prazo: 10% da renda por mês, a mesma sugestão do plano da IA
+  const noDeadlineSaving = focusGoal ? suggestedSaving(focusGoal.left, summary.totalIn) : 0;
+  const monthsToGoal = noDeadlineSaving > 0 ? Math.ceil(focusGoal!.left / noDeadlineSaving) : 0;
+  // Com prazo, o insight usa o mesmo valor por mês da tela de Metas e do plano da IA
+  const focusDeadline = focusGoal?.deadline ? parseIsoMonth(focusGoal.deadline) : null;
 
   const monthName = month.split(' ')[0].toLowerCase();
 
@@ -180,7 +184,9 @@ export function Dashboard({
       expense: summary.totalOut,
       budgets: categoryBudgets,
       subscriptionsTotal: subsTotal,
-      goal: focusGoal ? { title: focusGoal.title, left: focusGoal.left, progress: focusGoal.progress } : null,
+      goal: focusGoal
+        ? { title: focusGoal.title, left: focusGoal.left, progress: focusGoal.progress, perMonth: focusGoal.perMonth }
+        : null,
     });
     setAiPlan({ actions: [], loading: true });
     void fetchAiPlan(ui).then((res) =>
@@ -330,44 +336,54 @@ export function Dashboard({
 
         {/* Taxa de economia */}
         <motion.article {...fade(4)} className={`${styles.card} ${styles.savings}`}>
-          <div className={styles.ring}>
-            <svg viewBox="0 0 36 36" aria-hidden="true">
-              <defs>
-                <linearGradient id="paggoRing">
-                  <stop offset="0" stopColor={ringStart} />
-                  <stop offset="1" stopColor={ringEnd} />
-                </linearGradient>
-              </defs>
-              <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--track)" strokeWidth="3.6" />
-              <circle
-                cx="18"
-                cy="18"
-                r="15.9"
-                fill="none"
-                stroke="url(#paggoRing)"
-                strokeWidth="3.6"
-                strokeLinecap="round"
-                strokeDasharray={`${Math.min(100, savingsRate * 100)} 100`}
-              />
-            </svg>
-            <b>{pct(savingsRate)}</b>
-          </div>
-          <div>
-            <span className={styles.savingsLabel}>
-              <LuTarget size={16} /> Taxa de economia
-            </span>
-            <p className={styles.savingsText}>
-              Meta: <b>{pct(SAVINGS_TARGET)}</b>.{' '}
-              {savingsRate >= SAVINGS_TARGET ? (
-                <>
-                  Você está <b className={styles.textOk}>acima da meta</b>.
-                </>
-              ) : (
-                <>
-                  Faltam <b className={styles.textWarn}>{pct(SAVINGS_TARGET - savingsRate)}</b> para chegar lá.
-                </>
-              )}
-            </p>
+          <div className={styles.savingsInner}>
+            <div className={styles.ring}>
+              <svg viewBox="0 0 36 36" aria-hidden="true">
+                <defs>
+                  <linearGradient id="paggoRing">
+                    <stop offset="0" stopColor={ringStart} />
+                    <stop offset="1" stopColor={ringEnd} />
+                  </linearGradient>
+                </defs>
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--track)" strokeWidth="3.6" />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="15.9"
+                  fill="none"
+                  stroke="url(#paggoRing)"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                  // Mês no vermelho (taxa negativa): anel vazio em vez de um traço inválido
+                  strokeDasharray={`${Math.min(100, Math.max(0, savingsRate * 100))} 100`}
+                />
+              </svg>
+              <b>
+                {savingsRate < 0 ? '−' : ''}
+                {pct(savingsRate)}
+              </b>
+            </div>
+            <div className={styles.savingsBody}>
+              <span className={styles.savingsLabel}>
+                <LuTarget size={16} /> Taxa de economia
+              </span>
+              <p className={styles.savingsText}>
+                Meta: <b>{pct(SAVINGS_TARGET)}</b>.{' '}
+                {savingsRate < 0 ? (
+                  <>
+                    Saiu <b className={styles.textBad}>mais do que entrou</b> neste mês.
+                  </>
+                ) : savingsRate >= SAVINGS_TARGET ? (
+                  <>
+                    Você está <b className={styles.textOk}>acima da meta</b>.
+                  </>
+                ) : (
+                  <>
+                    Faltam <b className={styles.textWarn}>{pct(SAVINGS_TARGET - savingsRate)}</b> para chegar lá.
+                  </>
+                )}
+              </p>
+            </div>
           </div>
         </motion.article>
 
@@ -376,10 +392,21 @@ export function Dashboard({
           <span className={styles.insightTag}>
             <LuSparkles size={15} /> INSIGHT DA IA
           </span>
-          {focusGoal ? (
+          {focusGoal && focusGoal.perMonth > 0 && focusDeadline ? (
             <p>
-              Se guardar <b>{brl(WEEKLY_SAVING, 0)}</b> por semana, o cofrinho <b>{focusGoal.title}</b> fica completo em{' '}
-              <b>{weeksToGoal} {weeksToGoal === 1 ? 'semana' : 'semanas'}</b>.
+              Guardando <b>{brl(focusGoal.perMonth, 0)}</b> por mês, o cofrinho <b>{focusGoal.title}</b> fica completo em{' '}
+              <b>
+                {MONTHS_LOWER[focusDeadline.m]} de {focusDeadline.y}
+              </b>
+              .
+            </p>
+          ) : focusGoal ? (
+            <p>
+              Se guardar <b>{brl(noDeadlineSaving, 0)}</b> por mês, o cofrinho <b>{focusGoal.title}</b> fica completo em{' '}
+              <b>
+                {monthsToGoal} {monthsToGoal === 1 ? 'mês' : 'meses'}
+              </b>
+              .
             </p>
           ) : (
             <p>Todos os seus cofrinhos estão completos. Que tal criar uma nova meta?</p>
@@ -507,13 +534,7 @@ export function Dashboard({
                   className={`${styles.paidBtn} ${paid ? styles.paidBtnDone : ''}`}
                   aria-pressed={paid}
                   title={paid ? 'Desmarcar pagamento' : 'Marcar como pago'}
-                  onClick={() =>
-                    saveFixedBills(
-                      fixedBills.map((f) =>
-                        f.id === b.id ? { ...f, paidMonth: paid ? undefined : thisMonth } : f,
-                      ),
-                    )
-                  }
+                  onClick={() => setBillPaid(b, thisMonth, !paid)}
                 >
                   {paid ? 'Pago' : 'Pagar'}
                 </button>

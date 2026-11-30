@@ -57,6 +57,8 @@ export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPrem
                     R$
                     <input
                       inputMode="numeric"
+                      // Toque seleciona o valor sugerido: digitar troca o número em vez de juntar com ele
+                      onFocus={(e) => e.currentTarget.select()}
                       value={limit.value ? limit.value.toLocaleString('pt-BR') : ''}
                       placeholder="0"
                       style={{ '--len': Math.max(1, limit.value.toLocaleString('pt-BR').length) } as React.CSSProperties}

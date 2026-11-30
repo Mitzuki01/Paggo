@@ -19,27 +19,44 @@ export const DEMO_ALIAS_EMAIL = 'teste@paggo.com';
  * A conta demo conta a história da Júlia (banca): salário de R$ 1.800,
  * delivery estourando o teto de alimentação e a meta "Viagem de outubro".
  */
+/**
+ * Boletos da Júlia com vencimento RELATIVO a hoje, para a banca ver sempre a mesma cena em
+ * qualquer dia: aluguel e celular já pagos, luz "vencido há 2 dias", faculdade "vence em 3 dias".
+ */
+export function demoFixedBills(today = new Date()): UserFinancialProfile['fixedBills'] {
+  const day = today.getDate();
+  const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  const clamp = (d: number) => Math.min(Math.max(d, 1), lastDay);
+  return [
+    { id: '1', title: 'Mensalidade da faculdade', value: 380, dueDay: clamp(day + 3), category: 'educacao', status: 'Pendente' },
+    { id: '2', title: 'Kitnet (aluguel)', value: 620, dueDay: 5, category: 'casa', status: 'Pendente', paidMonth: month },
+    { id: '3', title: 'Conta de luz', value: 89.4, dueDay: clamp(day - 2), category: 'casa', status: 'Vencido' },
+    { id: '4', title: 'Celular pós-pago', value: 49.9, dueDay: 1, category: 'casa', status: 'Pendente', paidMonth: month },
+  ];
+}
+
+/** "aaaa-10" do próximo outubro (ou deste, se ainda estivermos antes/em outubro). */
+function nextOctober(today = new Date()) {
+  return `${today.getMonth() <= 9 ? today.getFullYear() : today.getFullYear() + 1}-10`;
+}
+
 export const DEMO_PROFILE: UserFinancialProfile = {
   salary: 1800,
   extraIncome: 240,
-  fixedBills: [
-    { id: '1', title: 'Mensalidade da faculdade', value: 380, dueDay: 10, category: 'educacao', status: 'Pendente' },
-    { id: '2', title: 'Kitnet (aluguel)', value: 620, dueDay: 8, category: 'casa', status: 'Vence hoje' },
-    { id: '3', title: 'Conta de luz', value: 89.4, dueDay: 5, category: 'casa', status: 'Vencido' },
-    { id: '4', title: 'Celular pós-pago', value: 49.9, dueDay: 18, category: 'casa', status: 'Pendente' },
-  ],
+  fixedBills: demoFixedBills(),
   subscriptions: [
     { id: '1', name: 'Spotify Universitário', price: 11.9, dueDay: 12, service: 'spotify', color: '#1DB954' },
     { id: '2', name: 'Netflix com anúncios', price: 20.9, dueDay: 22, service: 'netflix', color: '#E50914' },
   ],
   categoryBudgets: [
-    { id: 'alimentacao', name: 'Alimentação', limit: 500, spent: 465, color: '#22c55e', background: '#DCFCE7' },
+    { id: 'alimentacao', name: 'Alimentação', limit: 500, spent: 466, color: '#22c55e', background: '#DCFCE7' },
     { id: 'lazer', name: 'Lazer', limit: 120, spent: 88, color: '#a855f7', background: '#F3E8FF' },
     { id: 'transporte', name: 'Transporte', limit: 200, spent: 150, color: '#eab308', background: '#FEF9C3' },
-    { id: 'saude', name: 'Saúde', limit: 90, spent: 32, color: '#ef4444', background: '#FEE2E2' },
-    { id: 'educacao', name: 'Educação', limit: 400, spent: 380, color: '#3b82f6', background: '#DBEAFE' },
-    { id: 'casa', name: 'Casa & Moradia', limit: 760, spent: 709, color: '#f97316', background: '#FFEDD5' },
-    { id: 'despesasPessoais', name: 'Despesas Pessoais', limit: 100, spent: 64, color: '#ec4899', background: '#FCE7F3' },
+    { id: 'saude', name: 'Saúde', limit: 150, spent: 92, color: '#ef4444', background: '#FEE2E2' },
+    { id: 'educacao', name: 'Educação', limit: 500, spent: 380, color: '#3b82f6', background: '#DBEAFE' },
+    { id: 'casa', name: 'Casa & Moradia', limit: 1000, spent: 759, color: '#f97316', background: '#FFEDD5' },
+    { id: 'despesasPessoais', name: 'Despesas Pessoais', limit: 200, spent: 125, color: '#ec4899', background: '#FCE7F3' },
     { id: 'outros', name: 'Outros', limit: 60, spent: 15, color: '#0f766e', background: '#CCFBF1' },
   ],
   piggyBanks: [
@@ -52,6 +69,8 @@ export const DEMO_PROFILE: UserFinancialProfile = {
       progress: 30,
       iconType: 'viagem',
       progressColor: '#176b58',
+      // Prazo no próximo outubro: dá o "guarde R$ X por mês" igual em Metas, no painel e no plano da IA
+      deadline: nextOctober(),
     },
     {
       id: 2,
@@ -83,7 +102,10 @@ export function demoTransactions(monthBack: number, today = new Date()): DemoTra
   const rows: DemoTransactionSeed[] = [
     d(5, 'receita', DEMO_PROFILE.salary, 'Salário', null, 'deposito'),
     d(18, 'receita', DEMO_PROFILE.extraIncome, 'Bicos do fim de semana', null, 'pix'),
-    ...DEMO_PROFILE.fixedBills.map((b) => d(b.dueDay, 'despesa', b.value, b.title, b.category ?? 'casa', 'boleto')),
+    // No mês atual só os boletos já pagos viram despesa (os outros aparecem em Boletos)
+    ...demoFixedBills(today)
+      .filter((b) => monthBack > 0 || b.paidMonth)
+      .map((b) => d(b.dueDay, 'despesa', b.value, b.title, b.category ?? 'casa', 'boleto')),
     ...DEMO_PROFILE.subscriptions.map((s) => d(s.dueDay, 'despesa', s.price, s.name, 'assinaturas', 'credito')),
     d(2, 'despesa', 186.4, 'Supermercado Dia', 'alimentacao', 'debito'),
     d(3, 'despesa', 22, 'Recarga do busão', 'transporte', 'pix'),

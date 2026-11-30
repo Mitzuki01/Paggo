@@ -4,6 +4,7 @@ import { LuCircleAlert, LuClock, LuLightbulb, LuPlus, LuReceipt, LuRepeat } from
 import { useFinance } from '../../context/FinanceContext';
 import { useFontStep } from '../../hooks/useFontStep';
 import { useToast } from '../../hooks/useToast';
+import { useBillPayment } from '../../hooks/useBillPayment';
 import { useSubscriptionPrices } from '../../hooks/useSubscriptionPrices';
 import type { FixedBillItem, SubscriptionItem } from '../../types/auth';
 import type { PaletteId } from '../../types/prefs';
@@ -56,6 +57,7 @@ export interface BillsPageProps {
  */
 export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps) {
   const { fixedBills, subscriptions, saveFixedBills, saveSubscriptions } = useFinance();
+  const setPaid = useBillPayment();
   const prices = useSubscriptionPrices();
   const font = useFontStep();
   const [toast, setToast, closeToast] = useToast<Toast>((t) => (t.undo ? 6000 : 3000));
@@ -83,10 +85,10 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
 
   // ---------- Boletos ----------
   const pay = (id: string) => {
-    const before = fixedBills;
     const bill = fixedBills.find((b) => b.id === id);
-    saveFixedBills(fixedBills.map((b) => (b.id === id ? { ...b, paidMonth: monthKey } : b)));
-    setToast({ text: `Pagamento anotado: ${bill?.title ?? 'boleto'}.`, undo: () => undoTo(() => saveFixedBills(before)) });
+    if (!bill) return;
+    setPaid(bill, monthKey, true);
+    setToast({ text: `Pagamento anotado: ${bill.title}. A despesa entrou em Lançamentos.`, undo: () => undoTo(() => setPaid(bill, monthKey, false)) });
   };
 
   const saveBill = (data: Pick<FixedBillItem, 'title' | 'value' | 'dueDay' | 'category'>, id?: string) => {

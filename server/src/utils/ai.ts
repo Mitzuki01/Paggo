@@ -20,7 +20,7 @@ export interface AiContext {
   fixedBillsTotal: number;
   subscriptionsTotal: number;
   categories: Array<{ category: string; monthlyLimit: number; spent: number }>;
-  piggyBanks: Array<{ id?: string | number; goalAmount: number; savedAmount: number; progressPct: number; title?: string }>;
+  piggyBanks: Array<{ id?: string | number; goalAmount: number; savedAmount: number; progressPct: number; title?: string; perMonth?: number }>;
   /** Totais do mês atual, vindos das transações. */
   month: { income: number; expense: number; balance: number };
   /** Dias restantes no mês corrente. */
@@ -111,19 +111,33 @@ function parsePlan(raw: string): AiPlanActionApi[] | null {
   }
 }
 
+/** Meta sem prazo: sugere guardar 10% da renda por mês (múltiplo de R$ 10, sem passar do que falta). */
+export function suggestedSaving(left: number, monthlyIncome: number) {
+  return Math.min(Math.ceil(left), Math.max(10, Math.round((monthlyIncome * 0.1) / 10) * 10));
+}
+
+/** Meta em andamento mais perto de terminar (a mesma que o painel destaca). */
+export function focusGoal(goals: AiContext['piggyBanks']) {
+  return goals
+    .filter((g) => g.goalAmount > g.savedAmount)
+    .sort((a, b) => a.goalAmount - a.savedAmount - (b.goalAmount - b.savedAmount))[0];
+}
+
 /** Plano determinístico com os mesmos dados da IA (fallback sem chave/cota). */
 export function buildLocalPlan(ctx: AiContext): AiPlanActionApi[] {
   const actions: AiPlanActionApi[] = [];
   const brl = (v: number) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
-  const goal = ctx.piggyBanks.filter((g) => g.goalAmount > g.savedAmount)[0];
+  // Mesma meta e mesmo valor por mês que o painel e a tela de Metas mostram
+  const goal = focusGoal(ctx.piggyBanks);
   const leftover = ctx.month.income - ctx.month.expense;
 
   // 1. Meta
   if (goal) {
     const left = goal.goalAmount - goal.savedAmount;
-    const perMonth = Math.ceil(left / 4);
+    // Com prazo: o valor da tela de Metas. Sem prazo: 10% da renda (mesma regra do painel).
+    const perMonth = goal.perMonth || suggestedSaving(left, ctx.monthlyIncome);
     actions.push({
-      text: `Guarde **${brl(Math.min(perMonth, Math.max(leftover, perMonth)))} por mês** no cofrinho.`,
+      text: `Guarde **${brl(perMonth)} por mês** no cofrinho.`,
       detail: `Faltam ${brl(left)} para a meta (${goal.progressPct}% completa).`,
       tag: 'Meta',
     });
@@ -200,6 +214,17 @@ const CATEGORY_WORDS: [RegExp, RegExp][] = [
   [/compra|roupa|shopping|loja|pessoal/i, /pessoais|compra/i],
 ];
 
+/** Palavras da frase → id da categoria da transação (para o botão "Anotar esse gasto"). */
+const CATEGORY_IDS: [RegExp, string][] = [
+  [/aliment|comida|mercado|supermercado/i, 'alimentacao'],
+  [/transporte|uber|gasolina|combust|ônibus|onibus|metrô|metro/i, 'transporte'],
+  [/saúde|saude|remédio|remedio|farmácia|farmacia|médico|medico/i, 'saude'],
+  [/lazer|cinema|show|bar|passeio/i, 'lazer'],
+  [/curso|faculdade|livro|escola/i, 'educacao'],
+  [/aluguel|luz|energia|condomínio|condominio|internet/i, 'casa'],
+  [/roupa|shopping|loja/i, 'despesasPessoais'],
+];
+
 function categoryFromMessage(m: string): RegExp | null {
   return CATEGORY_WORDS.find(([re]) => re.test(m))?.[1] ?? null;
 }
@@ -216,8 +241,13 @@ export function chatActionsFor(message: string, ctx: AiContext): ChatAction[] {
   }
   // "Anotar esse gasto" só em afirmações/pedidos — perguntas ("quanto gastei?") não levam botão.
   const isQuestion = /quanto|qual|como|posso|por que|porque/.test(m);
-  if (/pizza|ifood|delivery|lanche|hamburg|restaurante/.test(m) || (!isQuestion && /gastei|comprei|paguei/.test(m))) {
-    actions.push({ type: 'log-expense', label: 'Anotar esse gasto', target: 'outros' });
+  const wantsTips = /economiz|gastar menos|cortar|reduzir|diminuir|poupar|dica/.test(m);
+  if (!wantsTips && (/pizza|ifood|delivery|lanche|hamburg|restaurante/.test(m) || (!isQuestion && /gastei|comprei|paguei/.test(m)))) {
+    // Comida vai para alimentação; o resto, para a categoria que a frase citar (ou "outros").
+    const target = /pizza|ifood|delivery|lanche|hamburg|restaurante/.test(m)
+      ? 'alimentacao'
+      : (CATEGORY_IDS.find(([re]) => re.test(m))?.[1] ?? 'outros');
+    actions.push({ type: 'log-expense', label: 'Anotar esse gasto', target });
   }
   return actions;
 }
@@ -282,6 +312,19 @@ export function buildLocalChatReply(message: string, ctx: AiContext): string {
     return `Atenção: "${b.name}" de ${brl(b.amount)} ${b.status === 'overdue' ? 'já venceu' : 'vence hoje'} — quanto antes pagar, menos multa.`;
   }
 
+  // "como economizar no delivery/mercado?" → dica de economia, não "pode pedir"
+  if (/economiz|gastar menos|cortar|reduzir|diminuir|poupar|dica/.test(m)) {
+    const re = categoryFromMessage(m);
+    const cat = (re ? ctx.categories.find((c) => re.test(c.category)) : null) ?? food;
+    if (cat && cat.monthlyLimit > 0) {
+      const left = cat.monthlyLimit - cat.spent;
+      const weekly = Math.max(0, left) / Math.max(1, Math.ceil((ctx.daysLeftInMonth ?? 7) / 7));
+      return left > 0
+        ? `Em ${cat.category.toLowerCase()} ainda restam ${brl(left)} do teto. Tente ficar em ${brl(weekly)} por semana e troque um pedido por comida de casa: já faz diferença.`
+        : `${cat.category} já passou do teto este mês. Segure essa categoria até a virada e, no mês que vem, combine um valor por semana.`;
+    }
+    return 'Comece pelo que mais pesa: veja "Onde você mais gastou" nos Insights e crie um limite para essa categoria. O Paggo avisa quando chegar em 80%.';
+  }
 
   if (/pizza|ifood|delivery|lanche|hamburg|restaurante|comer fora|pedir/.test(m)) {
     if (food && food.monthlyLimit > 0) {
@@ -294,7 +337,7 @@ export function buildLocalChatReply(message: string, ctx: AiContext): string {
   }
 
   if (/meta|viagem|cofrinho|guardar|juntar|falta/.test(m)) {
-    const goal = ctx.piggyBanks.filter((g) => g.goalAmount > g.savedAmount)[0];
+    const goal = focusGoal(ctx.piggyBanks);
     if (goal) {
       const left = goal.goalAmount - goal.savedAmount;
       const title = goal.title ? ` para "${goal.title}"` : '';

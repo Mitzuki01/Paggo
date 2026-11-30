@@ -54,10 +54,12 @@ const ItemCard: React.FC<{
           <span aria-hidden="true">R$</span>
           <input
             inputMode="decimal"
+            // Toque seleciona o valor sugerido: digitar troca o número em vez de juntar com ele
+            onFocus={(e) => e.currentTarget.select()}
             value={text}
             aria-label={`Valor de ${item.label} por mês`}
             onChange={(e) => {
-              const clean = e.target.value.replace(/[^\d,]/g, '').slice(0, 10);
+              const clean = cleanMoney(e.target.value);
               setText(clean);
               onValue(parseMoney(clean));
             }}
@@ -67,6 +69,12 @@ const ItemCard: React.FC<{
     </div>
   );
 };
+
+/** Só dígitos e uma vírgula, até R$ 99.999,99 por conta (evita valor absurdo digitado sem querer). */
+function cleanMoney(raw: string) {
+  const [int = '', ...rest] = raw.replace(/[^\d,]/g, '').split(',');
+  return raw.includes(',') ? `${int.slice(0, 5)},${rest.join('').slice(0, 2)}` : int.slice(0, 5);
+}
 
 /** Passo 4 (opcional): contas da casa e assinaturas (3 no plano grátis). */
 export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremium }) => {
@@ -176,9 +184,11 @@ export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremi
                 <input
                   id="onb-custom-value"
                   inputMode="decimal"
+                  // Toque seleciona o valor sugerido: digitar troca o número em vez de juntar com ele
+                  onFocus={(e) => e.currentTarget.select()}
                   value={customValue}
                   placeholder="0"
-                  onChange={(e) => setCustomValue(e.target.value.replace(/[^\d,]/g, '').slice(0, 10))}
+                  onChange={(e) => setCustomValue(cleanMoney(e.target.value))}
                   onKeyDown={onEnter}
                 />
               </div>

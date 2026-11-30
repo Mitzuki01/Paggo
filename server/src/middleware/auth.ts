@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { verifySessionToken, type SessionTokenPayload } from '../utils/jwt.js';
+import { isWebClient, readSessionCookie } from './sessionCookie.js';
 
 export interface AuthenticatedRequest extends Request {
   auth?: SessionTokenPayload;
@@ -30,13 +31,23 @@ const isRevoked = (token: string) => {
 };
 
 export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  // App web: token no cookie httpOnly. Outros clientes (testes, scripts): Authorization: Bearer.
   const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
+  const bearer = header?.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : '';
+  const cookie = bearer ? null : readSessionCookie(req);
+  const token = bearer || cookie;
+  if (!token) {
     res.status(401).json({ error: 'Sessão ausente ou expirada. Faça login novamente.' });
     return;
   }
 
-  const token = header.slice('Bearer '.length).trim();
+  // Proteção contra CSRF: o navegador manda o cookie sozinho, até em formulários de outros sites.
+  // Esses formulários não conseguem pôr cabeçalho próprio, então mudança via cookie exige o do app.
+  if (cookie && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !isWebClient(req)) {
+    res.status(403).json({ error: 'Pedido recusado. Recarregue a página e tente de novo.' });
+    return;
+  }
+
   if (isRevoked(token)) {
     res.status(401).json({ error: 'Sessão encerrada. Faça login novamente.' });
     return;

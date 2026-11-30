@@ -117,6 +117,12 @@ export function createPiggyBanksRouter(users: UserStore, transactions: Transacti
       const goal = user.profile.piggyBanks.find((g) => g.id === id);
       if (!goal) { res.status(404).json({ error: 'Cofrinho não encontrado.' }); return; }
 
+      // Não dá para tirar mais do que está guardado (senão vira "entrada" de dinheiro que não existe)
+      if (kind === 'withdraw' && parsed.data.amount > goal.savedAmount + 0.005) {
+        res.status(400).json({ error: `Esta meta tem R$ ${goal.savedAmount.toFixed(2).replace('.', ',')}. Dá para tirar até esse valor.` });
+        return;
+      }
+
       const date = parsed.data.date ?? todayIso();
       const amount = kind === 'deposit' ? Math.abs(parsed.data.amount) : -Math.abs(parsed.data.amount);
       const updated = applyMove(goal, amount, date);

@@ -20,6 +20,27 @@ export class ApiUnavailableError extends Error {
   }
 }
 
+/**
+ * Sessão: o token de verdade fica num cookie httpOnly que o servidor grava (o JavaScript e o DevTools
+ * não conseguem ler). No navegador fica só um "marcador" sem assinatura ("cabeçalho.payload."), que
+ * diz se há sessão e se é a conta demo, mas não serve para entrar na conta de ninguém.
+ */
+const unsignedMarker = (token: string) => `${token.split('.').slice(0, 2).join('.')}.`;
+const hasSignature = (token: string) => (token.split('.')[2] ?? '').length > 0;
+
+// Versões antigas guardavam o token completo aqui: apaga (a pessoa entra de novo uma vez)
+try {
+  const old = readText(STORAGE_KEYS.authToken);
+  if (old && hasSignature(old)) {
+    removeItem(STORAGE_KEYS.authToken);
+    // Sem isso o app abriria com a pessoa "logada" só no navegador, sem falar com o servidor
+    removeItem(STORAGE_KEYS.activeUser);
+  }
+} catch {
+  /* sem localStorage: nada a limpar */
+}
+
+/** Marcador da sessão (não é credencial). `null` = ninguém logado neste navegador. */
 export const readAuthToken = (): string | null => readText(STORAGE_KEYS.authToken);
 
 /** Decodifica o payload do JWT local (sem verificar assinatura — só leitura de UI). */
@@ -36,8 +57,9 @@ export function readTokenClaims(): { isDemo?: boolean; exp?: number; sub?: strin
 /** Sessão da conta de demonstração (somente leitura no servidor). */
 export const isDemoSession = (): boolean => readTokenClaims()?.isDemo === true;
 
+/** Guarda só o marcador, mesmo se receber um token completo (nunca a assinatura). */
 export function writeAuthToken(token: string | null): void {
-  if (token) writeText(STORAGE_KEYS.authToken, token);
+  if (token) writeText(STORAGE_KEYS.authToken, unsignedMarker(token));
   else removeItem(STORAGE_KEYS.authToken);
 }
 
@@ -45,17 +67,22 @@ export async function apiRequest<T>(
   path: string,
   options: RequestInit & { skipAuth?: boolean } = {},
 ): Promise<T> {
+  // skipAuth ficou só por compatibilidade: o login também precisa de credentials "include",
+  // senão o navegador ignora o cookie que o servidor grava na resposta.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { skipAuth, headers, ...rest } = options;
-  const token = skipAuth ? null : readAuthToken();
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
 
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
       ...rest,
+      // Manda e recebe o cookie da sessão (também quando a API está em outro endereço, como no deploy)
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        // Diz ao servidor que é o app web: ele responde com cookie e aceita mudanças vindas do cookie
+        'X-Paggo-Client': 'web',
         ...headers,
       },
     });

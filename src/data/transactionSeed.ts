@@ -32,6 +32,7 @@ const DEMO_DAILY: Array<[number, string, string, Transaction['method'], number, 
   [15, 'iFood · Lanche da madrugada', 'alimentacao', 'credito', 38.5, true],
   [16, 'Marmitas da semana', 'alimentacao', 'pix', 45, false],
   [18, 'Fone de ouvido', 'despesasPessoais', 'credito', 59.9, true],
+  [19, 'iFood · Combo do fim de semana', 'alimentacao', 'credito', 79.9, true],
   [21, 'iFood · Hambúrguer', 'alimentacao', 'credito', 44.9, true],
   [23, 'Rolê com a turma', 'lazer', 'pix', 35, false],
   [25, 'Consulta no dentista', 'saude', 'pix', 60, false],
@@ -76,7 +77,11 @@ export function buildSeed(user: AuthUser, profile: UserFinancialProfile, months 
         method: 'pix',
       });
     }
+    const monthKey = toIsoDate(new Date(year, month, 1)).slice(0, 7);
     for (const bill of profile.fixedBills ?? []) {
+      // No mês atual só entra o boleto já pago: o que ainda vai vencer (ou venceu e não foi pago)
+      // aparece em "Boletos", não em "Saiu". Ao tocar em "Já paguei" o lançamento é criado.
+      if (back === 0 && bill.paidMonth !== monthKey) continue;
       add({
         kind: 'despesa',
         amount: bill.value,

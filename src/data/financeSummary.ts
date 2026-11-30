@@ -4,10 +4,18 @@ import { MONTHS_SHORT, monthKeys, parseIsoMonth, parseMonthLabel, toIsoMonth } f
 
 export const sumAmounts = (list: Transaction[]) => list.reduce((s, t) => s + t.amount, 0);
 
-/** Soma das despesas de cada categoria. */
+/** Depósito em cofrinho (lançado por useGoals / POST /piggy-banks/:id/deposit como "Cofrinho: <meta>"). */
+export const isGoalDeposit = (t: Transaction) =>
+  t.kind === 'despesa' && t.category === 'outros' && t.description.startsWith('Cofrinho: ');
+
+/** Soma das despesas de cada categoria (sem os depósitos em cofrinho). */
 export function spentByCategory(expenses: Transaction[]) {
   const map = new Map<string, number>();
-  for (const t of expenses) map.set(t.category, (map.get(t.category) ?? 0) + t.amount);
+  // Dinheiro guardado no cofrinho sai do saldo, mas não é gasto: fica fora de "Onde você mais gastou" e dos limites.
+  for (const t of expenses) {
+    if (isGoalDeposit(t)) continue;
+    map.set(t.category, (map.get(t.category) ?? 0) + t.amount);
+  }
   return map;
 }
 
@@ -47,6 +55,9 @@ export function monthSeries(transactions: Transaction[], endKey: string, count: 
     return { key, label: MONTHS_SHORT[parseIsoMonth(key).m], receitas, despesas, saldo: receitas - despesas };
   });
 }
+
+/** Meta de quanto guardar da renda (regra 50/30/20 das Dicas). Usada no Início e nos Insights. */
+export const SAVINGS_TARGET = 0.2;
 
 /**
  * Todos os números de um mês, calculados a partir das transações.

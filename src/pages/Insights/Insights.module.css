@@ -57,9 +57,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Duas colunas quando cabe; com letra grande no celular, uma embaixo da outra (sem sobrepor) */
 .heroRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr));
   gap: 0.8em;
   margin: 1em 0;
 }

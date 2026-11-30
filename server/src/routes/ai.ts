@@ -23,6 +23,16 @@ const chatSchema = z.object({
  * sem títulos de metas, descrições de transações, nome, e-mail, CPF ou IDs.
  * O `spent` é o gasto real do mês calculado das transações (o do perfil vem zerado).
  */
+/** Quanto guardar por mês até o prazo ("aaaa-mm"): mesma conta da tela de Metas. Sem prazo = 0. */
+function goalPerMonth(goal: number, saved: number, deadline: string | undefined, today: Date): number {
+  const left = Math.max(0, goal - saved);
+  if (!deadline || left === 0) return 0;
+  const [y, m] = deadline.split('-').map(Number);
+  if (!y || !m) return 0;
+  const monthsLeft = (y - today.getFullYear()) * 12 + (m - 1 - today.getMonth());
+  return Math.ceil(left / Math.max(1, monthsLeft));
+}
+
 function aiContext(user: StoredUserRecord, monthTx: StoredTransaction[]): AiContext {
   const profile = user.profile;
   const spent = new Map<string, number>();
@@ -32,6 +42,8 @@ function aiContext(user: StoredUserRecord, monthTx: StoredTransaction[]): AiCont
     if (t.kind === 'receita') income += t.amount;
     else {
       expense += t.amount;
+      // Depósito no cofrinho não é gasto da categoria (mesma regra do front em financeSummary.ts)
+      if (t.category === 'outros' && t.description.startsWith('Cofrinho: ')) continue;
       spent.set(t.category, (spent.get(t.category) ?? 0) + t.amount);
     }
   }
@@ -63,6 +75,7 @@ function aiContext(user: StoredUserRecord, monthTx: StoredTransaction[]): AiCont
       goalAmount: pb.goalAmount,
       savedAmount: pb.savedAmount,
       progressPct: pb.goalAmount > 0 ? Math.min(100, Math.round((pb.savedAmount / pb.goalAmount) * 100)) : 0,
+      perMonth: goalPerMonth(pb.goalAmount, pb.savedAmount, pb.deadline, today),
     })),
     month: { income, expense, balance: income - expense },
     daysLeftInMonth,

@@ -153,7 +153,12 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
       const user = await users.findById(userId);
       if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
 
-      const items = user.profile.subscriptions.map((s) => ({ ...s, ...billStatus(s.dueDay) }));
+      // Assinatura é cobrada sozinha no cartão: dia que já passou = cobrada, nunca "vencida".
+      const today = new Date();
+      const items = user.profile.subscriptions.map((s) => {
+        const st = billStatus(s.dueDay, today, s.dueDay < today.getDate());
+        return { ...s, ...st, label: st.code === 'paid' ? `Cobrada dia ${s.dueDay}` : st.label };
+      });
       const monthlyTotal = items.reduce((s, i) => s + i.price, 0);
 
       res.json({ items, count: items.length, monthlyTotal, yearlyTotal: monthlyTotal * 12 });

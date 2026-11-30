@@ -28,7 +28,10 @@ export const centsToText = (cents: number) =>
   (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**
- * Campo de valor estilo caixa eletrônico: cada número digitado entra pela direita
- * (4 → 0,04 → 0,45 → 4,59). Recebe o texto do campo e devolve os centavos.
+ * Texto digitado em reais → centavos: "700" → 70000; "45,9" → 4590; "1.200,50" → 120050.
+ * Pontos de milhar são ignorados; a vírgula separa os centavos.
  */
-export const typedCents = (text: string) => Number(text.replace(/\D/g, '').slice(0, 11) || 0);
+export const reaisToCents = (text: string) => {
+  const [int = '', dec = ''] = text.replace(/\./g, '').split(',');
+  return Number(int.replace(/\D/g, '') || 0) * 100 + Number(`${dec.replace(/\D/g, '')}00`.slice(0, 2));
+};

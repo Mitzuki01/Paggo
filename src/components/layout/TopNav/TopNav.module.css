@@ -335,17 +335,22 @@
   }
 }
 
-@media (max-width: 420px) {
-  .profileBtn {
-    display: none;
-  }
-}
-
 /* ---------- Menu de acessibilidade (engrenagem, Slide 7) ---------- */
 .a11y {
   left: auto;
   right: 0;
   width: 15em;
+}
+
+/* No celular o perfil e a acessibilidade continuam visíveis (os botões só quebram de linha);
+   o menu da engrenagem abre centralizado no botão para não sair da tela pela esquerda. */
+@media (max-width: 620px) {
+  .a11y {
+    right: auto;
+    left: 50%;
+    translate: -50% 0;
+    max-width: calc(100vw - 2em);
+  }
 }
 
 .a11yRow {

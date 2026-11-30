@@ -13,6 +13,7 @@ import { createPiggyBanksRouter } from './routes/piggyBanks.js';
 import { createAiRouter } from './routes/ai.js';
 import { createMarketRouter } from './routes/market.js';
 import { authRateLimit } from './middleware/rateLimit.js';
+import { sessionCookieForWeb } from './middleware/sessionCookie.js';
 
 export function createApp(store: UserStore, transactions: TransactionStore = new InMemoryTransactionStore()) {
   const app = express();
@@ -27,7 +28,7 @@ export function createApp(store: UserStore, transactions: TransactionStore = new
   app.use(express.json({ limit: '1mb' }));
 
   app.use('/api', createHealthRouter(store));
-  app.use('/api/auth', authRateLimit, createAuthRouter(store));
+  app.use('/api/auth', authRateLimit, sessionCookieForWeb, createAuthRouter(store));
   app.use('/api', createOnboardingRouter(store));
   app.use('/api', createTransactionsRouter(transactions, store));
   app.use('/api', createDashboardRouter(store, transactions));

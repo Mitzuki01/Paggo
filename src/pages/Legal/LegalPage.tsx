@@ -18,6 +18,8 @@ import { AccessibilityBar } from '../Auth/AuthWidgets';
 import { FONT_STEPS } from '../../constants/palettes';
 import { seriesColor } from '../../utils/palette';
 import { usePrefs } from '../../hooks/usePrefs';
+import { STORAGE_KEYS, readText } from '../../services/storage';
+import { readAuthToken } from '../../services/apiClient';
 import { DOCS, LEGAL_UPDATED_AT, LEGAL_VERSION, SUMMARY, type LegalDoc } from './legalContent';
 import { legalHref, type LegalRoute } from './legalRoute';
 import styles from './LegalPage.module.css';
@@ -43,7 +45,14 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   // Mesmas preferências de acessibilidade do resto do app (salvas e avisadas para a tela de origem).
-  const { prefs, updatePrefs } = usePrefs({ sync: 'broadcast' });
+  const { prefs: savedPrefs, updatePrefs } = usePrefs({ sync: 'broadcast' });
+  // Aberto de dentro do app: começa no mesmo tema (claro/escuro) do painel, não no da tela de login.
+  const [appDark] = useState(() => {
+    const theme = readText(STORAGE_KEYS.dashboardTheme);
+    return theme && readAuthToken() ? theme === 'dark' : null;
+  });
+  const [darkTouched, setDarkTouched] = useState(false);
+  const prefs = appDark !== null && !darkTouched ? { ...savedPrefs, dark: appDark } : savedPrefs;
 
   // Ao abrir ou trocar de documento (App.tsx remonta a página com outra "key"):
   // rola até o tópico pedido e leva o foco ao título.
@@ -122,7 +131,15 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
           </nav>
         </div>
         <div className={styles.a11y}>
-          <AccessibilityBar variant="inline" prefs={prefs} onChange={updatePrefs} />
+          <AccessibilityBar
+            variant="inline"
+            prefs={prefs}
+            onChange={(p) => {
+              // Mexeu no tema aqui: passa a valer o que a pessoa escolheu
+              if (p.dark !== undefined) setDarkTouched(true);
+              updatePrefs(p);
+            }}
+          />
         </div>
       </header>
 

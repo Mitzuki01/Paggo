@@ -1,5 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-import { DEMO_EMAIL, DEMO_PROFILE, DEMO_USER_ID, demoTransactions } from '../data/demoSeed.js';
+import { DEMO_EMAIL, DEMO_PROFILE, DEMO_USER_ID, demoFixedBills, demoTransactions } from '../data/demoSeed.js';
 import type { PublicAuthUser, StoredUserRecord, UserFinancialProfile } from '../types/domain.js';
 
 export interface CreateUserInput {
@@ -263,7 +263,7 @@ export class PrismaUserStore implements UserStore {
           isConfigured: true,
           salary: DEMO_PROFILE.salary,
           extraIncome: DEMO_PROFILE.extraIncome,
-          fixedBills: DEMO_PROFILE.fixedBills as unknown as Prisma.InputJsonValue,
+          fixedBills: demoFixedBills() as unknown as Prisma.InputJsonValue,
           subscriptions: DEMO_PROFILE.subscriptions as unknown as Prisma.InputJsonValue,
           piggyBanks: DEMO_PROFILE.piggyBanks as unknown as Prisma.InputJsonValue,
         },
@@ -275,7 +275,7 @@ export class PrismaUserStore implements UserStore {
           isConfigured: true,
           salary: DEMO_PROFILE.salary,
           extraIncome: DEMO_PROFILE.extraIncome,
-          fixedBills: DEMO_PROFILE.fixedBills as unknown as Prisma.InputJsonValue,
+          fixedBills: demoFixedBills() as unknown as Prisma.InputJsonValue,
           subscriptions: DEMO_PROFILE.subscriptions as unknown as Prisma.InputJsonValue,
           piggyBanks: DEMO_PROFILE.piggyBanks as unknown as Prisma.InputJsonValue,
           accounts: {
@@ -408,7 +408,7 @@ export class InMemoryUserStore implements UserStore {
       isConfigured: true,
       plan: 'free',
       emailVerified: true,
-      profile: structuredClone(DEMO_PROFILE),
+      profile: { ...structuredClone(DEMO_PROFILE), fixedBills: demoFixedBills() },
     };
     this.users.set(DEMO_USER_ID, demo);
     return demo;

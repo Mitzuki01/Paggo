@@ -29,6 +29,8 @@ export const StepIncome: React.FC<StepProps & { showError: boolean }> = ({ state
           id="onb-income"
           className={o.moneyInput}
           inputMode="numeric"
+          // Toque seleciona o valor sugerido: digitar troca o número em vez de juntar com ele
+          onFocus={(e) => e.currentTarget.select()}
           autoComplete="off"
           placeholder="0"
           value={text}

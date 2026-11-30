@@ -5,6 +5,7 @@ import type { AiPlanAction } from '../../../types/auth';
 import { StepTitle, type StepProps } from '../OnboardingUi';
 import { GOALS, brlInt, currentMonthLabel, monthSummary } from '../onboardingData';
 import { RichText } from '../../../components/ui/RichText';
+import { FREE_AI_CHATS } from '../../../data/plans';
 import o from '../Onboarding.module.css';
 
 /** Tempo da "IA pensando" (o plano é calculado na hora; a pausa só dá ritmo à tela). */
@@ -110,7 +111,7 @@ export const StepPlan: React.FC<StepProps & { plan: AiPlanAction[] }> = ({ state
 
       <p className={o.note}>
         <LuBot size={18} aria-hidden="true" />
-        <span>Quer conversar sobre o plano? O assistente fica no canto da tela. No plano grátis você tem 1 consulta por mês.</span>
+        <span>Quer conversar sobre o plano? O assistente fica no canto da tela. No plano grátis são {FREE_AI_CHATS} perguntas por mês.</span>
       </p>
     </>
   );

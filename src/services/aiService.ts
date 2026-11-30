@@ -22,6 +22,8 @@ export interface AiUiContext {
   goalId?: number;
   goalTitle?: string;
   goalLeft?: number | null;
+  /** Quanto guardar por mês até o prazo (o mesmo valor da tela de Metas; 0 = sem prazo). */
+  goalPerMonth?: number;
   goalPct?: number;
   subsTotal?: number;
   monthIncome?: number;
@@ -35,6 +37,14 @@ export interface AiUiContext {
 const brl = (v: number) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
 
 /**
+ * Meta sem prazo: sugere guardar 10% da renda por mês (múltiplo de R$ 10, sem passar do que falta).
+ * Mesma regra do servidor (suggestedSaving em server/src/utils/ai.ts) e do insight do painel.
+ */
+export function suggestedSaving(left: number, monthlyIncome: number) {
+  return Math.min(Math.ceil(left), Math.max(10, Math.round((monthlyIncome * 0.1) / 10) * 10));
+}
+
+/**
  * Monta o recorte da tela usado nos fallbacks locais (Dashboard e chat chamam daqui,
  * com os mesmos dados que alimentam os cards).
  */
@@ -43,7 +53,7 @@ export function buildAiUiContext(input: {
   expense: number;
   budgets: Array<{ id: string; name: string; limit: number; spent: number }>;
   subscriptionsTotal: number;
-  goal?: { id?: number; title: string; left: number; progress: number } | null;
+  goal?: { id?: number; title: string; left: number; progress: number; perMonth?: number } | null;
 }): AiUiContext {
   const food = input.budgets.find((b) => b.id === 'alimentacao');
   const top = input.budgets.filter((b) => b.limit > 0).sort((a, b) => b.spent / b.limit - a.spent / a.limit)[0];
@@ -53,6 +63,7 @@ export function buildAiUiContext(input: {
     goalId: input.goal?.id,
     goalTitle: input.goal?.title,
     goalLeft: input.goal ? input.goal.left : null,
+    goalPerMonth: input.goal?.perMonth ?? 0,
     goalPct: input.goal ? Math.round(input.goal.progress * 100) : 0,
     subsTotal: input.subscriptionsTotal,
     monthIncome: input.income,
@@ -72,7 +83,7 @@ export function localPlan(ui: AiUiContext): AiPlanAction[] {
 
   if (ui.goalLeft != null && ui.goalLeft > 0) {
     actions.push({
-      text: `Guarde **${brl(Math.ceil(ui.goalLeft / 4))} por mês** no cofrinho${ui.goalTitle ? ` "${ui.goalTitle}"` : ''}.`,
+      text: `Guarde **${brl(ui.goalPerMonth || suggestedSaving(ui.goalLeft, ui.monthIncome ?? 0))} por mês** no cofrinho${ui.goalTitle ? ` "${ui.goalTitle}"` : ''}.`,
       detail: `Faltam ${brl(ui.goalLeft)} para a meta${ui.goalPct ? ` (${ui.goalPct}% completa)` : ''}.`,
       tag: 'Meta',
     });
@@ -141,9 +152,25 @@ export async function fetchAiPlan(ui: AiUiContext): Promise<{ actions: AiPlanAct
 
 /* ---------------------------- Assistente ---------------------------- */
 
+/** Pedido de dica para gastar menos (não é "posso gastar?"). */
+const WANTS_TIPS = /economiz|gastar menos|cortar|reduzir|diminuir|poupar|dica/;
+
 /** Respostas locais do assistente: espelha o fallback do servidor com os números da tela. */
 export function localChat(message: string, ui: AiUiContext): string {
   const m = message.toLowerCase();
+
+  // "como economizar no delivery?" → dica de economia (antes caía no "pode pedir")
+  if (WANTS_TIPS.test(m)) {
+    if (ui.foodLeft != null && /pizza|ifood|delivery|lanche|comida|mercado|aliment|restaurante/.test(m)) {
+      return ui.foodLeft > 0
+        ? `Em ${ui.foodLabel ?? 'alimentação'} ainda restam ${brl(ui.foodLeft)} do teto. Troque um pedido por comida de casa e anote cada gasto: já faz diferença.`
+        : `${ui.foodLabel ?? 'Alimentação'} já passou do teto este mês. Segure essa categoria até a virada e combine um valor por semana no mês que vem.`;
+    }
+    if (ui.topCatLabel && ui.topCatLimit) {
+      return `O primeiro corte mais fácil é ${ui.topCatLabel.toLowerCase()}: já saiu ${brl(ui.topCatSpent ?? 0)} do teto de ${brl(ui.topCatLimit)}. Segurar essa categoria até o fim do mês já ajuda bastante.`;
+    }
+    return 'Comece pelo que mais pesa: veja "Onde você mais gastou" nos Insights e crie um limite para essa categoria. O Paggo avisa quando chegar em 80%.';
+  }
 
   if (/pizza|ifood|delivery|lanche|hamburg|restaurante|comer fora|pedir/.test(m)) {
     if (ui.foodLeft == null) {
@@ -192,8 +219,9 @@ function localActionsFor(message: string, ui: AiUiContext): ChatAction[] {
     actions.push({ type: 'deposit-goal', label: 'Guardar R$ 50 agora', target: ui.goalId });
   }
   const isQuestion = /quanto|qual|como|posso|por que|porque/.test(m);
-  if (/pizza|ifood|delivery|lanche|hamburg|restaurante/.test(m) || (!isQuestion && /gastei|comprei|paguei/.test(m))) {
-    actions.push({ type: 'log-expense', label: 'Anotar esse gasto', target: 'outros' });
+  const food = /pizza|ifood|delivery|lanche|hamburg|restaurante/.test(m);
+  if (!WANTS_TIPS.test(m) && (food || (!isQuestion && /gastei|comprei|paguei/.test(m)))) {
+    actions.push({ type: 'log-expense', label: 'Anotar esse gasto', target: food ? 'alimentacao' : 'outros' });
   }
   return actions;
 }

@@ -65,7 +65,7 @@ export function HomeLayout() {
     expense: summary.totalOut,
     budgets: categoryBudgets,
     subscriptionsTotal: subscriptions.reduce((acc, s) => acc + (s.price || 0), 0),
-    goal: focusGoal ? { id: focusGoal.id, title: focusGoal.title, left: focusGoal.left, progress: focusGoal.progress } : null,
+    goal: focusGoal ? { id: focusGoal.id, title: focusGoal.title, left: focusGoal.left, progress: focusGoal.progress, perMonth: focusGoal.perMonth } : null,
   });
 
   const openTransactions = (view: TransactionsView) => {

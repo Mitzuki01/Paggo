@@ -206,12 +206,25 @@
 }
 
 /* Taxa de economia */
+/* Rosquinha à esquerda e texto à direita, sempre lado a lado: com o texto embaixo o cartão
+   (de altura fixa no notebook) cortava a frase "Faltam X% para chegar lá". */
 .savings {
   display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* A largura do cartão (em "em") decide o arranjo: veja o @container no fim do arquivo */
+  container-type: inline-size;
+}
+
+.savingsInner {
+  display: flex;
   align-items: center;
-  /* tela estreita/fonte grande: o texto desce para baixo da rosquinha */
-  flex-wrap: wrap;
-  gap: 0.25em 1.125em;
+  gap: 1em;
+}
+
+.savingsBody {
+  flex: 1;
+  min-width: 0;
 }
 
 .ring {
@@ -611,9 +624,20 @@
     align-self: flex-start;
   }
 
+  /* Tamanho pela altura da tela, não pela letra: com A+ a rosquinha crescia, roubava a largura
+     do texto e a frase vazava para fora do cartão (que aqui tem altura fixa). */
   .ring {
-    width: clamp(4.75em, 11vh, 7em);
-    height: clamp(4.75em, 11vh, 7em);
+    width: clamp(60px, 11vh, 108px);
+    height: clamp(60px, 11vh, 108px);
+  }
+
+  /* Margem de cima/baixo sem crescer com o A+, para a frase caber na altura do cartão */
+  .savings {
+    padding-block: min(1.375em, 18px);
+  }
+
+  .savingsText {
+    line-height: 1.35;
   }
 }
 
@@ -825,4 +849,42 @@
   padding: 0.375em 0.875em;
   border-radius: 62.4375em;
   cursor: pointer;
+}
+
+/* Taxa de economia em cartão estreito para o tamanho da letra (notebook pequeno, A+):
+   o título vai para cima, ocupando a linha toda, e a rosquinha fica menor ao lado da frase.
+   Assim a frase "Faltam X% para chegar lá" não passa da borda do cartão. */
+@container (max-width: 13.5em) {
+  .savingsInner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'label label'
+      'ring text';
+    align-items: center;
+    gap: 0.45em 0.7em;
+  }
+
+  .savingsBody {
+    display: contents;
+  }
+
+  .savingsLabel {
+    grid-area: label;
+  }
+
+  .savingsText {
+    grid-area: text;
+    margin-top: 0;
+  }
+
+  .ring {
+    grid-area: ring;
+    width: 3.6em;
+    height: 3.6em;
+  }
+
+  .ring b {
+    font-size: 1em;
+  }
 }

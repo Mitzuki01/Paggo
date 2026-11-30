@@ -137,7 +137,7 @@ export function saveTransactions(userId: string, items: Transaction[]) {
 export const hasPendingSync = () => syncPending;
 
 /** Tenta sincronizar agora (banner "tentar de novo" / evento 'online'). */
-export function retrySyncNow(userId: string, items: Transaction[]): void {
+export function retrySyncNow(_userId: string, items: Transaction[]): void {
   if (!readAuthToken() || isDemoSession()) return;
   void mirrorToApi(items);
 }
