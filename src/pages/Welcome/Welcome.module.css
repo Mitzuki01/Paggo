@@ -1,0 +1,1241 @@
+/* =========================================================
+   Tela de apresentação (antes do login)
+   Mesmas cores e preferências do login: claro/escuro, alto contraste, fonte de leitura e A−/A+.
+   Tamanhos em "em" para acompanhar a letra (a base fica em --fs).
+   ========================================================= */
+
+.page {
+  --font: 'Manrope', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bg: #f7f6fc;
+  --surface: #ffffff;
+  --soft: #f3efff;
+  --border: #e6e3f1;
+  --text: #17122b;
+  --muted: #5d5874;
+  --primary: #6d28d9;
+  --primary-2: #9333ea;
+  --link: #6d28d9;
+  --ok: #047857;
+  --ok-bg: #d1fae5;
+  --focus: #7c3aed;
+  --shadow: 0 1px 2px rgba(23, 18, 43, 0.04), 0 10px 30px rgba(76, 29, 149, 0.07);
+
+  font-size: calc(16px * var(--fs, 1));
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* clip (e não hidden) para o topo continuar grudado ao rolar */
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--text);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.page,
+.page * {
+  font-family: var(--font);
+}
+
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+}
+
+.dark {
+  --bg: #0f0b1d;
+  --surface: #17122b;
+  --soft: #211a3b;
+  --border: #2c2545;
+  --text: #f5f3fc;
+  --muted: #a9a3c2;
+  --link: #c4b5fd;
+  --ok: #34d399;
+  --ok-bg: rgba(16, 185, 129, 0.15);
+  --focus: #a78bfa;
+  --shadow: none;
+}
+
+.highContrast {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --soft: #ffffff;
+  --border: #17122b;
+  --text: #000000;
+  --muted: #17122b;
+  --primary: #4c1d95;
+  --primary-2: #4c1d95;
+  --link: #4c1d95;
+  --focus: #000000;
+}
+
+.highContrast.dark {
+  --bg: #000000;
+  --surface: #000000;
+  --soft: #000000;
+  --border: #ffffff;
+  --text: #ffffff;
+  --muted: #ffffff;
+  --primary: #c4b5fd;
+  --primary-2: #c4b5fd;
+  --link: #d8b4fe;
+  --focus: #ffffff;
+}
+
+/* Alto contraste escuro: o roxo fica claro, então o texto em cima dele vira preto */
+.highContrast.dark .btnPrimary,
+.highContrast.dark button[aria-label='Modo escuro'][aria-pressed='true'] {
+  color: #000;
+}
+
+.highContrast a,
+.highContrast .linkBtn {
+  text-decoration: underline;
+}
+
+.readable,
+.readable * {
+  font-family: Verdana, Tahoma, 'Segoe UI', sans-serif;
+  letter-spacing: 0.02em !important;
+}
+
+/* Os cartões sobre a foto são uma "imagem" do app: mantêm a fonte da marca */
+.readable .float,
+.readable .float * {
+  font-family: var(--font);
+  letter-spacing: normal !important;
+}
+
+.page :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.skip {
+  position: absolute;
+  left: 1em;
+  top: -4em;
+  z-index: 20;
+  padding: 0.7em 1em;
+  border-radius: 0.7em;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.skip:focus {
+  top: 1em;
+}
+
+main {
+  display: block;
+}
+
+/* ---------- Topo ---------- */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 1.5em;
+  padding: 0.9em clamp(1.25em, 4.5vw, 4em);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  height: 2.3em;
+  width: auto;
+}
+
+.nav {
+  display: flex;
+  gap: 0.3em;
+}
+
+.nav a {
+  padding: 0.5em 0.8em;
+  border-radius: 0.7em;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.95em;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--text);
+  background: var(--soft);
+}
+
+.topActions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+
+/* ---------- Botões ---------- */
+.btnPrimary,
+.btnGhost,
+.btnLogin,
+.btnWhite,
+.btnOnDark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 3.1em;
+  padding: 0 1.4em;
+  border-radius: 0.9em;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1em;
+  cursor: pointer;
+  white-space: nowrap;
+  /* Alguns são links (<a>) que rolam até uma seção: mesma cara de botão */
+  text-decoration: none;
+  transition: transform 0.1s, background-color 0.2s, border-color 0.2s;
+}
+
+.btnPrimary {
+  border: none;
+  color: #fff;
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  box-shadow: 0 10px 24px rgba(109, 40, 217, 0.28);
+}
+
+.btnGhost,
+.btnLogin {
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.btnLogin,
+.btnTop {
+  min-height: 2.6em;
+  padding: 0 1.1em;
+}
+
+/* "Criar conta" do topo: sem a sombra grande do botão da abertura */
+.btnTop {
+  box-shadow: 0 6px 16px rgba(109, 40, 217, 0.22);
+}
+
+.btnGhost:hover,
+.btnLogin:hover {
+  border-color: var(--primary);
+}
+
+.btnWhite {
+  border: none;
+  background: #fff;
+  color: #5b21b6;
+}
+
+.btnOnDark {
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.btnPrimary:active,
+.btnGhost:active,
+.btnWhite:active,
+.btnOnDark:active {
+  transform: translateY(1px);
+}
+
+.btnGhost:disabled,
+.btnOnDark:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.linkBtn {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--link);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Abertura ---------- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2em, 5vw, 5em);
+  max-width: 76em;
+  margin: 0 auto;
+  padding: clamp(2.5em, 6vw, 5em) clamp(1.25em, 4.5vw, 4em) clamp(2em, 4vw, 3.5em);
+}
+
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 0.9em;
+  padding: 0.35em 0.85em;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--link);
+  font-size: 0.82em;
+  font-weight: 800;
+}
+
+.heroTitle {
+  font-size: clamp(2.1em, 4.4vw, 3.4em);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.heroTitle span {
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.highContrast .heroTitle span {
+  background: none;
+  color: var(--primary);
+}
+
+.heroText {
+  margin-top: 1em;
+  max-width: 34em;
+  color: var(--muted);
+  font-size: 1.12em;
+  line-height: 1.6;
+}
+
+.heroCta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75em;
+  margin-top: 1.8em;
+}
+
+.heroNote {
+  margin-top: 1.1em;
+  color: var(--muted);
+}
+
+.demoError {
+  margin-top: 0.9em;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.dark .demoError {
+  color: #fca5a5;
+}
+
+.heroVisual {
+  position: relative;
+  padding: 1.5em 1em 2em 2em;
+}
+
+.photo {
+  border-radius: 1.6em;
+  overflow: hidden;
+  aspect-ratio: 4 / 4.2;
+  background: linear-gradient(135deg, #5b21b6, #9333ea);
+  box-shadow: 0 30px 60px rgba(76, 29, 149, 0.25);
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.float {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  padding: 0.85em 1em;
+  border-radius: 1em;
+  background: #ffffff;
+  color: #17122b;
+  font-size: 15px;
+  box-shadow: 0 14px 34px rgba(23, 18, 43, 0.18);
+  cursor: default;
+  transition:
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.35s ease;
+}
+
+/* Passar o mouse: o cartão "levanta" e inclina um pouco, cada um para um lado */
+.floatBalance:hover {
+  transform: translateY(-8px) rotate(-2deg) scale(1.04);
+}
+
+.floatBill:hover {
+  transform: translateX(-8px) rotate(2deg) scale(1.04);
+}
+
+.floatGoal:hover {
+  transform: translateY(-8px) rotate(1.5deg) scale(1.04);
+}
+
+.float:hover {
+  z-index: 2;
+  box-shadow: 0 24px 48px rgba(76, 29, 149, 0.28);
+}
+
+/* A barra da meta enche um pouco mais no hover */
+.floatGoal .bar span {
+  transition: width 0.6s ease;
+}
+
+.floatGoal:hover .bar span {
+  width: 80% !important;
+}
+
+/* A foto também se aproxima de leve quando o mouse está sobre ela */
+.photo img {
+  transition: transform 0.6s ease;
+}
+
+.heroVisual:hover .photo img {
+  transform: scale(1.04);
+}
+
+.float small {
+  color: #5d5874;
+  font-weight: 600;
+  font-size: 0.82em;
+}
+
+.float strong {
+  font-size: 1.3em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.floatBalance {
+  top: 0;
+  left: 0;
+  min-width: 13em;
+}
+
+.badgeOk {
+  align-self: flex-start;
+  margin-top: 0.2em;
+  padding: 0.2em 0.6em;
+  border-radius: 99px;
+  background: #d1fae5;
+  color: #047857;
+  font-size: 0.78em;
+  font-weight: 700;
+}
+
+.floatBill {
+  right: -0.5em;
+  top: 42%;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.7em;
+}
+
+.floatBill > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+}
+
+.floatIcon {
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 0.7em;
+  display: grid;
+  place-items: center;
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.floatGoal {
+  left: 1em;
+  bottom: 0;
+  min-width: 12em;
+}
+
+.bar {
+  display: block;
+  height: 0.5em;
+  margin-top: 0.3em;
+  border-radius: 9px;
+  background: #ede9fe;
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #7c3aed, #c084fc);
+}
+
+/* ---------- Objetivo ---------- */
+.mission {
+  max-width: 76em;
+  margin: 0 auto;
+  padding: 2.2em clamp(1.25em, 4.5vw, 4em);
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+  gap: 0.6em 3em;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.mission h2 {
+  font-size: 1.5em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.mission p {
+  color: var(--muted);
+  font-size: 1.05em;
+  line-height: 1.65;
+}
+
+.missionPoints {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em 1.4em;
+  margin: 0.6em 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
+
+.missionPoints li {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.missionPoints svg {
+  color: var(--ok);
+}
+
+/* ---------- Seções ---------- */
+.section {
+  max-width: 76em;
+  margin: 0 auto;
+  padding: clamp(2.5em, 5vw, 4.5em) clamp(1.25em, 4.5vw, 4em) 0;
+  scroll-margin-top: 4.5em;
+}
+
+.sectionHead {
+  max-width: 40em;
+  margin-bottom: 1.8em;
+}
+
+.sectionHead h2,
+.split h2 {
+  font-size: clamp(1.6em, 3vw, 2.2em);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.sectionHead p {
+  margin-top: 0.5em;
+  color: var(--muted);
+  font-size: 1.05em;
+}
+
+/* ---------- Funcionalidades ---------- */
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+  gap: 1em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature {
+  padding: 1.3em 1.3em 1.4em;
+  border: 1px solid var(--border);
+  border-radius: 1.3em;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.featureIcon {
+  width: 2.8em;
+  height: 2.8em;
+  border-radius: 0.9em;
+  display: grid;
+  place-items: center;
+}
+
+.tone_purple {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.tone_blue {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.tone_green {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.tone_amber {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.tone_pink {
+  background: #fce7f3;
+  color: #be185d;
+}
+
+.tone_teal {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.dark [class*='tone_'] {
+  background: var(--soft);
+  color: #c4b5fd;
+}
+
+.highContrast [class*='tone_'] {
+  background: transparent;
+  color: var(--text);
+  border: 2px solid var(--border);
+}
+
+.feature h3 {
+  margin-top: 0.9em;
+  font-size: 1.12em;
+  font-weight: 800;
+}
+
+.feature > p {
+  margin-top: 0.35em;
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 0.95em;
+}
+
+.feature ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  margin: 0.9em 0 0;
+  padding: 0.9em 0 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+  font-size: 0.9em;
+}
+
+.feature li {
+  display: flex;
+  gap: 0.45em;
+  line-height: 1.4;
+}
+
+.feature li svg {
+  flex: none;
+  margin-top: 0.2em;
+  color: var(--ok);
+}
+
+/* ---------- Passos ---------- */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.step {
+  position: relative;
+  padding: 1.4em;
+  border-radius: 1.3em;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.stepNum {
+  position: absolute;
+  top: 1.1em;
+  right: 1.2em;
+  font-size: 2.2em;
+  font-weight: 800;
+  color: var(--border);
+  line-height: 1;
+}
+
+.stepIcon {
+  color: var(--link);
+}
+
+.step h3 {
+  margin-top: 0.7em;
+  font-size: 1.1em;
+  font-weight: 800;
+}
+
+.step p {
+  margin-top: 0.35em;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.importNote {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  margin-top: 1em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.importNote svg {
+  flex: none;
+  color: var(--link);
+}
+
+/* ---------- Duas colunas (acessibilidade e segurança) ---------- */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  gap: 1.5em 3em;
+  align-items: start;
+}
+
+.splitText {
+  margin-top: 0.7em;
+  color: var(--muted);
+  font-size: 1.05em;
+  line-height: 1.6;
+}
+
+.tryA11y {
+  margin-top: 1.2em;
+}
+
+.tryA11y > div {
+  flex-wrap: wrap;
+}
+
+.miniGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.miniGrid li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  padding: 1.1em;
+  border-radius: 1.1em;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.miniGrid svg {
+  color: var(--link);
+  margin-bottom: 0.3em;
+}
+
+.miniGrid small,
+.securityList small {
+  color: var(--muted);
+  font-size: 0.9em;
+  line-height: 1.45;
+}
+
+.securityList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.securityList li {
+  display: flex;
+  gap: 0.9em;
+  padding: 1.1em;
+  border-radius: 1.1em;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.securityList li > span {
+  flex: none;
+  width: 2.6em;
+  height: 2.6em;
+  border-radius: 0.8em;
+  display: grid;
+  place-items: center;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.securityList b {
+  display: block;
+  margin-bottom: 0.2em;
+}
+
+/* ---------- Planos ---------- */
+.plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1em;
+  max-width: 52em;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  padding: 1.6em;
+  border-radius: 1.4em;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.plan h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 1.15em;
+  font-weight: 800;
+}
+
+.price {
+  margin-top: 0.4em;
+  font-size: 2em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.price small {
+  font-size: 0.45em;
+  font-weight: 600;
+  opacity: 0.8;
+  letter-spacing: 0;
+}
+
+.plan ul {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  margin: 1.1em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan li {
+  display: flex;
+  gap: 0.5em;
+  line-height: 1.4;
+}
+
+.plan li svg {
+  flex: none;
+  margin-top: 0.2em;
+  color: var(--ok);
+}
+
+.planPremium {
+  border: none;
+  color: #fff;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(236, 72, 153, 0.35), transparent 55%),
+    linear-gradient(135deg, #4c1d95, #6d28d9 60%, #9333ea);
+}
+
+.planPremium li svg {
+  color: #c4b5fd;
+}
+
+.highContrast .planPremium {
+  background: #000;
+  border: 2px solid #fff;
+}
+
+.soon {
+  padding: 0.25em 0.6em;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 0.65em;
+  font-weight: 700;
+}
+
+/* ---------- Chamada final ---------- */
+.final {
+  max-width: 76em;
+  margin: clamp(3em, 6vw, 5em) auto 0;
+  padding: clamp(2.2em, 5vw, 3.5em) clamp(1.25em, 4.5vw, 4em);
+  text-align: center;
+  color: #fff;
+  border-radius: 1.8em;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(236, 72, 153, 0.35), transparent 50%),
+    linear-gradient(135deg, #4c1d95, #6d28d9 55%, #9333ea);
+}
+
+.highContrast .final {
+  background: #000;
+  border: 2px solid var(--border);
+}
+
+.final h2 {
+  font-size: clamp(1.5em, 3vw, 2.1em);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.final p {
+  margin-top: 0.4em;
+  opacity: 0.9;
+  font-size: 1.08em;
+}
+
+.final .heroCta {
+  justify-content: center;
+}
+
+/* ---------- Rodapé ---------- */
+.footer {
+  max-width: 76em;
+  margin: 0 auto;
+  padding: 2em clamp(1.25em, 4.5vw, 4em) 2.5em;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6em 1.5em;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.footerLinks {
+  display: flex;
+  gap: 1.2em;
+}
+
+.footer a {
+  color: var(--link);
+  font-weight: 600;
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1100px) {
+  .nav {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .heroVisual {
+    max-width: 30em;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .mission,
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .missionPoints {
+    grid-column: 1;
+  }
+
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .top {
+    gap: 0.6em;
+    padding: 0.7em 1em;
+  }
+
+  .logo {
+    height: 1.9em;
+  }
+
+  /* No celular o topo só tem logo e Entrar: a barra de acessibilidade continua na seção "Para todo mundo" */
+  .topActions > :first-child {
+    display: none;
+  }
+
+  .topActions {
+    gap: 0.5em;
+  }
+
+  .btnLogin,
+  .btnTop {
+    padding: 0 0.8em;
+    font-size: 0.92em;
+  }
+
+  .heroCta > * {
+    flex: 1 1 100%;
+  }
+
+  /* ---- Celular: página mais curta e mais leve ---- */
+  .hero {
+    padding: 1.75em 1.1em 1.5em;
+    gap: 1.75em;
+  }
+
+  .eyebrow {
+    font-size: 0.75em;
+  }
+
+  .heroTitle {
+    font-size: 2em;
+  }
+
+  .heroText {
+    font-size: 1em;
+  }
+
+  .heroCta {
+    margin-top: 1.4em;
+  }
+
+  /* Foto menor, com os cartões por cima dela (sem sair da tela) */
+  .heroVisual {
+    max-width: 21em;
+    padding: 1.2em 0.4em 1.4em;
+  }
+
+  .photo {
+    aspect-ratio: 4 / 3.4;
+    border-radius: 1.3em;
+  }
+
+  .float {
+    font-size: 12px;
+    padding: 0.7em 0.85em;
+  }
+
+  .floatBalance {
+    min-width: 0;
+  }
+
+  .floatBill {
+    right: 0;
+    top: 46%;
+  }
+
+  .floatGoal {
+    left: 0.4em;
+    min-width: 10em;
+  }
+
+  .mission {
+    padding: 1.6em 1.1em;
+  }
+
+  .mission h2 {
+    font-size: 1.3em;
+  }
+
+  .missionPoints {
+    flex-direction: column;
+    gap: 0.4em;
+  }
+
+  .section {
+    padding: 2.2em 1.1em 0;
+  }
+
+  .sectionHead {
+    margin-bottom: 1.1em;
+  }
+
+  .sectionHead h2,
+  .split h2 {
+    font-size: 1.45em;
+  }
+
+  /* Funcionalidades: cartão compacto (ícone ao lado do título) e sem a lista de detalhes */
+  .features {
+    gap: 0.6em;
+  }
+
+  .feature {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.85em;
+    padding: 1em;
+    border-radius: 1em;
+  }
+
+  .featureIcon {
+    grid-row: span 2;
+    width: 2.6em;
+    height: 2.6em;
+  }
+
+  .feature h3 {
+    margin-top: 0;
+    font-size: 1.02em;
+  }
+
+  .feature > p {
+    margin-top: 0.2em;
+    font-size: 0.92em;
+  }
+
+  .feature ul {
+    display: none;
+  }
+
+  /* Passos: número ao lado do texto, cartão baixo */
+  .steps {
+    gap: 0.6em;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.85em;
+    padding: 1em;
+    border-radius: 1em;
+  }
+
+  .stepNum {
+    position: static;
+    grid-row: span 2;
+    width: 1.6em;
+    height: 1.6em;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--soft);
+    color: var(--link);
+    font-size: 1.1em;
+  }
+
+  .stepIcon {
+    display: none;
+  }
+
+  .step h3 {
+    margin-top: 0;
+    font-size: 1.02em;
+  }
+
+  .step p {
+    margin-top: 0.2em;
+    font-size: 0.92em;
+  }
+
+  .importNote {
+    align-items: flex-start;
+    font-size: 0.92em;
+  }
+
+  .split {
+    gap: 1.1em;
+  }
+
+  .miniGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6em;
+  }
+
+  .miniGrid li {
+    padding: 0.85em;
+  }
+
+  .securityList li {
+    padding: 0.9em;
+  }
+
+  .plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plan {
+    padding: 1.2em;
+  }
+
+  .price {
+    font-size: 1.7em;
+  }
+
+  .final {
+    margin-top: 2.5em;
+    padding: 2em 1.1em;
+    border-radius: 0;
+  }
+
+  .final h2 {
+    font-size: 1.35em;
+  }
+
+  .footer {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 1.5em 1.1em 2em;
+  }
+}
+
+/* Celular bem estreito: as dicas de acessibilidade em uma coluna */
+@media (max-width: 380px) {
+  .miniGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+
+  .float,
+  .photo img,
+  .floatGoal .bar span {
+    transition: none;
+  }
+}

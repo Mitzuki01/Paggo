@@ -29,12 +29,19 @@ import { forgotPasswordRemote, resetPasswordRemote, verifyEmailRemote } from '..
 import styles from './AuthPage.module.css';
 import { legalHref } from '../Legal/legalRoute';
 
-export const AuthPage: React.FC = () => {
+export interface AuthPageProps {
+  /** Tela que abre primeiro: login (padrão) ou cadastro ("Criar conta grátis" da apresentação). */
+  initialMode?: 'login' | 'register';
+  /** Link "Conhecer o Paggo": volta para a tela de apresentação. */
+  onShowWelcome?: () => void;
+}
+
+export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onShowWelcome }) => {
   const { login, loginWithGoogle, loginAsDemo } = useAuth();
 
   // Preferências de acessibilidade: salvas no navegador e sincronizadas com Termos e Privacidade
   const { prefs, updatePrefs } = usePrefs();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
 
   const [email, setEmail] = useState(() => readText(REMEMBER_KEY) ?? '');
   const [password, setPassword] = useState('');
@@ -428,6 +435,13 @@ export const AuthPage: React.FC = () => {
               Criar conta grátis
             </button>
           </p>
+          {onShowWelcome && (
+            <p className={styles.switchText}>
+              <button type="button" className={styles.linkBtn} onClick={onShowWelcome}>
+                Conhecer o Paggo: o que o app faz
+              </button>
+            </p>
+          )}
         </div>
 
         <footer className={styles.footer}>

@@ -17,8 +17,6 @@ interface AuthContextType {
     mockProfile?: { name: string; email: string };
   }) => Promise<GoogleLoginOutcome>;
   register: (name: string, email: string, pass: string, details?: SignupDetails) => Promise<AuthUser>;
-  isEmailRegistered: (email: string) => Promise<boolean>;
-  isCpfRegistered: (cpf: string) => Promise<boolean>;
   saveFinancialProfile: (profile: UserFinancialProfile) => Promise<void>;
   /** true quando a última gravação do perfil não chegou ao servidor. */
   profileSyncPending: boolean;
@@ -129,8 +127,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         loginWithGoogle,
         register,
-        isEmailRegistered: authService.checkEmailRegisteredRemote,
-        isCpfRegistered: authService.checkCpfRegisteredRemote,
         saveFinancialProfile,
         profileSyncPending: pendingProfile !== null,
         retryProfileSync,

@@ -56,11 +56,29 @@
   color: #fff;
 }
 
-.actions {
+.actionsWrap {
   margin-left: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.actions {
   display: flex;
   align-items: center;
   gap: 0.625em;
+}
+
+/* Botão "…" que abre os ícones no celular (no computador fica escondido).
+   .iconBtn.menuToggle: precisa vencer o display:flex do .iconBtn, que vem depois no arquivo */
+.iconBtn.menuToggle {
+  display: none;
+}
+
+.menuToggleOn {
+  background: #7c3aed;
+  border-color: #7c3aed;
+  color: #fff;
 }
 
 .iconBtn {
@@ -516,4 +534,65 @@
   font-size: 0.8125em;
   opacity: 0.75;
   padding: 0.625em 0.75em;
+}
+
+/* ---------- Celular: ícones do topo num balão ----------
+   O "…" ao lado do logo abre um balão com mês, sino, acessibilidade, tema, perfil e sair.
+   As janelinhas de cada ícone (meses, avisos, perfil) abrem logo abaixo do balão, na largura dele. */
+@media (max-width: 620px) {
+  .iconBtn.menuToggle {
+    display: flex;
+  }
+
+  .actions {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.625em);
+    right: 0;
+    z-index: 40;
+    flex-wrap: nowrap;
+    gap: 0.375em;
+    min-width: 17em;
+    justify-content: space-between;
+    padding: 0.5em;
+    border-radius: 1em;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 18px 44px rgba(23, 18, 43, 0.22);
+    animation: pickerIn 0.16s ease-out;
+  }
+
+  .actionsOpen {
+    display: flex;
+  }
+
+  /* Setinha do balão apontando para o "…" */
+  .actions::before {
+    content: '';
+    position: absolute;
+    top: -0.4375em;
+    right: 0.875em;
+    width: 0.75em;
+    height: 0.75em;
+    rotate: 45deg;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+  }
+
+  /* As janelinhas passam a se posicionar pelo balão (não pelo ícone), e ocupam a largura dele */
+  .actions .monthWrap {
+    position: static;
+  }
+
+  .actions .picker,
+  .actions .monthMenu,
+  .actions .a11y {
+    left: 0;
+    right: 0;
+    translate: none;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
 }

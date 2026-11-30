@@ -61,10 +61,6 @@ function cacheAccount(user: AuthUser) {
 
 export const findAccountByEmail = (email: string) => readAccounts().find((acc) => sameEmail(acc.email, email));
 
-export const isEmailRegistered = (email: string) =>
-  readAccounts().some((acc) => sameEmail(acc.email, email.trim()));
-
-export const isCpfRegistered = (cpf: string) => readAccounts().some((acc) => acc.cpf === cpf);
 
 export function createAccount(name: string, email: string, details?: SignupDetails): AuthUser {
   const newUser: AuthUser = {
@@ -120,35 +116,8 @@ export async function fetchCurrentSessionUser(): Promise<AuthUser | null> {
   }
 }
 
-export async function checkEmailRegisteredRemote(email: string): Promise<boolean> {
-  const clean = email.trim().toLowerCase();
-  try {
-    const res = await apiRequest<{ registered: boolean }>(`/auth/check-email?email=${encodeURIComponent(clean)}`, {
-      skipAuth: true,
-    });
-    return res.registered;
-  } catch (err) {
-    if (err instanceof ApiUnavailableError) {
-      return isEmailRegistered(clean);
-    }
-    return isEmailRegistered(clean);
-  }
-}
-
-export async function checkCpfRegisteredRemote(cpf: string): Promise<boolean> {
-  const digits = cpf.replace(/\D/g, '');
-  try {
-    const res = await apiRequest<{ registered: boolean }>(`/auth/check-cpf?cpf=${encodeURIComponent(digits)}`, {
-      skipAuth: true,
-    });
-    return res.registered;
-  } catch (err) {
-    if (err instanceof ApiUnavailableError) {
-      return isCpfRegistered(digits);
-    }
-    return isCpfRegistered(digits);
-  }
-}
+// Sem "este e-mail/CPF já tem conta?" antes do cadastro: o servidor não responde mais isso
+// (evita descobrir quem usa o Paggo). O aviso vem só no POST /auth/register, sem dizer qual dado.
 
 export async function loginRemote(email: string, password: string): Promise<AuthUser | null> {
   try {

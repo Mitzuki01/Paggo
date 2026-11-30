@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { MdBarChart, MdSwapHoriz, MdLightbulbOutline, MdOutlineDarkMode } from 'react-icons/md';
-import { LuPiggyBank, LuLogOut, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
+import { LuPiggyBank, LuLogOut, LuChevronLeft, LuChevronRight, LuEllipsis, LuX } from 'react-icons/lu';
 import { IoMdNotificationsOutline } from 'react-icons/io';
 import { GoGear } from 'react-icons/go';
 import { FaCalendar } from 'react-icons/fa';
@@ -84,6 +84,11 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
   useDismiss(a11yOpen, [a11yRef], () => setA11yOpen(false), { escape: true });
   useDismiss(profileOpen, [profileRef], () => setProfileOpen(false), { escape: true });
   useDismiss(bellOpen, [bellRef], () => setBellOpen(false), { escape: true });
+  // Celular: os ícones do topo (mês, sino, acessibilidade, tema, perfil, sair) ficam num balão
+  // que abre no botão "…"; no computador eles continuam sempre à vista
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  useDismiss(actionsOpen, [actionsRef], () => setActionsOpen(false), { escape: true });
 
   // Janelas do menu do perfil (renda, senha, excluir conta)
   const [dialog, setDialog] = useState<ProfileDialog>(null);
@@ -120,221 +125,234 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
         ))}
       </nav>
 
-      <div className={styles.actions}>
-        <div className={styles.monthWrap} ref={monthRef}>
-          <button
-            type="button"
-            className={styles.iconBtn}
-            onClick={openPicker}
-            aria-haspopup="dialog"
-            aria-expanded={monthOpen}
-          >
-            <FaCalendar size={14} className={styles.calendarIcon} />
-            <span className={`${styles.monthLabel} ${styles.monthLong}`}>{month}</span>
-            <span className={`${styles.monthLabel} ${styles.monthShort}`}>
-              {MONTHS_SHORT[selMonth]} {selYear}
-            </span>
-            <FiChevronDown size={16} className={monthOpen ? styles.chevronOpen : ''} />
-          </button>
+      <div className={styles.actionsWrap} ref={actionsRef}>
+        <button
+          type="button"
+          className={`${styles.iconBtn} ${styles.menuToggle} ${actionsOpen ? styles.menuToggleOn : ''}`}
+          onClick={() => setActionsOpen((o) => !o)}
+          aria-expanded={actionsOpen}
+          aria-controls="topnav-actions"
+          aria-label={actionsOpen ? 'Fechar opções' : 'Abrir opções: mês, avisos, acessibilidade, tema e perfil'}
+        >
+          {actionsOpen ? <LuX size={20} /> : <LuEllipsis size={20} />}
+          {!actionsOpen && reminders.length > 0 && <span className={styles.dot} />}
+        </button>
+        <div id="topnav-actions" className={`${styles.actions} ${actionsOpen ? styles.actionsOpen : ''}`}>
+          <div className={styles.monthWrap} ref={monthRef}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={openPicker}
+              aria-haspopup="dialog"
+              aria-expanded={monthOpen}
+            >
+              <FaCalendar size={14} className={styles.calendarIcon} />
+              <span className={`${styles.monthLabel} ${styles.monthLong}`}>{month}</span>
+              <span className={`${styles.monthLabel} ${styles.monthShort}`}>
+                {MONTHS_SHORT[selMonth]} {selYear}
+              </span>
+              <FiChevronDown size={16} className={monthOpen ? styles.chevronOpen : ''} />
+            </button>
 
-          {monthOpen && (
-            <div className={styles.picker} role="dialog" aria-label="Escolher mês">
-              <div className={styles.pickerHead}>
-                <button
-                  type="button"
-                  className={styles.pickerNav}
-                  onClick={() => setPickerYear((y) => y - 1)}
-                  aria-label="Ano anterior"
-                >
-                  <LuChevronLeft size={18} />
-                </button>
-                <b>{pickerYear}</b>
-                <button
-                  type="button"
-                  className={styles.pickerNav}
-                  onClick={() => setPickerYear((y) => y + 1)}
-                  disabled={pickerYear >= thisYear}
-                  aria-label="Próximo ano"
-                >
-                  <LuChevronRight size={18} />
-                </button>
-              </div>
-              <div className={styles.pickerGrid}>
-                {MONTH_NAMES.map((name, i) => {
-                  const future = pickerYear > thisYear || (pickerYear === thisYear && i > now.getMonth());
-                  const selected = i === selMonth && pickerYear === selYear;
-                  const isNow = pickerYear === thisYear && i === now.getMonth();
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      disabled={future}
-                      aria-pressed={selected}
-                      className={`${styles.pickerMonth} ${selected ? styles.pickerSelected : ''} ${isNow && !selected ? styles.pickerNow : ''}`}
-                      onClick={() => {
-                        onMonthChange(`${name} ${pickerYear}`);
-                        setMonthOpen(false);
-                      }}
-                    >
-                      {MONTHS_SHORT[i]}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className={styles.monthWrap} ref={bellRef}>
-          <button
-            type="button"
-            className={styles.iconBtn}
-            title="Notificações"
-            aria-label={reminders.length ? `${reminders.length} lembretes de boleto` : 'Notificações'}
-            aria-expanded={bellOpen}
-            aria-haspopup="menu"
-            onClick={() => setBellOpen((v) => !v)}
-          >
-            <IoMdNotificationsOutline size={21} />
-            {reminders.length > 0 && <span className={styles.dot} />}
-          </button>
-          {bellOpen && (
-            <div className={styles.monthMenu} role="menu" aria-label="Lembretes de boletos">
-              {reminders.length === 0 ? (
-                <span className={styles.reminderEmpty}>Nenhum boleto pedindo atenção.</span>
-              ) : (
-                reminders.map((r) => (
-                  <span key={r.id} className={`${styles.reminderItem} ${r.code === 'late' ? styles.reminderBad : ''}`}>
-                    <b>{r.title}</b> · {brl(r.value)} — {r.label}
-                  </span>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-        <div className={styles.monthWrap} ref={a11yRef}>
-          <button
-            type="button"
-            className={styles.iconBtn}
-            title="Acessibilidade"
-            aria-label="Acessibilidade"
-            aria-haspopup="dialog"
-            aria-expanded={a11yOpen}
-            onClick={() => setA11yOpen((o) => !o)}
-          >
-            <GoGear size={19} />
-          </button>
-          {a11yOpen && (
-            <div className={`${styles.picker} ${styles.a11y}`} role="dialog" aria-label="Acessibilidade">
-              <div className={styles.a11yRow}>
-                <span>Tamanho da letra</span>
-                <div className={styles.a11yBtns}>
+            {monthOpen && (
+              <div className={styles.picker} role="dialog" aria-label="Escolher mês">
+                <div className={styles.pickerHead}>
                   <button
                     type="button"
-                    disabled={prefs.fontStep <= 0}
-                    onClick={() => updatePrefs({ fontStep: Math.max(0, prefs.fontStep - 1) })}
-                    aria-label="Diminuir letra"
+                    className={styles.pickerNav}
+                    onClick={() => setPickerYear((y) => y - 1)}
+                    aria-label="Ano anterior"
                   >
-                    A−
+                    <LuChevronLeft size={18} />
                   </button>
+                  <b>{pickerYear}</b>
                   <button
                     type="button"
-                    disabled={prefs.fontStep >= FONT_STEPS.length - 1}
-                    onClick={() => updatePrefs({ fontStep: Math.min(FONT_STEPS.length - 1, prefs.fontStep + 1) })}
-                    aria-label="Aumentar letra"
+                    className={styles.pickerNav}
+                    onClick={() => setPickerYear((y) => y + 1)}
+                    disabled={pickerYear >= thisYear}
+                    aria-label="Próximo ano"
                   >
-                    A+
+                    <LuChevronRight size={18} />
                   </button>
                 </div>
+                <div className={styles.pickerGrid}>
+                  {MONTH_NAMES.map((name, i) => {
+                    const future = pickerYear > thisYear || (pickerYear === thisYear && i > now.getMonth());
+                    const selected = i === selMonth && pickerYear === selYear;
+                    const isNow = pickerYear === thisYear && i === now.getMonth();
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        disabled={future}
+                        aria-pressed={selected}
+                        className={`${styles.pickerMonth} ${selected ? styles.pickerSelected : ''} ${isNow && !selected ? styles.pickerNow : ''}`}
+                        onClick={() => {
+                          onMonthChange(`${name} ${pickerYear}`);
+                          setMonthOpen(false);
+                        }}
+                      >
+                        {MONTHS_SHORT[i]}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <button
-                type="button"
-                className={`${styles.a11yToggle} ${prefs.readable ? styles.a11yOn : ''}`}
-                aria-pressed={prefs.readable}
-                onClick={() => updatePrefs({ readable: !prefs.readable })}
-              >
-                <b>Aa</b> Letra para dislexia
-                <small>{prefs.readable ? 'Ligada' : 'Desligada'}</small>
-              </button>
-              <div className={styles.a11yRow}>
-                <span>Cores</span>
-              </div>
-              <div className={styles.a11yPals}>
-                {PALETTE_OPTIONS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={`${styles.a11yPal} ${prefs.palette === p.id ? styles.a11yPalSel : ''}`}
-                    aria-pressed={prefs.palette === p.id}
-                    title={p.name}
-                    onClick={() => updatePrefs({ palette: p.id })}
-                  >
-                    <span className={styles.a11ySwatch} aria-hidden="true">
-                      {CHART_PALETTES[p.id].light.slice(0, 3).map((c) => (
-                        <i key={c} style={{ background: c }} />
-                      ))}
+            )}
+          </div>
+
+          <div className={styles.monthWrap} ref={bellRef}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              title="Notificações"
+              aria-label={reminders.length ? `${reminders.length} lembretes de boleto` : 'Notificações'}
+              aria-expanded={bellOpen}
+              aria-haspopup="menu"
+              onClick={() => setBellOpen((v) => !v)}
+            >
+              <IoMdNotificationsOutline size={21} />
+              {reminders.length > 0 && <span className={styles.dot} />}
+            </button>
+            {bellOpen && (
+              <div className={styles.monthMenu} role="menu" aria-label="Lembretes de boletos">
+                {reminders.length === 0 ? (
+                  <span className={styles.reminderEmpty}>Nenhum boleto pedindo atenção.</span>
+                ) : (
+                  reminders.map((r) => (
+                    <span key={r.id} className={`${styles.reminderItem} ${r.code === 'late' ? styles.reminderBad : ''}`}>
+                      <b>{r.title}</b> · {brl(r.value)} — {r.label}
                     </span>
-                    {p.name}
-                  </button>
-                ))}
+                  ))
+                )}
               </div>
-            </div>
-          )}
-        </div>
-        <button
-          type="button"
-          className={`${styles.iconBtn} ${dark ? styles.iconBtnOn : ''}`}
-          title="Modo escuro"
-          aria-label="Modo escuro"
-          aria-pressed={dark}
-          onClick={onToggleTheme}
-        >
-          <MdOutlineDarkMode size={20} />
-        </button>
-        <div className={styles.monthWrap} ref={profileRef}>
+            )}
+          </div>
+          <div className={styles.monthWrap} ref={a11yRef}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              title="Acessibilidade"
+              aria-label="Acessibilidade"
+              aria-haspopup="dialog"
+              aria-expanded={a11yOpen}
+              onClick={() => setA11yOpen((o) => !o)}
+            >
+              <GoGear size={19} />
+            </button>
+            {a11yOpen && (
+              <div className={`${styles.picker} ${styles.a11y}`} role="dialog" aria-label="Acessibilidade">
+                <div className={styles.a11yRow}>
+                  <span>Tamanho da letra</span>
+                  <div className={styles.a11yBtns}>
+                    <button
+                      type="button"
+                      disabled={prefs.fontStep <= 0}
+                      onClick={() => updatePrefs({ fontStep: Math.max(0, prefs.fontStep - 1) })}
+                      aria-label="Diminuir letra"
+                    >
+                      A−
+                    </button>
+                    <button
+                      type="button"
+                      disabled={prefs.fontStep >= FONT_STEPS.length - 1}
+                      onClick={() => updatePrefs({ fontStep: Math.min(FONT_STEPS.length - 1, prefs.fontStep + 1) })}
+                      aria-label="Aumentar letra"
+                    >
+                      A+
+                    </button>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={`${styles.a11yToggle} ${prefs.readable ? styles.a11yOn : ''}`}
+                  aria-pressed={prefs.readable}
+                  onClick={() => updatePrefs({ readable: !prefs.readable })}
+                >
+                  <b>Aa</b> Letra para dislexia
+                  <small>{prefs.readable ? 'Ligada' : 'Desligada'}</small>
+                </button>
+                <div className={styles.a11yRow}>
+                  <span>Cores</span>
+                </div>
+                <div className={styles.a11yPals}>
+                  {PALETTE_OPTIONS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`${styles.a11yPal} ${prefs.palette === p.id ? styles.a11yPalSel : ''}`}
+                      aria-pressed={prefs.palette === p.id}
+                      title={p.name}
+                      onClick={() => updatePrefs({ palette: p.id })}
+                    >
+                      <span className={styles.a11ySwatch} aria-hidden="true">
+                        {CHART_PALETTES[p.id].light.slice(0, 3).map((c) => (
+                          <i key={c} style={{ background: c }} />
+                        ))}
+                      </span>
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
           <button
             type="button"
-            className={`${styles.iconBtn} ${styles.profileBtn}`}
-            title={`${displayName} · Perfil`}
-            aria-label={`Perfil de ${displayName}`}
-            aria-expanded={profileOpen}
-            aria-haspopup="menu"
-            onClick={() => setProfileOpen((v) => !v)}
+            className={`${styles.iconBtn} ${dark ? styles.iconBtnOn : ''}`}
+            title="Modo escuro"
+            aria-label="Modo escuro"
+            aria-pressed={dark}
+            onClick={onToggleTheme}
           >
-            <CiUser size={22} />
+            <MdOutlineDarkMode size={20} />
           </button>
-          {profileOpen && (
-            <div className={styles.monthMenu} role="menu">
-              <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('income')}>
-                Minha renda por mês
-              </button>
-              {!demo && (
-                <>
-                  <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('password')}>
-                    Trocar senha
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={`${styles.profileMenuItem} ${styles.profileDanger}`}
-                    onClick={() => openDialog('delete')}
-                  >
-                    Excluir minha conta
-                  </button>
-                </>
-              )}
-            </div>
-          )}
+          <div className={styles.monthWrap} ref={profileRef}>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${styles.profileBtn}`}
+              title={`${displayName} · Perfil`}
+              aria-label={`Perfil de ${displayName}`}
+              aria-expanded={profileOpen}
+              aria-haspopup="menu"
+              onClick={() => setProfileOpen((v) => !v)}
+            >
+              <CiUser size={22} />
+            </button>
+            {profileOpen && (
+              <div className={styles.monthMenu} role="menu">
+                <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('income')}>
+                  Minha renda por mês
+                </button>
+                {!demo && (
+                  <>
+                    <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('password')}>
+                      Trocar senha
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={`${styles.profileMenuItem} ${styles.profileDanger}`}
+                      onClick={() => openDialog('delete')}
+                    >
+                      Excluir minha conta
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className={`${styles.iconBtn} ${styles.logout}`}
+            title="Sair da conta"
+            aria-label="Sair da conta"
+            onClick={logout}
+          >
+            <LuLogOut size={18} />
+          </button>
         </div>
-        <button
-          type="button"
-          className={`${styles.iconBtn} ${styles.logout}`}
-          title="Sair da conta"
-          aria-label="Sair da conta"
-          onClick={logout}
-        >
-          <LuLogOut size={18} />
-        </button>
       </div>
       <ProfileDialogs open={dialog} onClose={() => setDialog(null)} />
     </header>

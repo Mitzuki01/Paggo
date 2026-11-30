@@ -63,7 +63,7 @@ interface SignupPageProps {
  * A renda não é pedida aqui: ela fica no onboarding financeiro, que abre logo depois.
  */
 export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, onGoToLogin, googleProfile }) => {
-  const { register, loginWithGoogle, isEmailRegistered, isCpfRegistered } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
 
   const [step, setStep] = useState<Step>(googleProfile ? 2 : 1);
   const [google, setGoogle] = useState<GoogleProfile | null>(googleProfile ?? null);
@@ -178,17 +178,9 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
       focusFirstInvalid(STEP_FIELDS[1]);
       return;
     }
-    setSubmitting(true);
-    try {
-      if (await isEmailRegistered(cleanEmail)) {
-        setServerError((se) => ({ ...se, email: 'Já existe uma conta com esse e-mail.' }));
-        document.getElementById('signup-email')?.focus();
-        return;
-      }
-      setStep(2);
-    } finally {
-      setSubmitting(false);
-    }
+    // Não pergunta ao servidor se o e-mail já tem conta (isso deixava descobrir quem usa o Paggo).
+    // Se já tiver, o aviso vem no fim do cadastro, sem dizer se foi o e-mail ou o CPF.
+    setStep(2);
   };
 
   const handleStep2 = async (e: React.FormEvent) => {
@@ -203,12 +195,6 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
     const cpfDigits = onlyDigits(cpf);
     setSubmitting(true);
     try {
-      if (await isCpfRegistered(cpfDigits)) {
-        setServerError((se) => ({ ...se, cpf: 'Esse CPF já tem uma conta no Paggo.' }));
-        document.getElementById('signup-cpf')?.focus();
-        return;
-      }
-
       await register(normalizeName(name), google?.email ?? cleanEmail, google ? '' : password, {
         cpf: cpfDigits,
         birthDate: toIsoDate(birth),

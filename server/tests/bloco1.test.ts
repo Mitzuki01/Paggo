@@ -112,10 +112,20 @@ test('Fluxo ponta a ponta Bloco 1: cadastro -> login -> Google mock -> demo -> P
     assert.ok(!stored.cpfEncrypted.includes('52998224725'));
     assert.equal(decryptSensitive(stored.cpfEncrypted), '52998224725');
 
-    // 3. Check CPF duplicado via blind index
-    const cpfRes = await fetch(`${srv.baseUrl}/auth/check-cpf?cpf=52998224725`);
-    const cpfBody = (await cpfRes.json()) as { registered: boolean };
-    assert.equal(cpfBody.registered, true);
+    // 3. CPF duplicado é barrado pelo blind index, com a resposta genérica (sem dizer que foi o CPF)
+    const dupRes = await fetch(`${srv.baseUrl}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Outra Pessoa',
+        email: 'outra@paggo.com',
+        password: 'SenhaForte123',
+        cpf: '529.982.247-25',
+        birthDate: '2000-01-01',
+        provider: 'email',
+      }),
+    });
+    assert.equal(dupRes.status, 409);
 
     // 4. POST /api/onboarding com JWT
     const onbRes = await fetch(`${srv.baseUrl}/onboarding`, {

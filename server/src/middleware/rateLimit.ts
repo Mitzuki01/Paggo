@@ -33,10 +33,3 @@ export function rateLimit(options: { windowMs: number; max: number }): (req: Req
 
 /** Auth é o alvo de brute force: 10 tentativas/minuto por IP+endpoint. */
 export const authRateLimit = rateLimit({ windowMs: 60_000, max: 10 });
-
-/**
- * Check-email/check-cpf revelam existência de conta (enumeração).
- * A resposta booleana é mantida para a UX do cadastro, mas com limite
- * mais apertado (5/min) — varrer a base de e-mails/CPFs fica impraticável.
- */
-export const lookupRateLimit = rateLimit({ windowMs: 60_000, max: 5 });

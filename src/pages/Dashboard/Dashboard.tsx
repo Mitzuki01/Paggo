@@ -114,8 +114,6 @@ export function Dashboard({
 
   // Dados de mercado via Firecrawl (cache 30min no backend; falhas somem sem quebrar a tela)
   const [quotes, setQuotes] = useState<{ code: string; label: string; price: number; changePct: number }[]>([]);
-  // Preço atual no site oficial por serviço: { spotify: { 'Universitário': 12.9, ... }, ... }
-  const [subPrices, setSubPrices] = useState<Record<string, Record<string, number>>>({});
   // Manchetes de economia (Firecrawl) ou dicas locais quando o scraping falha
   const [news, setNews] = useState<{ items: { kind: 'noticia' | 'dica'; title: string; url?: string }[]; source: string }>({
     items: [],
@@ -127,16 +125,6 @@ export function Dashboard({
     apiRequest<{ quotes: { code: string; label: string; price: number; changePct: number }[] }>('/market/quotes')
       .then((res) => {
         if (active) setQuotes(res.quotes);
-      })
-      .catch(() => {});
-    apiRequest<{
-      services: { service: string; plans: { name: string; price: number }[] }[];
-    }>('/market/subscriptions')
-      .then((res) => {
-        if (!active) return;
-        const map: Record<string, Record<string, number>> = {};
-        for (const s of res.services) map[s.service] = Object.fromEntries(s.plans.map((p) => [p.name, p.price]));
-        setSubPrices(map);
       })
       .catch(() => {});
     apiRequest<{ items: { kind: 'noticia' | 'dica'; title: string; url?: string }[]; source: string }>('/market/news')
@@ -162,11 +150,16 @@ export function Dashboard({
   // Alerta do topo: categorias que passaram de 80% do teto (warn) ou estouraram (bad) — Slide 1 e 4
   const limitAlerts = buildLimitRows(categoryBudgets).filter((r) => r.status !== 'ok');
 
-  // Boletos do mais urgente (vencido há mais dias) ao mais distante
+  // Boletos do mais urgente (vencido há mais dias) ao mais distante; 3 cabem com o rodapé das assinaturas
   const bills = [...fixedBills]
     .sort((a, b) => billStatusText(a).days - billStatusText(b).days)
-    .slice(0, 4);
+    .slice(0, 3);
   const subsTotal = subscriptions.reduce((acc, s) => acc + (s.price || 0), 0);
+  // Dica do cartão Mercado hoje: a 1ª notícia/dica do servidor ou uma dica fixa (sem internet o cartão não fica vazio)
+  const tip: { kind: 'noticia' | 'dica'; title: string; url?: string } = news.items[0] ?? {
+    kind: 'dica',
+    title: 'Revise as assinaturas a cada 3 meses: os preços sobem sem aviso.',
+  };
 
   // Insight: a meta mais próxima de terminar com o valor semanal sugerido
   const focusGoal = [...goalTotals.active].sort((a, b) => a.left - b.left)[0];
@@ -243,6 +236,34 @@ export function Dashboard({
           </h1>
           <p className={styles.subtitle}>Sistema inteligente de análise financeira · {monthName}, num relance.</p>
         </div>
+        {/* Alerta de limite (80%+): na mesma linha da saudação, para não roubar uma fileira da grade */}
+        {limitAlerts.length > 0 && (
+          <div className={styles.alerts} role="alert" aria-live="polite">
+            {limitAlerts.slice(0, 2).map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                className={`${styles.alertCard} ${a.status === 'bad' ? styles.alertBad : ''}`}
+                onClick={onOpenLimits}
+                title="Ver os limites do mês"
+              >
+                <LuTriangleAlert size={18} aria-hidden="true" />
+                <span>
+                  <b>{a.label}</b>{' '}
+                  {a.status === 'bad'
+                    ? `estourou o limite (Passou ${brl(-a.left, 0)})`
+                    : `passou de 80% do limite (Sobrou ${brl(a.left, 0)})`}
+                </span>
+                <GoArrowRight size={15} aria-hidden="true" />
+              </button>
+            ))}
+            {limitAlerts.length > 2 && (
+              <button type="button" className={styles.alertMore} onClick={onOpenLimits}>
+                +{limitAlerts.length - 2} {limitAlerts.length - 2 === 1 ? 'categoria' : 'categorias'}
+              </button>
+            )}
+          </div>
+        )}
         <div className={styles.cta}>
           <button type="button" className={styles.btnSecondary} onClick={onNewTransaction}>
             <LuPlus size={17} /> Nova transação
@@ -252,35 +273,6 @@ export function Dashboard({
           </button>
         </div>
       </motion.section>
-
-      {/* Alerta de limite: card destacado no topo quando uma categoria passa de 80% do teto */}
-      {limitAlerts.length > 0 && (
-        <motion.section {...fade(0)} className={styles.alerts} role="alert" aria-live="polite">
-          {limitAlerts.slice(0, 3).map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              className={`${styles.alertCard} ${a.status === 'bad' ? styles.alertBad : ''}`}
-              onClick={onOpenLimits}
-              title="Ver os limites do mês"
-            >
-              <LuTriangleAlert size={18} aria-hidden="true" />
-              <span>
-                <b>{a.label}</b>{' '}
-                {a.status === 'bad'
-                  ? `estourou o limite (Passou ${brl(-a.left, 0)})`
-                  : `passou de 80% do limite (Sobrou ${brl(a.left, 0)})`}
-              </span>
-              <GoArrowRight size={15} aria-hidden="true" />
-            </button>
-          ))}
-          {limitAlerts.length > 3 && (
-            <button type="button" className={styles.alertMore} onClick={onOpenLimits}>
-              +{limitAlerts.length - 3} {limitAlerts.length - 3 === 1 ? 'categoria' : 'categorias'}
-            </button>
-          )}
-        </motion.section>
-      )}
 
       <section className={styles.bento}>
         {/* Saldo + evolução */}
@@ -416,26 +408,6 @@ export function Dashboard({
           </button>
         </motion.article>
 
-        {/* Mercado hoje: cotações via Firecrawl (cache 30min no backend) */}
-        {quotes.length > 0 && (
-          <motion.article {...fade(5)} className={`${styles.card} ${styles.insight}`}>
-            <span className={styles.insightTag}>
-              <TbWorld size={15} /> MERCADO HOJE
-            </span>
-            <ul className={styles.quoteList}>
-              {quotes.map((q) => (
-                <li key={q.code}>
-                  <span>{q.label}</span>
-                  <b>{brl(q.price, 2)}</b>
-                  <small className={q.changePct >= 0 ? styles.textOk : styles.textWarn}>
-                    {q.changePct >= 0 ? '▲' : '▼'} {Math.abs(q.changePct).toFixed(1)}%
-                  </small>
-                </li>
-              ))}
-            </ul>
-          </motion.article>
-        )}
-
         {/* Limites por categoria */}
         <motion.article {...fade(6)} className={`${styles.card} ${styles.listCard}`}>
           <header className={styles.cardHead}>
@@ -505,12 +477,12 @@ export function Dashboard({
           )}
         </motion.article>
 
-        {/* Boletos */}
-        <motion.article {...fade(8)} className={`${styles.card} ${styles.listCard}`}>
+        {/* Contas do mês: os boletos mais urgentes + resumo das assinaturas (antes eram dois cartões) */}
+        <motion.article {...fade(8)} className={`${styles.card} ${styles.listCard} ${styles.billsCard}`}>
           <header className={styles.cardHead}>
-            <h3>Boletos a vencer</h3>
+            <h3>Contas do mês</h3>
             <button type="button" className={styles.link} onClick={onOpenBills}>
-              Ver todos <GoArrowRight size={14} />
+              Ver todas <GoArrowRight size={14} />
             </button>
           </header>
           {bills.length === 0 && <p className={styles.empty}>Nenhum boleto cadastrado.</p>}
@@ -541,80 +513,64 @@ export function Dashboard({
               </div>
             );
           })}
-        </motion.article>
-
-        {/* Assinaturas */}
-        <motion.article {...fade(9)} className={`${styles.card} ${styles.listCard}`}>
-          <header className={styles.cardHead}>
-            <h3>Assinaturas</h3>
-            <button type="button" className={styles.link} onClick={onOpenBills}>
-              {brl(subsTotal)}/mês <GoArrowRight size={14} />
+          {/* Assinaturas no rodapé: logos + total por mês */}
+          {subscriptions.length > 0 && (
+            <button type="button" className={styles.subsFooter} onClick={onOpenBills} title="Ver as assinaturas">
+              <span className={styles.subsLogos} aria-hidden="true">
+                {subscriptions.slice(0, 4).map((s) => {
+                  const meta = SUB_ICONS[s.service] || { icon: LuSparkles, color: s.color || '#7c3aed' };
+                  const Icon = meta.icon;
+                  return (
+                    <span key={s.id} className={styles.subLogo}>
+                      <Icon size={16} color={meta.color} />
+                    </span>
+                  );
+                })}
+              </span>
+              <span className={styles.subsTotal}>
+                {subscriptions.length} {subscriptions.length === 1 ? 'assinatura' : 'assinaturas'}
+                <b>{brl(subsTotal)}/mês</b>
+              </span>
             </button>
-          </header>
-          <div className={styles.subs}>
-            {subscriptions.slice(0, 3).map((s) => {
-              const meta = SUB_ICONS[s.service] || { icon: LuSparkles, color: s.color || '#7c3aed' };
-              const Icon = meta.icon;
-              // Casa o plano pelo nome ("Netflix com anúncios" → "Padrão com anúncios")
-              const sitePlans = subPrices[s.service];
-              const sitePrice = sitePlans
-                ? Object.entries(sitePlans).find(([plan]) =>
-                    plan
-                      .split(' ')
-                      .some((w) => w.length >= 4 && s.name.toLowerCase().includes(w.toLowerCase())),
-                  )?.[1]
-                : undefined;
-              return (
-                <div key={s.id} className={styles.sub}>
-                  <span className={styles.subLogo}>
-                    <Icon size={20} color={meta.color} />
-                  </span>
-                  <b>{s.name.split(' ')[0]}</b>
-                  <small>{brl(s.price)}</small>
-                  {sitePrice != null && sitePrice !== s.price && (
-                    <small
-                      className={`${styles.sitePrice} ${sitePrice > s.price ? styles.textWarn : styles.textOk}`}
-                      title={`Preço atual no site oficial: ${brl(sitePrice)}`}
-                    >
-                      site {brl(sitePrice)}
-                    </small>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <div className={styles.row}>
-            <span className={styles.rowIcon} style={{ background: '#eab3081f' }}>
-              <LuSparkles size={17} color="#eab308" />
-            </span>
-            <div className={`${styles.rowText} ${styles.tip}`}>
-              Suas assinaturas somam {brl(subsTotal * 12, 0)} por ano. Revise as que você não usa.
-            </div>
-          </div>
+          )}
         </motion.article>
 
-        {/* Notícias & dicas: manchetes via Firecrawl; sem rede, cai para dicas educativas */}
-        {news.items.length > 0 && (
-          <motion.article {...fade(10)} className={`${styles.card} ${styles.listCard}`}>
-            <header className={styles.cardHead}>
-              <h3>{news.source === 'firecrawl' ? 'Notícias de economia' : 'Dicas'}</h3>
-            </header>
-            <ul className={styles.newsList}>
-              {news.items.slice(0, 4).map((item, i) => (
-                <li key={i}>
-                  <LuLightbulb size={14} aria-hidden="true" />
-                  {item.url ? (
-                    <a href={item.url} target="_blank" rel="noreferrer">
-                      {item.title}
-                    </a>
-                  ) : (
-                    <span>{item.title}</span>
-                  )}
+        {/* Mercado hoje + dica: cotações via Firecrawl (cache 30min) e uma dica/notícia (antes eram dois cartões) */}
+        <motion.article {...fade(9)} className={`${styles.card} ${styles.listCard} ${styles.marketCard}`}>
+          <header className={styles.cardHead}>
+            <h3>
+              <TbWorld size={16} aria-hidden="true" /> Mercado hoje
+            </h3>
+          </header>
+          {quotes.length > 0 ? (
+            <ul className={styles.quoteList}>
+              {quotes.slice(0, 3).map((q) => (
+                <li key={q.code}>
+                  <span>{q.label}</span>
+                  <b>{brl(q.price, 2)}</b>
+                  <small className={q.changePct >= 0 ? styles.textOk : styles.textWarn}>
+                    {q.changePct >= 0 ? '▲' : '▼'} {Math.abs(q.changePct).toFixed(1)}%
+                  </small>
                 </li>
               ))}
             </ul>
-          </motion.article>
-        )}
+          ) : (
+            <p className={styles.empty}>Cotações indisponíveis agora.</p>
+          )}
+          <div className={styles.tipBox}>
+            <LuLightbulb size={16} aria-hidden="true" />
+            <span>
+              <b>{tip.kind === 'noticia' ? 'NOTÍCIA' : 'DICA'}</b>
+              {tip.url ? (
+                <a href={tip.url} target="_blank" rel="noreferrer">
+                  {tip.title}
+                </a>
+              ) : (
+                tip.title
+              )}
+            </span>
+          </div>
+        </motion.article>
       </section>
 
       {aiPlan && <AiPlanModal actions={aiPlan.actions} loading={aiPlan.loading} blocked={aiPlan.blocked} onClose={() => setAiPlan(null)} />}

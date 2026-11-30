@@ -44,9 +44,10 @@ test('demo desligada (ENABLE_DEMO=false): /auth/demo responde 404 e login demo �
       assert.equal(login.status, 401);
     }
 
-    // check-email não revela a conta demo: responde como qualquer e-mail não cadastrado
+    // Não existe mais rota que diga se um e-mail tem conta (a demo inclusive)
     const check = await fetch(`${srv.baseUrl}/auth/check-email?email=${encodeURIComponent(DEMO_EMAIL)}`);
-    assert.equal(((await check.json()) as { registered: boolean }).registered, false);
+    assert.notEqual(check.status, 200);
+    assert.ok(!(await check.text()).includes('registered'));
   } finally {
     await srv.close();
   }

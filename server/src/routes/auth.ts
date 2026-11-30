@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { env, isGoogleMockAllowed } from '../config/env.js';
 import { DEMO_ALIAS_EMAIL, DEMO_EMAIL } from '../data/demoSeed.js';
 import { requireAuth, revokeToken, type AuthenticatedRequest } from '../middleware/auth.js';
-import { lookupRateLimit } from '../middleware/rateLimit.js';
 import { clearSessionCookie } from '../middleware/sessionCookie.js';
 import { toPublicUser, type UserStore } from '../repositories/userRepository.js';
 import {
@@ -126,36 +125,15 @@ async function verifyGoogleAccessToken(accessToken: string): Promise<GoogleProfi
   return { email: data.email.toLowerCase(), name: data.name || data.email.split('@')[0], sub: data.sub };
 }
 
+/** Resposta única do cadastro quando o e-mail ou o CPF já tem conta (não diz qual dos dois). */
+export const REGISTER_CONFLICT_MESSAGE =
+  'Não foi possível criar a conta com esses dados. Se você já tem conta no Paggo, entre ou use "Esqueci minha senha".';
+
 export function createAuthRouter(store: UserStore): Router {
   const router = Router();
 
-  router.get('/check-email', lookupRateLimit, async (req, res, next) => {
-    try {
-      const email = String(req.query.email ?? '').trim().toLowerCase();
-      if (!email) {
-        res.status(400).json({ error: 'E-mail é obrigatório.' });
-        return;
-      }
-      const existing = await store.findByEmail(email);
-      res.json({ registered: Boolean(existing) });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.get('/check-cpf', lookupRateLimit, async (req, res, next) => {
-    try {
-      const digits = String(req.query.cpf ?? '').replace(/\D/g, '');
-      if (digits.length !== 11) {
-        res.status(400).json({ error: 'CPF deve ter 11 dígitos.' });
-        return;
-      }
-      const existing = await store.findByCpfHash(hashIdentifier(digits));
-      res.json({ registered: Boolean(existing) });
-    } catch (err) {
-      next(err);
-    }
-  });
+  // Não existem mais GET /check-email e /check-cpf: respondiam "tem conta / não tem" para qualquer um,
+  // o que permitia descobrir quem usa o Paggo testando e-mails e CPFs (enumeração, LGPD).
 
   router.post('/register', async (req, res, next) => {
     try {
@@ -192,14 +170,13 @@ export function createAuthRouter(store: UserStore): Router {
         }
       }
 
-      if (email === DEMO_EMAIL || email === DEMO_ALIAS_EMAIL || (await store.findByEmail(email))) {
-        res.status(409).json({ error: 'Já existe uma conta com esse e-mail.' });
-        return;
-      }
-
+      // E-mail ou CPF já usado: a mesma resposta para os dois casos, sem dizer qual dado já existe
+      // (assim o cadastro não serve para descobrir se um e-mail ou CPF tem conta).
       const cpfHash = hashIdentifier(data.cpf);
-      if (await store.findByCpfHash(cpfHash)) {
-        res.status(409).json({ error: 'Esse CPF já tem uma conta no Paggo.' });
+      const emailTaken = email === DEMO_EMAIL || email === DEMO_ALIAS_EMAIL || Boolean(await store.findByEmail(email));
+      const cpfTaken = Boolean(await store.findByCpfHash(cpfHash));
+      if (emailTaken || cpfTaken) {
+        res.status(409).json({ error: REGISTER_CONFLICT_MESSAGE });
         return;
       }
 
