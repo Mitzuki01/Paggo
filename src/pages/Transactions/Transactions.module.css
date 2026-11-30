@@ -128,7 +128,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6em;
+  /* fonte grande/tela estreita: o link "ver todos" desce em vez de estourar o cartão */
+  flex-wrap: wrap;
+  gap: 0.2em 0.6em;
 }
 
 .cardHead h2 {
@@ -191,6 +193,8 @@
 
 .search {
   flex: 1 1 16em;
+  /* sem min-width:0 o min-content do input (~16em) impede o flex de encolher e estoura a tela */
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.6em;
@@ -226,6 +230,7 @@
 
 .seg button {
   flex: 1;
+  min-width: 0;
   padding: 0.5em 0.9em;
   border: none;
   border-radius: 0.6em;
@@ -548,7 +553,7 @@
 
 .kindSwitch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.4em;
   padding: 0.25em;
   border-radius: 0.9em;
@@ -556,6 +561,7 @@
 }
 
 .kindSwitch button {
+  min-width: 0;
   padding: 0.55em;
   border: none;
   border-radius: 0.7em;
@@ -788,7 +794,9 @@
 .donut {
   display: flex;
   align-items: center;
-  gap: 1.1em;
+  /* tela estreita/fonte grande: a legenda desce para baixo do gráfico em vez de estourar */
+  flex-wrap: wrap;
+  gap: 0.6em 1.1em;
   margin-top: 0.9em;
 }
 
@@ -945,18 +953,18 @@
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: 1.5em;
   z-index: 60;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 12px;
-  max-width: calc(100vw - 32px);
-  padding: 10px 10px 10px 16px;
-  border-radius: 14px;
+  gap: 0.75em;
+  max-width: calc(100vw - 2em);
+  padding: 0.625em 0.625em 0.625em 1em;
+  border-radius: 0.9em;
   background: #17122b;
   color: #fff;
-  font-size: 14px;
+  font-size: 0.875em;
   font-weight: 600;
   box-shadow: 0 16px 40px rgba(23, 18, 43, 0.35);
   animation: popIn 0.18s ease-out;
@@ -965,10 +973,10 @@
 .toast button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
+  gap: 0.375em;
+  padding: 0.375em 0.625em;
   border: none;
-  border-radius: 9px;
+  border-radius: 0.55em;
   background: rgba(255, 255, 255, 0.12);
   color: #e9d5ff;
   font-weight: 700;
@@ -977,7 +985,7 @@
 }
 
 .toast .toastClose {
-  padding: 6px;
+  padding: 0.375em;
   color: #fff;
   background: transparent;
 }
@@ -1022,8 +1030,9 @@
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    margin: 0 -16px 1em;
-    padding: 0 16px 4px;
+    /* Sangra até a borda da tela: usa o mesmo recuo lateral da casca (--side = 20px aqui) */
+    margin: 0 calc(-1 * var(--side)) 1em;
+    padding: 0 var(--side) 4px;
     scrollbar-width: none;
   }
 
@@ -1089,7 +1098,7 @@
   }
 
   .toast {
-    bottom: 92px;
+    bottom: 5.75em;
   }
 }
 
@@ -1097,11 +1106,11 @@
 .merchantBtn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  gap: 0.3em;
+  font-size: 0.75em;
   font-weight: 700;
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: 0.375em 0.625em;
+  border-radius: 0.5em;
   border: 1px solid var(--insight-border, rgba(124,58,237,.3));
   background: transparent;
   color: inherit;
@@ -1115,8 +1124,8 @@
 }
 
 .merchantFound {
-  margin: 6px 0 0;
-  font-size: 12.5px;
+  margin: 0.375em 0 0;
+  font-size: 0.78em;
   opacity: 0.85;
 }
 

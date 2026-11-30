@@ -28,7 +28,8 @@ export function MonthCompare({ prevName, monthName, prevIn, prevOut, totalIn, to
       <h2 id="ins-compare" className={styles.panelTitle} title={hint}>
         Comparado com {prevName}
       </h2>
-      <table className={styles.compare}>
+      <div className={styles.tableScroll}>
+        <table className={styles.compare}>
         <thead>
           <tr>
             <th aria-label="O quê" />
@@ -53,7 +54,8 @@ export function MonthCompare({ prevName, monthName, prevIn, prevOut, totalIn, to
             );
           })}
         </tbody>
-      </table>
+        </table>
+      </div>
       <p className={`${styles.compareNote} ${outDiff <= 0 ? styles.okText : styles.warnText}`}>
         {Math.abs(outDiff) < 0.005
           ? `Você gastou o mesmo que em ${prevName}.`

@@ -9,35 +9,35 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 16px;
+  gap: 1em;
   flex-wrap: wrap;
-  margin: 10px 0 22px;
+  margin: 0.625em 0 1.375em;
 }
 
 .title {
-  font-size: 30px;
+  font-size: 1.875em;
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
 .subtitle {
-  margin-top: 4px;
+  margin-top: 0.25em;
   color: var(--muted);
 }
 
 .cta {
   display: flex;
-  gap: 10px;
+  gap: 0.625em;
 }
 
 .btnPrimary,
 .btnSecondary {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 18px;
-  border-radius: 12px;
-  font-size: 14px;
+  gap: 0.5em;
+  padding: 0.75em 1.125em;
+  border-radius: 0.75em;
+  font-size: 0.875em;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.1s, filter 0.2s, border-color 0.2s;
@@ -74,20 +74,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin: -6px 0 18px;
+  gap: 0.625em;
+  margin: -0.375em 0 1.125em;
 }
 
 .alertCard {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 11px 16px;
-  border-radius: 14px;
+  gap: 0.5625em;
+  padding: 0.6875em 1em;
+  border-radius: 0.875em;
   border: 1px solid #f59e0b66;
   background: #f59e0b1a;
   color: var(--text);
-  font-size: 14px;
+  font-size: 0.875em;
   cursor: pointer;
   transition: transform 0.1s, filter 0.2s;
 }
@@ -116,14 +116,14 @@
 
 .alertCard:focus-visible {
   outline: 3px solid #f59e0b;
-  outline-offset: 2px;
+  outline-offset: 0.125em;
 }
 
 .alertMore {
   border: none;
   background: none;
-  padding: 0 4px;
-  font-size: 13px;
+  padding: 0 0.25em;
+  font-size: 0.8125em;
   font-weight: 700;
   color: var(--link);
   cursor: pointer;
@@ -138,14 +138,14 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-rows: minmax(186px, auto);
-  gap: 18px;
+  gap: 1.125em;
 }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 22px;
+  border-radius: 1.25em;
+  padding: 1.375em;
   box-shadow: var(--card-shadow);
   min-width: 0;
 }
@@ -158,9 +158,9 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  min-height: 390px;
-  padding: 26px;
-  border-radius: 18px;
+  min-height: 24.375em;
+  padding: 1.625em;
+  border-radius: 1.125em;
   color: #fff;
   background:
     radial-gradient(circle at 92% 8%, rgba(236, 72, 153, 0.35), transparent 45%),
@@ -175,15 +175,15 @@
 .balanceLabel {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 0.5em;
+  font-size: 0.875em;
   font-weight: 600;
   opacity: 0.9;
 }
 
 .balanceValue {
-  margin: 6px 0;
-  font-size: clamp(36px, 4vw, 50px);
+  margin: 0.375em 0;
+  font-size: clamp(2.25em, 4vw, 3.125em);
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -192,13 +192,13 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 0.625em;
 }
 
 .balanceChart {
   flex: 1;
-  min-height: 170px;
-  margin: 16px -8px -6px;
+  min-height: 10.625em;
+  margin: 1em -0.5em -0.375em;
 }
 
 .toneSoft {
@@ -209,13 +209,15 @@
 .savings {
   display: flex;
   align-items: center;
-  gap: 18px;
+  /* tela estreita/fonte grande: o texto desce para baixo da rosquinha */
+  flex-wrap: wrap;
+  gap: 0.25em 1.125em;
 }
 
 .ring {
   position: relative;
-  width: 108px;
-  height: 108px;
+  width: 6.75em;
+  height: 6.75em;
   flex: none;
 }
 
@@ -230,15 +232,15 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 26px;
+  font-size: 1.625em;
   font-weight: 800;
 }
 
 .savingsLabel {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
+  gap: 0.375em;
+  font-size: 0.875em;
   font-weight: 600;
   color: var(--muted);
 }
@@ -248,8 +250,8 @@
 }
 
 .savingsText {
-  margin-top: 6px;
-  font-size: 15px;
+  margin-top: 0.375em;
+  font-size: 0.9375em;
   line-height: 1.45;
 }
 
@@ -274,16 +276,16 @@
 .insightTag {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: 0.375em;
+  font-size: 0.75em;
   font-weight: 800;
   letter-spacing: 0.03em;
   color: var(--insight-tag);
 }
 
 .insight p {
-  margin: 10px 0 14px;
-  font-size: 15px;
+  margin: 0.625em 0 0.875em;
+  font-size: 0.9375em;
   line-height: 1.5;
 }
 
@@ -293,9 +295,9 @@
 
 .insightBtn {
   border: none;
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-size: 13px;
+  padding: 0.5em 0.75em;
+  border-radius: 0.625em;
+  font-size: 0.8125em;
   font-weight: 700;
   color: var(--insight-btn-text);
   background: var(--insight-btn-bg);
@@ -307,12 +309,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
+  /* fonte grande/tela estreita: o link desce em vez de estourar o cartão */
+  flex-wrap: wrap;
+  gap: 0.125em 0.625em;
+  margin-bottom: 0.875em;
 }
 
 .cardHead h3 {
-  font-size: 16px;
+  font-size: 1em;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -321,11 +325,11 @@
 .linkStatic {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.25em;
   border: none;
   background: none;
   padding: 0;
-  font-size: 13px;
+  font-size: 0.8125em;
   font-weight: 700;
   color: var(--link);
   white-space: nowrap;
@@ -344,26 +348,26 @@
 .link:focus-visible,
 .insightBtn:focus-visible {
   outline: 3px solid #8b5cf6;
-  outline-offset: 2px;
+  outline-offset: 0.125em;
 }
 
 .cat {
-  margin-bottom: 13px;
+  margin-bottom: 0.8125em;
 }
 
 .catHead {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 7px;
-  font-size: 13.5px;
+  margin-bottom: 0.4375em;
+  font-size: 0.8438em;
   font-weight: 600;
 }
 
 .catHead span {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5em;
 }
 
 .catHead small {
@@ -371,8 +375,8 @@
 }
 
 .bar {
-  height: 8px;
-  border-radius: 99px;
+  height: 0.5em;
+  border-radius: 6.1875em;
   overflow: hidden;
   background: var(--track);
 }
@@ -380,15 +384,17 @@
 .bar span {
   display: block;
   height: 100%;
-  border-radius: 99px;
+  border-radius: 6.1875em;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 9px 0;
-  font-size: 14px;
+  /* tela estreita/fonte grande: valor/botão caem para a linha de baixo em vez de estourar */
+  flex-wrap: wrap;
+  gap: 0.125em 0.75em;
+  padding: 0.5625em 0;
+  font-size: 0.875em;
 }
 
 .row + .row {
@@ -412,14 +418,14 @@
 
 .rowButton:focus-visible {
   outline: 3px solid #8b5cf6;
-  outline-offset: 2px;
-  border-radius: 10px;
+  outline-offset: 0.125em;
+  border-radius: 0.625em;
 }
 
 .rowIcon {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
+  width: 2.25em;
+  height: 2.25em;
+  border-radius: 0.6875em;
   display: grid;
   place-items: center;
   flex: none;
@@ -436,7 +442,7 @@
 
 .rowText small {
   display: block;
-  font-size: 12px;
+  font-size: 0.75em;
   font-weight: 500;
   color: var(--muted);
 }
@@ -460,36 +466,36 @@
 }
 
 .tip {
-  font-size: 13px;
+  font-size: 0.8125em;
   font-weight: 600;
   white-space: normal;
 }
 
 .empty {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875em;
 }
 
 .subs {
   display: flex;
-  gap: 10px;
-  margin-bottom: 6px;
+  gap: 0.625em;
+  margin-bottom: 0.375em;
 }
 
 .sub {
   flex: 1;
   min-width: 0;
-  padding: 12px 8px;
-  border-radius: 14px;
+  padding: 0.75em 0.5em;
+  border-radius: 0.875em;
   text-align: center;
   background: var(--soft);
 }
 
 .subLogo {
-  width: 36px;
-  height: 36px;
-  margin: 0 auto 8px;
-  border-radius: 10px;
+  width: 2.25em;
+  height: 2.25em;
+  margin: 0 auto 0.5em;
+  border-radius: 0.625em;
   display: grid;
   place-items: center;
   background: var(--surface);
@@ -497,14 +503,14 @@
 
 .sub b {
   display: block;
-  font-size: 13px;
+  font-size: 0.8125em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .sub small {
-  font-size: 12px;
+  font-size: 0.75em;
   color: var(--muted);
 }
 
@@ -522,7 +528,7 @@
 
 @media (max-width: 620px) {
   .title {
-    font-size: 24px;
+    font-size: 1.5em;
   }
 
   .cta {
@@ -533,7 +539,7 @@
   .btnSecondary {
     flex: 1;
     justify-content: center;
-    padding: 12px 10px;
+    padding: 0.75em 0.625em;
   }
 
   .bento {
@@ -542,16 +548,16 @@
 
   .balance {
     grid-column: span 1;
-    min-height: 340px;
+    min-height: 21.25em;
   }
 
   .savings {
-    gap: 14px;
+    gap: 0.875em;
   }
 
   .ring {
-    width: 96px;
-    height: 96px;
+    width: 6em;
+    height: 6em;
   }
 }
 
@@ -564,7 +570,7 @@
   }
 
   .hello {
-    margin: 4px 0 16px;
+    margin: 0.25em 0 1em;
     flex: none;
   }
 
@@ -575,7 +581,7 @@
     /* Pisos mínimos: com pouco espaço (ex.: banner de verificação visível) a página
        passa a rolar dentro de .main em vez de sobrepor os cartões. */
     grid-template-rows: minmax(148px, 1fr) minmax(148px, 1fr) minmax(240px, 1.8fr);
-    gap: 16px;
+    gap: 1em;
   }
 
   .card,
@@ -606,71 +612,71 @@
   }
 
   .ring {
-    width: clamp(76px, 11vh, 112px);
-    height: clamp(76px, 11vh, 112px);
+    width: clamp(4.75em, 11vh, 7em);
+    height: clamp(4.75em, 11vh, 7em);
   }
 }
 
 /* Notebooks com tela mais baixa (ex.: 1366×768): tudo um pouco mais compacto */
 @media (min-width: 1181px) and (min-height: 640px) and (max-height: 940px) {
   .title {
-    font-size: 24px;
+    font-size: 1.5em;
   }
 
   .subtitle {
-    font-size: 14px;
+    font-size: 0.875em;
   }
 
   .btnPrimary,
   .btnSecondary {
-    padding: 10px 16px;
+    padding: 0.625em 1em;
   }
 
   .card {
-    padding: 16px 18px;
+    padding: 1em 1.125em;
   }
 
   .balance {
-    padding: 20px 22px;
+    padding: 1.25em 1.375em;
   }
 
   .balanceValue {
-    font-size: 40px;
-    margin: 2px 0 4px;
+    font-size: 2.5em;
+    margin: 0.125em 0 0.25em;
   }
 
   .balanceChart {
-    margin-top: 8px;
+    margin-top: 0.5em;
   }
 
   .savingsText,
   .insight p {
-    font-size: 13.5px;
+    font-size: 0.8438em;
   }
 
   .insight p {
-    margin: 4px 0 6px;
+    margin: 0.25em 0 0.375em;
   }
 
   .ring b {
-    font-size: 20px;
+    font-size: 1.25em;
   }
 
   .cardHead {
-    margin-bottom: 8px;
+    margin-bottom: 0.5em;
   }
 
   .cat {
-    margin-bottom: 9px;
+    margin-bottom: 0.5625em;
   }
 
   .catHead {
-    margin-bottom: 5px;
-    font-size: 13px;
+    margin-bottom: 0.3125em;
+    font-size: 0.8125em;
   }
 
   .bar {
-    height: 7px;
+    height: 0.4375em;
   }
 
   .bento {
@@ -679,28 +685,28 @@
   }
 
   .row {
-    padding: 4px 0;
-    font-size: 13px;
+    padding: 0.25em 0;
+    font-size: 0.8125em;
   }
 
   .rowIcon {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
+    width: 2em;
+    height: 2em;
+    border-radius: 0.625em;
   }
 
   .rowText small {
-    font-size: 11.5px;
+    font-size: 0.7188em;
   }
 
   .sub {
-    padding: 8px 6px;
+    padding: 0.5em 0.375em;
   }
 
   .subLogo {
-    width: 30px;
-    height: 30px;
-    margin-bottom: 4px;
+    width: 1.875em;
+    height: 1.875em;
+    margin-bottom: 0.25em;
   }
 }
 
@@ -715,17 +721,17 @@
 /* Mercado hoje: cotações via Firecrawl */
 .quoteList {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 0.625em 0 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 0.5em;
 }
 
 .quoteList li {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 0.5em;
+  font-size: 0.875em;
 }
 
 .quoteList li span {
@@ -737,7 +743,7 @@
 }
 
 .sitePrice {
-  font-size: 11px;
+  font-size: 0.6875em;
   font-weight: 700;
 }
 
@@ -747,20 +753,20 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 0.625em;
 }
 
 .newsList li {
   display: flex;
-  gap: 8px;
+  gap: 0.5em;
   align-items: flex-start;
-  font-size: 13.5px;
+  font-size: 0.8438em;
   line-height: 1.4;
 }
 
 .newsList svg {
   flex: none;
-  margin-top: 2px;
+  margin-top: 0.125em;
   color: var(--insight-tag);
 }
 
@@ -777,10 +783,10 @@
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text);
-  font-size: 12px;
+  font-size: 0.75em;
   font-weight: 700;
-  padding: 5px 10px;
-  border-radius: 999px;
+  padding: 0.3125em 0.625em;
+  border-radius: 62.4375em;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -798,14 +804,14 @@
 .verifyBanner {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625em;
   flex-wrap: wrap;
   background: rgba(240, 173, 78, 0.12);
   border: 1px solid rgba(240, 173, 78, 0.35);
-  border-radius: 14px;
-  padding: 10px 16px;
-  margin-bottom: 14px;
-  font-size: 14px;
+  border-radius: 0.875em;
+  padding: 0.625em 1em;
+  margin-bottom: 0.875em;
+  font-size: 0.875em;
   font-weight: 600;
 }
 
@@ -814,9 +820,9 @@
   background: #7c3aed;
   color: #fff;
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125em;
   font-weight: 700;
-  padding: 6px 14px;
-  border-radius: 999px;
+  padding: 0.375em 0.875em;
+  border-radius: 62.4375em;
   cursor: pointer;
 }

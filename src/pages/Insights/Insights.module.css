@@ -59,7 +59,7 @@
 
 .heroRow {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.8em;
   margin: 1em 0;
 }
@@ -186,18 +186,28 @@
 /* ---------- Comparação e onde mais gastou ---------- */
 .duo {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.9em;
 }
 
-.panel {
+.card.panel {
   flex-direction: column;
+  /* o .card base usa align-items:flex-start (linha com selo) e vem depois no arquivo;
+     em coluna o certo é esticar, senão filhos como a tabela sobredimensionam o cartão */
+  align-items: stretch;
   gap: 0.5em;
 }
 
 .panelTitle {
   font-size: 1.25em;
   font-weight: 800;
+}
+
+/* A tabela rola dentro do cartão quando não cabe (fonte grande/tela estreita) */
+.tableScroll {
+  overflow-x: auto;
+  margin: 0 -0.4em;
+  padding: 0 0.4em;
 }
 
 .compare {
@@ -248,7 +258,9 @@
 .topRow {
   display: flex;
   justify-content: space-between;
-  gap: 1em;
+  /* fonte grande/tela estreita: o valor desce para baixo do nome */
+  flex-wrap: wrap;
+  gap: 0.1em 1em;
   font-weight: 700;
 }
 
@@ -393,6 +405,8 @@
 
 .tips li {
   align-items: center;
+  /* fonte grande/tela estreita: o link desce para baixo do texto */
+  flex-wrap: wrap;
   font-size: 1.02em;
 }
 
@@ -457,7 +471,8 @@
   .hero,
   .duo,
   .alerts {
-    grid-template-columns: 1fr;
+    /* minmax(0,1fr): o min-content da tabela de comparação não pode alargar o cartão */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

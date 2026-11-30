@@ -1,8 +1,8 @@
 .topNav {
   display: flex;
   align-items: center;
-  gap: 24px;
-  min-height: 76px;
+  gap: 1.5em;
+  min-height: 4.75em;
   flex-wrap: wrap;
   flex: none;
   /* Fica presa no topo quando a página rola (Transações, celular e tablet).
@@ -11,22 +11,22 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  margin: 0 calc(-1 * var(--side, 24px));
-  padding: 0 var(--side, 24px);
+  margin: 0 calc(-1 * var(--side, 1.5em));
+  padding: 0 var(--side, 1.5em);
   background: var(--bg);
 }
 
 .logo {
-  height: 32px;
+  height: 2em;
   width: auto;
   display: block;
 }
 
 .tabs {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
+  gap: 0.25em;
+  padding: 0.25em;
+  border-radius: 0.875em;
   border: 1px solid var(--border);
   background: var(--surface);
 }
@@ -34,13 +34,13 @@
 .tab {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
+  gap: 0.5em;
+  padding: 0.5625em 1em;
   border: none;
-  border-radius: 10px;
+  border-radius: 0.625em;
   background: transparent;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875em;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s, color 0.2s;
@@ -60,23 +60,23 @@
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625em;
 }
 
 .iconBtn {
   position: relative;
-  height: 42px;
-  min-width: 42px;
-  padding: 0 12px;
+  height: 2.625em;
+  min-width: 2.625em;
+  padding: 0 0.75em;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  border-radius: 12px;
+  gap: 0.5em;
+  border-radius: 0.75em;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-size: 14px;
+  font-size: 0.875em;
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.2s, background-color 0.2s;
@@ -94,7 +94,7 @@
 
 /* Perfil: mesmo tamanho dos outros botões, nome aparece ao passar o mouse */
 .profileBtn {
-  width: 42px;
+  width: 2.625em;
   padding: 0;
   color: #7c3aed;
   background: var(--soft);
@@ -105,7 +105,7 @@
 .pickerNav:focus-visible,
 .pickerMonth:focus-visible {
   outline: 3px solid #8b5cf6;
-  outline-offset: 2px;
+  outline-offset: 0.125em;
 }
 
 .calendarIcon {
@@ -118,10 +118,10 @@
 
 .dot {
   position: absolute;
-  top: 9px;
-  right: 10px;
-  width: 8px;
-  height: 8px;
+  top: 0.5625em;
+  right: 0.625em;
+  width: 0.5em;
+  height: 0.5em;
   border-radius: 50%;
   background: #d946ef;
   border: 2px solid var(--surface);
@@ -138,12 +138,12 @@
 
 .picker {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 0.5em);
   left: 0;
   z-index: 30;
-  width: 272px;
-  padding: 14px;
-  border-radius: 18px;
+  width: 17em;
+  padding: 0.875em;
+  border-radius: 1.125em;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -162,20 +162,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 0.75em;
 }
 
 .pickerHead b {
-  font-size: 15px;
+  font-size: 0.9375em;
   font-weight: 800;
 }
 
 .pickerNav {
-  width: 32px;
-  height: 32px;
+  width: 2em;
+  height: 2em;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 0.625em;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -194,16 +194,16 @@
 .pickerGrid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 0.375em;
 }
 
 .pickerMonth {
-  padding: 10px 0;
-  border-radius: 11px;
+  padding: 0.625em 0;
+  border-radius: 0.6875em;
   border: 1px solid transparent;
   background: var(--soft);
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 0.8438em;
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.15s, background-color 0.15s;
@@ -238,16 +238,16 @@
 /* Notebooks menores e janelas médias: tudo mais justo para o menu caber em uma linha */
 @media (max-width: 1320px) {
   .topNav {
-    gap: 14px;
+    gap: 0.875em;
   }
 
   .tab {
-    padding: 9px 12px;
-    gap: 6px;
+    padding: 0.5625em 0.75em;
+    gap: 0.375em;
   }
 
   .actions {
-    gap: 8px;
+    gap: 0.5em;
   }
 
   .monthLong {
@@ -265,16 +265,16 @@
   }
 
   .tab {
-    padding: 9px 14px;
+    padding: 0.5625em 0.875em;
   }
 }
 
 @media (max-width: 980px) {
   .topNav {
-    gap: 14px;
-    padding-top: 14px;
+    gap: 0.875em;
+    padding-top: 0.875em;
     /* respiro entre as abas e o conteúdo que passa por baixo ao rolar */
-    padding-bottom: 10px;
+    padding-bottom: 0.625em;
   }
 
   .tabs {
@@ -284,6 +284,8 @@
 
   .tab {
     flex: 1;
+    /* min-width:0: em fonte grande o min-content da aba não pode empurrar a fileira para fora */
+    min-width: 0;
     justify-content: center;
   }
 
@@ -295,10 +297,10 @@
 
 @media (max-width: 620px) {
   .topNav {
-    gap: 10px;
+    gap: 0.625em;
     /* no celular o respiro dos lados vem do --side do HomeLayout (20px) */
-    margin: 0 calc(-1 * var(--side, 20px));
-    padding: 14px var(--side, 20px) 10px;
+    margin: 0 calc(-1 * var(--side, 1.25em));
+    padding: 0.875em var(--side, 1.25em) 0.625em;
   }
 
   .tab span,
@@ -307,22 +309,25 @@
   }
 
   .actions {
-    gap: 6px;
+    gap: 0.375em;
+    /* fonte grande + tela estreita: os botões caem para uma segunda linha em vez de estourar */
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .iconBtn {
-    height: 38px;
-    min-width: 38px;
-    padding: 0 9px;
+    height: 2.375em;
+    min-width: 2.375em;
+    padding: 0 0.5625em;
   }
 
   .profileBtn {
-    width: 38px;
+    width: 2.375em;
     padding: 0;
   }
 
   .logo {
-    height: 26px;
+    height: 1.625em;
   }
 
   .hideSm {
@@ -340,31 +345,31 @@
 .a11y {
   left: auto;
   right: 0;
-  width: 240px;
+  width: 15em;
 }
 
 .a11yRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
-  font-size: 13px;
+  margin-bottom: 0.625em;
+  font-size: 0.8125em;
   font-weight: 700;
 }
 
 .a11yBtns {
   display: flex;
-  gap: 6px;
+  gap: 0.375em;
 }
 
 .a11yBtns button {
-  min-width: 40px;
-  padding: 7px 10px;
-  border-radius: 10px;
+  min-width: 2.5em;
+  padding: 0.4375em 0.625em;
+  border-radius: 0.625em;
   border: 1px solid var(--border);
   background: var(--soft);
   color: var(--text);
-  font-size: 14px;
+  font-size: 0.875em;
   font-weight: 800;
   cursor: pointer;
 }
@@ -382,14 +387,14 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 9px 11px;
-  margin-bottom: 12px;
-  border-radius: 11px;
+  gap: 0.5625em;
+  padding: 0.5625em 0.6875em;
+  margin-bottom: 0.75em;
+  border-radius: 0.6875em;
   border: 1px solid var(--border);
   background: var(--soft);
   color: var(--text);
-  font-size: 13px;
+  font-size: 0.8125em;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -397,7 +402,7 @@
 
 .a11yToggle b {
   font-family: 'Lexend', 'Manrope', sans-serif;
-  font-size: 15px;
+  font-size: 0.9375em;
   color: #7c3aed;
 }
 
@@ -414,20 +419,20 @@
 .a11yPals {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 0.375em;
 }
 
 .a11yPal {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
-  padding: 8px 9px;
-  border-radius: 10px;
+  gap: 0.3125em;
+  padding: 0.5em 0.5625em;
+  border-radius: 0.625em;
   border: 1px solid var(--border);
   background: var(--soft);
   color: var(--text);
-  font-size: 11px;
+  font-size: 0.6875em;
   font-weight: 600;
   cursor: pointer;
 }
@@ -443,24 +448,24 @@
 
 .a11ySwatch {
   display: flex;
-  gap: 3px;
+  gap: 0.1875em;
 }
 
 .a11ySwatch i {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
+  width: 0.875em;
+  height: 0.875em;
+  border-radius: 0.25em;
 }
 
 /* Menu do perfil (LGPD: sair/excluir conta) */
 .monthMenu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 0.5em);
   right: 0;
   z-index: 30;
-  min-width: 200px;
-  padding: 6px;
-  border-radius: 14px;
+  min-width: 12.5em;
+  padding: 0.375em;
+  border-radius: 0.875em;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -476,10 +481,10 @@
   color: inherit;
   text-align: left;
   font: inherit;
-  font-size: 14px;
+  font-size: 0.875em;
   font-weight: 600;
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 0.625em 0.75em;
+  border-radius: 0.625em;
   cursor: pointer;
 }
 
@@ -492,9 +497,9 @@
 }
 
 .reminderItem {
-  font-size: 13px;
-  padding: 9px 12px;
-  border-radius: 10px;
+  font-size: 0.8125em;
+  padding: 0.5625em 0.75em;
+  border-radius: 0.625em;
   background: rgba(240, 173, 78, 0.12);
 }
 
@@ -503,7 +508,7 @@
 }
 
 .reminderEmpty {
-  font-size: 13px;
+  font-size: 0.8125em;
   opacity: 0.75;
-  padding: 10px 12px;
+  padding: 0.625em 0.75em;
 }
