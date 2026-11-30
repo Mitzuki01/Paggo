@@ -26,6 +26,8 @@ export interface StoredTransaction {
 
 export type TransactionInput = Omit<StoredTransaction, 'id' | 'originId' | 'recurring'> & {
   recurring?: boolean;
+  /** Template recorrente de origem (só nas cópias) — preservado no envio da lista inteira. */
+  originId?: string;
   accountId?: string | null;
   /** ID externo do extrato (import) — usado para deduplicar reimportações. */
   externalId?: string;
@@ -71,6 +73,7 @@ function mapRow(row: PrismaTransactionRow): StoredTransaction {
     impulse: row.impulse,
     recurring: row.recurring,
     originId: row.originId ?? undefined,
+    externalId: row.externalId ?? undefined,
   };
 }
 
@@ -169,9 +172,26 @@ export class PrismaTransactionStore implements TransactionStore {
 
     await this.prisma.$transaction(async (tx) => {
       await tx.transaction.deleteMany({ where: { userId } });
+      // Mantém o ID que o app mandou (editar/apagar por ele continua funcionando).
+      // Depois do deleteMany, um ID que ainda existe é de outra pessoa: esse o banco gera de novo.
+      const sent = items.map((t) => t.id).filter((id): id is string => Boolean(id));
+      const taken = new Set(
+        sent.length
+          ? (await tx.transaction.findMany({ where: { id: { in: sent } }, select: { id: true } })).map((r) => r.id)
+          : [],
+      );
+      const used = new Set<string>();
+      const keepId = (id?: string) => {
+        if (!id || taken.has(id) || used.has(id)) return undefined;
+        used.add(id);
+        return id;
+      };
       if (items.length) {
         await tx.transaction.createMany({
           data: items.map((t) => ({
+            id: keepId(t.id),
+            originId: t.originId ?? null,
+            externalId: t.externalId ?? null,
             userId,
             accountId,
             categoryId: ids.get(t.category) ?? null,

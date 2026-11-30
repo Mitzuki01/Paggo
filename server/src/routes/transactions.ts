@@ -37,6 +37,10 @@ const transactionSchema = z.object({
   id: z.string().trim().min(1).max(64).optional(),
   /** Conta bancária do lançamento (multi-contas); vazio = conta principal. */
   accountId: z.string().trim().min(1).max(64).nullable().optional(),
+  /** Cópia de um recorrente: id do template (evita duplicar ao reenviar a lista). */
+  originId: z.string().trim().min(1).max(64).optional(),
+  /** ID do extrato importado (evita reimportar a mesma linha). */
+  externalId: z.string().trim().min(1).max(200).optional(),
 });
 
 const bulkSchema = z.object({ items: z.array(transactionSchema.extend({ id: z.string().optional() })).max(5000) });
