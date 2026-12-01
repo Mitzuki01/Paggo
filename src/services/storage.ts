@@ -73,3 +73,26 @@ export function removeItem(key: string) {
     /* opcional */
   }
 }
+
+/**
+ * Dados sensíveis que NÃO podem sobrar no navegador depois do logout:
+ * contas cadastradas localmente (perfis com salário, boletos, metas) e os
+ * caches por usuário (transações, rascunho do onboarding). Em computador
+ * compartilhado, qualquer um abriria o DevTools e leria tudo.
+ * Preferências de interface (tema, letra, página) e o e-mail lembrado ficam.
+ */
+export function clearSensitiveLocalData() {
+  removeItem(STORAGE_KEYS.accounts);
+  const prefixes = ['paggo_transactions_', 'paggo_onboarding_draft_'];
+  try {
+    // Varre de trás para frente: remover enquanto itera é seguro assim.
+    // transactions_view é só a aba aberta ("lançamentos"/"limites") — não é dado pessoal.
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key === STORAGE_KEYS.transactionsView) continue;
+      if (key && prefixes.some((p) => key.startsWith(p))) localStorage.removeItem(key);
+    }
+  } catch {
+    /* sem localStorage: nada a limpar */
+  }
+}

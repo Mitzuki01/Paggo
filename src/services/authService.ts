@@ -9,7 +9,7 @@ import {
   readAuthToken,
   writeAuthToken,
 } from './apiClient';
-import { STORAGE_KEYS, readJson, removeItem, writeJson } from './storage';
+import { STORAGE_KEYS, clearSensitiveLocalData, readJson, removeItem, writeJson } from './storage';
 
 /**
  * Camada de autenticação e perfil do Paggo.
@@ -42,6 +42,8 @@ export function writeActiveUser(user: AuthUser | null) {
   } else {
     removeItem(STORAGE_KEYS.activeUser);
     writeAuthToken(null);
+    // Logout/sessão expirada: apaga contas e caches por usuário do navegador.
+    clearSensitiveLocalData();
   }
 }
 
