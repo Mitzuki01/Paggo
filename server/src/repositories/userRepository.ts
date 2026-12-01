@@ -2,6 +2,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import { DEMO_EMAIL, DEMO_PROFILE, DEMO_USER_ID, demoFixedBills, demoTransactions } from '../data/demoSeed.js';
 import type { PublicAuthUser, StoredUserRecord, UserFinancialProfile } from '../types/domain.js';
 import { CATEGORY_NAMES } from '../utils/categorize.js';
+import { maskPhone } from '../utils/lgpd.js';
 
 export interface CreateUserInput {
   name: string;
@@ -31,9 +32,16 @@ export interface UserStore {
   deleteUser(id: string): Promise<boolean>;
   listAccounts(userId: string): Promise<{ id: string; name: string; type: string }[]>;
   createAccount(userId: string, name: string, type: string): Promise<{ id: string; name: string; type: string }>;
+  /** Grava (ou limpa, com null) o telefone criptografado usado nos lembretes de WhatsApp. */
+  savePhone(userId: string, phoneEncrypted: string | null): Promise<boolean>;
+  /** Usuários com telefone cadastrado — base do envio de lembretes. */
+  listUsersWithPhone(): Promise<StoredUserRecord[]>;
+  /** Marca o dia ("aaaa-mm-dd", São Paulo) em que o lembrete de boletos foi enviado. */
+  markBillReminderSent(userId: string, dateKey: string): Promise<void>;
 }
 
 export function toPublicUser(record: StoredUserRecord): PublicAuthUser {
+  const phoneMasked = record.phoneEncrypted ? (maskPhone(record.phoneEncrypted) ?? undefined) : undefined;
   return {
     id: record.id,
     name: record.name,
@@ -43,6 +51,8 @@ export function toPublicUser(record: StoredUserRecord): PublicAuthUser {
     plan: record.plan,
     emailVerified: record.emailVerified,
     termsAcceptedAt: record.termsAcceptedAt,
+    hasPhone: Boolean(record.phoneEncrypted),
+    ...(phoneMasked ? { phoneMasked } : {}),
     profile: record.profile,
   };
 }
@@ -84,6 +94,8 @@ function mapPrismaUser(row: PrismaUserRow): StoredUserRecord {
     cpfEncrypted: row.cpfEncrypted,
     cpfHash: row.cpfHash,
     birthDateEncrypted: row.birthDateEncrypted,
+    phoneEncrypted: row.phoneEncrypted,
+    billReminderSentOn: row.billReminderSentOn,
     termsAcceptedAt: row.termsAcceptedAt ? row.termsAcceptedAt.toISOString() : undefined,
     isConfigured: row.isConfigured,
     plan: row.plan,
@@ -252,6 +264,27 @@ export class PrismaUserStore implements UserStore {
     if (!existing) return false;
     await this.prisma.user.delete({ where: { id } });
     return true;
+  }
+
+  async savePhone(userId: string, phoneEncrypted: string | null): Promise<boolean> {
+    try {
+      await this.prisma.user.update({ where: { id: userId }, data: { phoneEncrypted } });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async listUsersWithPhone(): Promise<StoredUserRecord[]> {
+    const rows = await this.prisma.user.findMany({
+      where: { phoneEncrypted: { not: null } },
+      include: { categories: true },
+    });
+    return rows.map(mapPrismaUser);
+  }
+
+  async markBillReminderSent(userId: string, dateKey: string): Promise<void> {
+    await this.prisma.user.update({ where: { id: userId }, data: { billReminderSentOn: dateKey } });
   }
 
   async upsertDemoUser(): Promise<StoredUserRecord> {
@@ -459,6 +492,22 @@ export class InMemoryUserStore implements UserStore {
 
   async deleteUser(id: string): Promise<boolean> {
     return this.users.delete(id);
+  }
+
+  async savePhone(userId: string, phoneEncrypted: string | null): Promise<boolean> {
+    const user = this.users.get(userId);
+    if (!user) return false;
+    this.users.set(userId, { ...user, phoneEncrypted });
+    return true;
+  }
+
+  async listUsersWithPhone(): Promise<StoredUserRecord[]> {
+    return [...this.users.values()].filter((u) => Boolean(u.phoneEncrypted));
+  }
+
+  async markBillReminderSent(userId: string, dateKey: string): Promise<void> {
+    const user = this.users.get(userId);
+    if (user) this.users.set(userId, { ...user, billReminderSentOn: dateKey });
   }
 
 }

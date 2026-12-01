@@ -327,6 +327,9 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
                 </button>
                 {!demo && (
                   <>
+                    <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('whatsapp')}>
+                      Lembretes no WhatsApp
+                    </button>
                     <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('password')}>
                       Trocar senha
                     </button>

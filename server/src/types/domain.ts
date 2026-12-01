@@ -83,6 +83,10 @@ export interface PublicAuthUser {
   /** E-mail confirmado (Google nasce verificado). */
   emailVerified: boolean;
   termsAcceptedAt?: string;
+  /** Tem WhatsApp cadastrado para lembretes (o número nunca sai do servidor). */
+  hasPhone?: boolean;
+  /** Telefone mascarado para exibição (ex.: "+55 •••• 1234"). */
+  phoneMasked?: string;
   profile: UserFinancialProfile;
 }
 
@@ -92,6 +96,9 @@ export interface StoredUserRecord extends PublicAuthUser {
   cpfEncrypted?: string | null;
   cpfHash?: string | null;
   birthDateEncrypted?: string | null;
+  phoneEncrypted?: string | null;
+  /** Chave "aaaa-mm-dd" (São Paulo) do último lembrete de boletos enviado — dedup diário. */
+  billReminderSentOn?: string | null;
 }
 
 export interface AnonymizedAiFinancialContext {

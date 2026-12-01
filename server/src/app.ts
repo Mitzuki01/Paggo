@@ -12,6 +12,7 @@ import { createDashboardRouter } from './routes/dashboard.js';
 import { createPiggyBanksRouter } from './routes/piggyBanks.js';
 import { createAiRouter } from './routes/ai.js';
 import { createMarketRouter } from './routes/market.js';
+import { createRemindersRouter } from './routes/reminders.js';
 import { authRateLimit } from './middleware/rateLimit.js';
 import { sessionCookieForWeb } from './middleware/sessionCookie.js';
 
@@ -35,6 +36,7 @@ export function createApp(store: UserStore, transactions: TransactionStore = new
   app.use('/api', createPiggyBanksRouter(store, transactions));
   app.use('/api', createAiRouter(store, transactions));
   app.use('/api', createMarketRouter());
+  app.use('/api', createRemindersRouter(store));
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     void _next;

@@ -119,6 +119,10 @@ export interface AuthUser {
   provider?: 'email' | 'google';
   /** E-mail confirmado pelo link de verificação (contas Google nascem true). */
   emailVerified?: boolean;
+  /** Tem WhatsApp cadastrado para lembretes (número nunca sai do servidor). */
+  hasPhone?: boolean;
+  /** Telefone mascarado, ex.: "+55 •••• 1234". */
+  phoneMasked?: string;
   /** Plano da conta (sem o campo = grátis; veja data/plans.ts). */
   plan?: 'free' | 'premium';
 }

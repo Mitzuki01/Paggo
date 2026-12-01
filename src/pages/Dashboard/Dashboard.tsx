@@ -20,7 +20,7 @@ import type { AiPlanAction, FixedBillItem } from '../../types/auth';
 import { AiPlanModal } from '../../components/ai/AiPlanModal';
 import { buildAiUiContext, fetchAiPlan, suggestedSaving } from '../../services/aiService';
 import { apiRequest, readAuthToken } from '../../services/apiClient';
-import { sendEmailVerificationRemote, verifyEmailRemote } from '../../services/authService';
+import { sendEmailVerificationRemote, sendWhatsAppReminderRemote, verifyEmailRemote } from '../../services/authService';
 import { isDemoSession } from '../../services/apiClient';
 import { brl, pct, signedBrl } from '../../utils/format';
 import { SAVINGS_TARGET } from '../../data/financeSummary';
@@ -103,6 +103,23 @@ export function Dashboard({
   const setBillPaid = useBillPayment();
   // "Pedir plano à IA": abre a janela e busca as 3 ações (API ou plano local com os mesmos números)
   const [aiPlan, setAiPlan] = useState<{ actions: AiPlanAction[]; loading: boolean; blocked?: string } | null>(null);
+  // "Criar lembrete" do insight: manda o lembrete da meta no WhatsApp (Nvoip)
+  const [reminder, setReminder] = useState<{ state: 'idle' | 'sending' | 'sent' | 'error'; msg: string }>({
+    state: 'idle',
+    msg: '',
+  });
+  const sendSavingReminder = async () => {
+    setReminder({ state: 'sending', msg: '' });
+    try {
+      await sendWhatsAppReminderRemote('saving');
+      setReminder({ state: 'sent', msg: 'Lembrete enviado no seu WhatsApp!' });
+    } catch (err) {
+      setReminder({
+        state: 'error',
+        msg: err instanceof Error ? err.message : 'Não consegui enviar o lembrete agora.',
+      });
+    }
+  };
   // Cofrinhos: os mesmos dados (e contas) da aba Metas
   const { totals: goalTotals, canCreate: canCreateGoal } = useGoals(month);
   // Gráfico de evolução: últimos 3 meses no plano grátis, o ano todo no Premium
@@ -403,9 +420,16 @@ export function Dashboard({
           ) : (
             <p>Todos os seus cofrinhos estão completos. Que tal criar uma nova meta?</p>
           )}
-          <button type="button" className={styles.insightBtn}>
-            Criar lembrete
+          <button
+            type="button"
+            className={styles.insightBtn}
+            disabled={reminder.state === 'sending'}
+            onClick={() => void sendSavingReminder()}
+          >
+            {reminder.state === 'sending' ? 'Enviando…' : reminder.state === 'sent' ? 'Lembrete enviado' : 'Criar lembrete'}
           </button>
+          {reminder.state === 'sent' && <small className={`${styles.insightNote} ${styles.insightNoteOk}`}>{reminder.msg}</small>}
+          {reminder.state === 'error' && <small className={`${styles.insightNote} ${styles.insightNoteErr}`} role="alert">{reminder.msg}</small>}
         </motion.article>
 
         {/* Limites por categoria */}

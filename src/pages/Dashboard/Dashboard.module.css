@@ -323,6 +323,26 @@
   cursor: pointer;
 }
 
+.insightBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.insightNote {
+  display: block;
+  margin-top: 0.5em;
+  font-size: 0.75em;
+  font-weight: 600;
+}
+
+.insightNoteOk {
+  color: var(--insight-accent);
+}
+
+.insightNoteErr {
+  color: var(--text-bad, #dc2626);
+}
+
 /* Cards de lista */
 .cardHead {
   display: flex;

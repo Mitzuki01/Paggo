@@ -51,6 +51,11 @@ model User {
   birthDateEncrypted String?       @map("birth_date_encrypted")
   termsAcceptedAt    DateTime?     @map("terms_accepted_at")
 
+  // WhatsApp para lembretes (Nvoip): número criptografado (AES-256-GCM) e
+  // dedup do envio diário de boletos (chave "aaaa-mm-dd" no fuso de São Paulo).
+  phoneEncrypted      String?      @map("phone_encrypted")
+  billReminderSentOn  String?      @map("bill_reminder_sent_on")
+
   isConfigured       Boolean       @default(false) @map("is_configured")
   plan               UserPlan      @default(free)
   /** E-mail confirmado via link/ticket; contas Google nascem verificadas. */

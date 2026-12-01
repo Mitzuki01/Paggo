@@ -38,6 +38,23 @@ export function decryptSensitive(payload: string, secret = env.lgpdEncryptionKey
 }
 
 /**
+ * Telefone mascarado para a UI ("+55 •••• 1234"): mostra que há número cadastrado
+ * e os 4 últimos dígitos, sem expor o telefone inteiro em respostas de API.
+ */
+export function maskPhone(encrypted: string, secret = env.lgpdEncryptionKey): string | null {
+  try {
+    const digits = decryptSensitive(encrypted, secret).replace(/\D/g, '');
+    if (digits.length < 4) return null;
+    const last4 = digits.slice(-4);
+    // Mantém o DDI quando for Brasil (+55), senão só os 4 últimos.
+    const prefix = digits.startsWith('55') && digits.length >= 12 ? '+55 •••• ' : '•••• ';
+    return `${prefix}${last4}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Índice cego determinístico (HMAC-SHA256) para checar unicidade de CPF sem
  * armazenar nem consultar o número em texto puro.
  */

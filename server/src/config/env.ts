@@ -23,6 +23,14 @@ export interface EnvConfig {
   mailFrom: string;
   /** URL pública do app — base dos links de verificação/reset enviados por e-mail. */
   appUrl: string;
+  /** Nvoip (WhatsApp Business API): credenciais OAuth client_credentials. */
+  nvoipClientId: string;
+  nvoipClientSecret: string;
+  /** Nome da instância WhatsApp conectada no painel Nvoip. */
+  nvoipInstance: string;
+  /** Templates aprovados na Meta/Nvoip (variáveis: {{1}} nome, {{2}} mensagem). */
+  nvoipTemplateBill: string;
+  nvoipTemplateSaving: string;
 }
 
 const DEV_DEFAULTS = {
@@ -50,6 +58,11 @@ const rawSchema = z.object({
   SMTP_URL: z.string().trim().optional(),
   MAIL_FROM: z.string().trim().optional(),
   APP_URL: z.string().trim().optional(),
+  NVOIP_CLIENT_ID: z.string().trim().optional(),
+  NVOIP_CLIENT_SECRET: z.string().trim().optional(),
+  NVOIP_INSTANCE: z.string().trim().optional(),
+  NVOIP_TEMPLATE_BILL: z.string().trim().optional(),
+  NVOIP_TEMPLATE_SAVING: z.string().trim().optional(),
 });
 
 /** Segredos que precisam ser explícitos, fortes e únicos em produção. */
@@ -142,6 +155,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
     smtpUrl: raw.SMTP_URL ?? '',
     mailFrom: raw.MAIL_FROM ?? 'Paggo <noreply@paggo.app>',
     appUrl: (raw.APP_URL ?? 'http://localhost:5173').replace(/\/$/, ''),
+    nvoipClientId: raw.NVOIP_CLIENT_ID ?? '',
+    nvoipClientSecret: raw.NVOIP_CLIENT_SECRET ?? '',
+    nvoipInstance: raw.NVOIP_INSTANCE ?? '',
+    nvoipTemplateBill: raw.NVOIP_TEMPLATE_BILL ?? 'lembrete_boletos',
+    nvoipTemplateSaving: raw.NVOIP_TEMPLATE_SAVING ?? 'lembrete_economia',
   };
 }
 
@@ -159,6 +177,15 @@ try {
 } catch (err) {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);
+}
+
+// Nvoip é opcional: configuração parcial desliga o recurso em vez de quebrar a API.
+const nvoipKeys = [loadedEnv.nvoipClientId, loadedEnv.nvoipClientSecret, loadedEnv.nvoipInstance];
+if (nvoipKeys.some(Boolean) && !nvoipKeys.every(Boolean)) {
+  console.warn(
+    '[env] Nvoip parcialmente configurado — lembretes de WhatsApp desligados. ' +
+      'Defina NVOIP_CLIENT_ID, NVOIP_CLIENT_SECRET e NVOIP_INSTANCE juntos.',
+  );
 }
 
 export const env: EnvConfig = loadedEnv;

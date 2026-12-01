@@ -7,7 +7,7 @@ import { Modal } from '../../ui/Modal';
 import { AmountField } from '../../ui/AmountField';
 import txStyles from '../../../pages/Transactions/Transactions.module.css';
 
-export type ProfileDialog = 'income' | 'password' | 'delete' | null;
+export type ProfileDialog = 'income' | 'password' | 'delete' | 'whatsapp' | null;
 
 /**
  * Janelas do menu do perfil (topo): mudar a renda do mês, trocar a senha e excluir a conta.
@@ -17,6 +17,7 @@ export function ProfileDialogs({ open, onClose }: { open: ProfileDialog; onClose
   if (open === 'income') return <IncomeDialog onClose={onClose} />;
   if (open === 'password') return <PasswordDialog onClose={onClose} />;
   if (open === 'delete') return <DeleteDialog onClose={onClose} />;
+  if (open === 'whatsapp') return <WhatsAppDialog onClose={onClose} />;
   return null;
 }
 
@@ -125,6 +126,84 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
           </div>
         </form>
       )}
+    </Modal>
+  );
+}
+
+/**
+ * WhatsApp dos lembretes: número com DDD para receber os avisos de boletos
+ * (diários, automáticos) e de metas (botão "Criar lembrete" do Dashboard).
+ * O número fica criptografado no servidor; aqui só aparece mascarado.
+ */
+function WhatsAppDialog({ onClose }: { onClose: () => void }) {
+  const { user, saveWhatsAppPhone } = useAuth();
+  const [phone, setPhone] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      const trimmed = phone.trim();
+      // Campo vazio = remover o número e desligar os lembretes.
+      await saveWhatsAppPhone(trimmed);
+      setMsg({
+        ok: true,
+        text: trimmed
+          ? 'Pronto! Você vai receber os lembretes nesse WhatsApp.'
+          : 'WhatsApp removido. Você não recebe mais lembretes.',
+      });
+      setPhone('');
+    } catch (err) {
+      setMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Não consegui salvar agora. Tente de novo.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal title="Lembretes no WhatsApp" onClose={onClose} size="sm">
+      <form onSubmit={save} noValidate style={{ display: 'grid', gap: '0.75em' }}>
+        <p style={{ fontSize: '0.9em', opacity: 0.85, margin: 0 }}>
+          {user?.phoneMasked
+            ? `WhatsApp atual: ${user.phoneMasked}. Digite um novo número para trocar, ou deixe vazio para remover.`
+            : 'Digite seu WhatsApp com DDD para receber lembretes de boletos e das suas metas.'}
+        </p>
+        <label className={txStyles.metaField}>
+          WhatsApp com DDD
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="(11) 99999-8888"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </label>
+        {msg && (
+          <p className={msg.ok ? undefined : txStyles.errorText} role={msg.ok ? 'status' : 'alert'}>
+            {msg.text}
+          </p>
+        )}
+        <p style={{ fontSize: '0.8em', opacity: 0.7, margin: 0 }}>
+          Usamos seu número só para enviar os lembretes que você pedir. Nada de propaganda.
+        </p>
+        <div className={txStyles.formActions}>
+          <button type="button" className={txStyles.btnGhost} onClick={onClose}>
+            {msg?.ok ? 'Fechar' : 'Cancelar'}
+          </button>
+          {!msg?.ok && (
+            <button type="submit" className={txStyles.btnPrimary} disabled={busy}>
+              <LuCheck size={18} /> {busy ? 'Salvando…' : 'Salvar WhatsApp'}
+            </button>
+          )}
+        </div>
+      </form>
     </Modal>
   );
 }

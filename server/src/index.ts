@@ -11,6 +11,7 @@ import {
   PrismaTransactionStore,
   type TransactionStore,
 } from './repositories/transactionRepository.js';
+import { startBillReminderScheduler } from './utils/billReminderScheduler.js';
 
 let prisma: PrismaClient | null = null;
 let store: UserStore;
@@ -34,6 +35,8 @@ try {
 }
 
 const app = createApp(store, transactions);
+// Lembretes diários de boletos no WhatsApp (só roda com Nvoip configurado).
+startBillReminderScheduler(store);
 
 const server = app.listen(env.port, () => {
   console.log(`Paggo API rodando em http://localhost:${env.port}/api`);

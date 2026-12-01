@@ -292,6 +292,25 @@ export async function verifyEmailRemote(token: string): Promise<void> {
   await apiRequest('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) });
 }
 
+/** Cadastra (ou remove, com string vazia) o WhatsApp dos lembretes. */
+export async function savePhoneRemote(phone: string): Promise<AuthUser> {
+  const res = await apiRequest<{ user: AuthUser | null }>('/profile/phone', {
+    method: 'PUT',
+    body: JSON.stringify({ phone }),
+  });
+  const active = readActiveUser();
+  if (!res.user || !active) throw new ApiError(500, 'Resposta inesperada do servidor.');
+  const merged: AuthUser = { ...active, hasPhone: res.user.hasPhone, phoneMasked: res.user.phoneMasked };
+  writeActiveUser(merged);
+  cacheAccount(merged);
+  return merged;
+}
+
+/** Envia um lembrete pelo WhatsApp agora ('bill' = boletos, 'saving' = meta). */
+export async function sendWhatsAppReminderRemote(type: 'bill' | 'saving'): Promise<void> {
+  await apiRequest('/reminders/whatsapp', { method: 'POST', body: JSON.stringify({ type }) });
+}
+
 /** Encerra a sessão no servidor (revoga o token até a expiração natural). */
 export async function logoutRemote(): Promise<void> {
   try {

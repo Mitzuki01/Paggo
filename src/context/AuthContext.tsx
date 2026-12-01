@@ -18,6 +18,8 @@ interface AuthContextType {
   }) => Promise<GoogleLoginOutcome>;
   register: (name: string, email: string, pass: string, details?: SignupDetails) => Promise<AuthUser>;
   saveFinancialProfile: (profile: UserFinancialProfile) => Promise<void>;
+  /** Cadastra/remove o WhatsApp dos lembretes (string vazia remove). */
+  saveWhatsAppPhone: (phone: string) => Promise<AuthUser>;
   /** true quando a última gravação do perfil não chegou ao servidor. */
   profileSyncPending: boolean;
   /** Reenvia o perfil que falhou. */
@@ -112,6 +114,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (pendingProfile) void saveFinancialProfile(pendingProfile);
   };
 
+  const saveWhatsAppPhone = async (phone: string) => {
+    const updated = await authService.savePhoneRemote(phone);
+    persistUser(updated);
+    return updated;
+  };
+
   const logout = () => {
     // Revoga o token no servidor (denylist); a limpeza local acontece mesmo se a API falhar.
     authService.logoutRemote().catch(() => {});
@@ -128,6 +136,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loginWithGoogle,
         register,
         saveFinancialProfile,
+        saveWhatsAppPhone,
         profileSyncPending: pendingProfile !== null,
         retryProfileSync,
         logout,
