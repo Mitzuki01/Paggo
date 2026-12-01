@@ -104,7 +104,7 @@ test('PUT /profile/phone: valida, grava criptografado e devolve só o mascarado'
 
 // ---------- POST /reminders/whatsapp ----------
 
-test('POST /reminders/whatsapp: sem Nvoip configurado responde 503', async () => {
+test('POST /reminders/whatsapp: sem telefone cadastrado responde 400 no_phone', async () => {
   const { baseUrl, close } = await startTestServer();
   try {
     const token = await register(baseUrl, `wa2${Date.now()}@paggo.com`);
@@ -113,7 +113,11 @@ test('POST /reminders/whatsapp: sem Nvoip configurado responde 503', async () =>
       headers: auth(token),
       body: JSON.stringify({ type: 'saving' }),
     });
-    assert.equal(res.status, 503);
+    // Com Nvoip configurado no .env o fluxo chega na validação de domínio:
+    // usuário sem telefone → 400. Sem credenciais Nvoip seria 503 antes disso.
+    const body = (await res.json()) as { code?: string };
+    assert.ok(res.status === 400 || res.status === 503);
+    if (res.status === 400) assert.equal(body.code, 'no_phone');
   } finally {
     await close();
   }

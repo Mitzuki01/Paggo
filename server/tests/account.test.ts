@@ -164,6 +164,27 @@ test('conta demo compartilhada não pode ser excluída', async () => {
   }
 });
 
+test('forgot-password: sem NODE_ENV de dev/test o token NUNCA volta na resposta', async () => {
+  // Deploy esquecido sem NODE_ENV=production não pode vazar reset de senha.
+  const prev = process.env.NODE_ENV;
+  delete process.env.NODE_ENV;
+  const srv = await startTestServer();
+  try {
+    await register(srv.baseUrl, 'sem-node-env@paggo.com');
+    const forgot = await fetch(`${srv.baseUrl}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'sem-node-env@paggo.com' }),
+    });
+    const body = (await forgot.json()) as { devResetToken?: string };
+    assert.equal(forgot.status, 200);
+    assert.equal(body.devResetToken, undefined);
+  } finally {
+    process.env.NODE_ENV = prev;
+    await srv.close();
+  }
+});
+
 test('rate limit: 11ª requisição retorna 429 quando não está em modo teste', async () => {
   const prev = process.env.NODE_ENV;
   process.env.NODE_ENV = 'development';

@@ -18,6 +18,18 @@ services:
           property: connectionString
       - key: PORT
         value: "3001"
+      # Produção: sem isso o env.ts não exige SMTP/segredos e os tokens de
+      # reset/verificação voltariam na resposta da API (vazamento de conta).
+      - key: NODE_ENV
+        value: "production"
+      # URL pública do app (links de verificação/reset por e-mail).
+      - key: APP_URL
+        sync: false
+      # SMTP transacional — obrigatório em produção (env.ts derruba o boot sem ele).
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false
       # URL pública do frontend (ex.: https://paggo.vercel.app) — libera o CORS e o cookie HTTPS.
       - key: CORS_ORIGIN
         sync: false

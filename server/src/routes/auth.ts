@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { env, isGoogleMockAllowed } from '../config/env.js';
+import { devAuthTokensAllowed, env, isGoogleMockAllowed } from '../config/env.js';
 import { DEMO_ALIAS_EMAIL, DEMO_EMAIL } from '../data/demoSeed.js';
 import { requireAuth, revokeToken, type AuthenticatedRequest } from '../middleware/auth.js';
 import { clearSessionCookie } from '../middleware/sessionCookie.js';
@@ -386,7 +386,7 @@ Se não foi você, ignore este e-mail.`,
       );
       // Em dev/teste sem SMTP o ticket volta no corpo para o fluxo local continuar;
       // em produção (SMTP obrigatório) nunca sai por aqui nem vai para o log.
-      if (!sent && process.env.NODE_ENV !== 'production') {
+      if (!sent && devAuthTokensAllowed()) {
         res.json({ message: 'Link de confirmação gerado.', devVerifyToken: token });
         return;
       }
@@ -451,7 +451,7 @@ Se não foi você, ignore este e-mail — sua senha não muda.`,
       );
       // Dev/teste sem SMTP: ticket no corpo. Produção exige SMTP (env.ts) —
       // o token nunca aparece na resposta nem em log.
-      if (!sent && process.env.NODE_ENV !== 'production') {
+      if (!sent && devAuthTokensAllowed()) {
         res.json({ ...generic, devResetToken: resetToken });
         return;
       }

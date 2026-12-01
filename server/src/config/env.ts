@@ -171,6 +171,14 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
 export const isGoogleMockAllowed = () =>
   process.env.ALLOW_GOOGLE_MOCK === 'true' && process.env.NODE_ENV !== 'production';
 
+/**
+ * Tokens de verificação/reset podem voltar na resposta da API (fluxo local sem SMTP).
+ * Só em development/test EXPLÍCITOS — NODE_ENV indefinido (deploy esquecido) não vaza:
+ * um deploy sem NODE_ENV não pode devolver senha de reset para quem souber o e-mail.
+ */
+export const devAuthTokensAllowed = () =>
+  process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
+
 let loadedEnv: EnvConfig;
 try {
   loadedEnv = loadEnv();
