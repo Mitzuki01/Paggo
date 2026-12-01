@@ -15,17 +15,15 @@ const isCalendarDate = (iso: string) => {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 };
 
-/** Hoje em America/Sao_Paulo como aaaa-mm-dd — datas futuras não entram no livro-caixa. */
+/** Hoje em America/Sao_Paulo como aaaa-mm-dd. */
 const todaySp = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
-const isCalendarDateNotFuture = (iso: string) => isCalendarDate(iso) && iso <= todaySp();
-
-const transactionSchema = z.object({
+const transactionObjectSchema = z.object({
   kind: z.enum(['receita', 'despesa']),
   /** Teto: Decimal(12,2) no banco e evita distorção dos agregados. */
   amount: z.number().positive('Informe um valor maior que zero.').max(99_999_999.99, 'Valor grande demais.'),
-  date: z.string().refine(isCalendarDateNotFuture, 'Data inválida ou futura (use aaaa-mm-dd até hoje).'),
+  date: z.string(),
   description: z.string().trim().min(1).max(200),
   /** Categoria opcional: vazia ou desconhecida, a descrição decide (categorização automática). */
   category: z.string().trim().optional(),
@@ -43,7 +41,20 @@ const transactionSchema = z.object({
   externalId: z.string().trim().min(1).max(200).optional(),
 });
 
-const bulkSchema = z.object({ items: z.array(transactionSchema.extend({ id: z.string().optional() })).max(5000) });
+/**
+ * Data futura só é aceita em cópia recorrente (originId): o materializador cria
+ * lançamentos do mês corrente que ainda não venceram, e rejeitá-los quebrava a
+ * edição e o reenvio da lista inteira (PUT /transactions) com 400.
+ */
+const transactionItemSchema = transactionObjectSchema.superRefine((v, ctx) => {
+  if (!isCalendarDate(v.date)) {
+    ctx.addIssue({ code: 'custom', path: ['date'], message: 'Data inválida (use aaaa-mm-dd).' });
+  } else if (v.date > todaySp() && !v.originId) {
+    ctx.addIssue({ code: 'custom', path: ['date'], message: 'Data inválida ou futura (use aaaa-mm-dd até hoje).' });
+  }
+});
+
+const bulkSchema = z.object({ items: z.array(transactionItemSchema).max(5000) });
 
 const userIdOf = (req: AuthenticatedRequest) => req.auth?.sub;
 
@@ -205,7 +216,7 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
     try {
       const userId = userIdOf(req);
       if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
-      const parsed = transactionSchema.safeParse(req.body);
+      const parsed = transactionItemSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Transação inválida.' });
         return;
@@ -227,7 +238,13 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
     try {
       const userId = userIdOf(req);
       if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
-      const parsed = transactionSchema.safeParse(req.body);
+      // Cópia recorrente: o front não reenvia originId na edição — herda do registro
+      // para a data futura do lançamento continuar válida.
+      const existing = await transactions.findById(userId, String(req.params.id));
+      if (existing?.originId && req.body && typeof req.body === 'object' && req.body.originId === undefined) {
+        req.body = { ...req.body, originId: existing.originId };
+      }
+      const parsed = transactionItemSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Transação inválida.' });
         return;

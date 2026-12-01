@@ -86,7 +86,9 @@ test('Fluxo ponta a ponta Bloco 1: cadastro -> login -> Google mock -> demo -> P
     assert.equal(healthRes.status, 200);
     const healthBody = (await healthRes.json()) as { status: string; database: string };
     assert.equal(healthBody.status, 'ok');
-    assert.equal(healthBody.database, 'connected');
+    // Servidor de teste roda em memória: o health precisa dizer a verdade,
+    // não "connected" como se houvesse PostgreSQL.
+    assert.equal(healthBody.database, 'memory');
 
     // 2. Cadastro com CPF protegido por LGPD
     const regRes = await fetch(`${srv.baseUrl}/auth/register`, {

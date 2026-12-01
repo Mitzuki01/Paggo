@@ -17,7 +17,8 @@ export interface CreateUserInput {
 }
 
 export interface UserStore {
-  checkHealth(): Promise<'connected' | 'disconnected'>;
+  /** 'memory' = sem PostgreSQL (armazenamento volátil) — o /health não pode dizer "connected". */
+  checkHealth(): Promise<'connected' | 'disconnected' | 'memory'>;
   findById(id: string): Promise<StoredUserRecord | null>;
   findByEmail(email: string): Promise<StoredUserRecord | null>;
   findByCpfHash(cpfHash: string): Promise<StoredUserRecord | null>;
@@ -115,7 +116,7 @@ function mapPrismaUser(row: PrismaUserRow): StoredUserRecord {
 export class PrismaUserStore implements UserStore {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async checkHealth(): Promise<'connected' | 'disconnected'> {
+  async checkHealth(): Promise<'connected' | 'disconnected' | 'memory'> {
     try {
       await this.prisma.$queryRaw`SELECT 1`;
       return 'connected';
@@ -386,8 +387,8 @@ export class InMemoryUserStore implements UserStore {
   private readonly users = new Map<string, StoredUserRecord>();
   private seq = 1;
 
-  async checkHealth(): Promise<'connected' | 'disconnected'> {
-    return 'connected';
+  async checkHealth(): Promise<'connected' | 'disconnected' | 'memory'> {
+    return 'memory';
   }
 
   async findById(id: string): Promise<StoredUserRecord | null> {

@@ -241,3 +241,51 @@ test('recorrência preenche meses pulados (template set → abrir dez cobre out 
     await srv.close();
   }
 });
+
+test('cópia recorrente com data futura: cria, edita e sincroniza em lote sem erro', async () => {
+  const srv = await startTestServer();
+  try {
+    const token = await register(srv.baseUrl, 'p3.copy@paggo.com');
+    const auth = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+    const future = new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10);
+
+    // POST com originId = a cópia que o materializador cria para o mês corrente
+    // (lançamento do dia 28 visto no dia 20, por exemplo) — data futura é válida aqui.
+    const created = await fetch(`${srv.baseUrl}/transactions`, {
+      method: 'POST',
+      headers: auth,
+      body: JSON.stringify({ date: future, description: 'Conta que vence depois', amount: 10, kind: 'despesa', category: 'casa', method: 'pix', originId: 'tpl_1' }),
+    });
+    assert.equal(created.status, 201);
+    const { item } = (await created.json()) as { item: { id: string } };
+
+    // Edição sem reenviar originId: o servidor herda do registro → 200 (antes era 400).
+    const edited = await fetch(`${srv.baseUrl}/transactions/${item.id}`, {
+      method: 'PUT',
+      headers: auth,
+      body: JSON.stringify({ date: future, description: 'Conta editada', amount: 12, kind: 'despesa', category: 'casa', method: 'pix' }),
+    });
+    assert.equal(edited.status, 200);
+
+    // Reenvio da lista inteira (PUT /transactions) com a cópia futura não pode falhar —
+    // era isso que quebrava a sincronização depois da primeira carga.
+    const bulk = await fetch(`${srv.baseUrl}/transactions`, {
+      method: 'PUT',
+      headers: auth,
+      body: JSON.stringify({
+        items: [{ date: future, description: 'Conta editada', amount: 12, kind: 'despesa', category: 'casa', method: 'pix', id: item.id, originId: 'tpl_1' }],
+      }),
+    });
+    assert.equal(bulk.status, 200);
+
+    // Lançamento comum com data futura continua proibido.
+    const plain = await fetch(`${srv.baseUrl}/transactions`, {
+      method: 'POST',
+      headers: auth,
+      body: JSON.stringify({ date: future, description: 'Futura', amount: 10, kind: 'despesa', category: 'outros', method: 'pix' }),
+    });
+    assert.equal(plain.status, 400);
+  } finally {
+    await srv.close();
+  }
+});

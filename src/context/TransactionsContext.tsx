@@ -92,10 +92,15 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const updateTransaction = useCallback(
     (id: string, input: TransactionInput) => {
-      setItems((prev) => prev.map((t) => (t.id === id ? { ...input, id } : t)));
-      patchRemoteTransaction({ ...input, id });
+      // Preserva originId/externalId: sem eles a próxima sincronização em lote
+      // transformaria a cópia recorrente em lançamento comum e duplicaria o mês.
+      setItems((prev) =>
+        prev.map((t) => (t.id === id ? { ...input, id, originId: t.originId, externalId: t.externalId } : t)),
+      );
+      const existing = items.find((t) => t.id === id);
+      patchRemoteTransaction({ ...input, id, originId: existing?.originId, externalId: existing?.externalId });
     },
-    [setItems],
+    [setItems, items],
   );
 
   const removeTransaction = useCallback(

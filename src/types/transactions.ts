@@ -18,6 +18,10 @@ export interface Transaction {
   impulse: boolean;
   /** Recorrente todo mês: o servidor gera a cópia do mês automaticamente. */
   recurring?: boolean;
+  /** Id do lançamento recorrente que gerou esta cópia (só nas cópias do servidor). */
+  originId?: string;
+  /** Id externo do extrato importado (deduplica reimportações). */
+  externalId?: string;
   /** Conta em que caiu o lançamento (opcional). */
   accountId?: string;
 }

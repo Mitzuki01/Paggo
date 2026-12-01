@@ -35,6 +35,8 @@ export type TransactionInput = Omit<StoredTransaction, 'id' | 'originId' | 'recu
 
 export interface TransactionStore {
   list(userId: string, month?: string): Promise<StoredTransaction[]>;
+  /** Busca uma transação do usuário (edição precisa saber se é cópia recorrente). */
+  findById(userId: string, id: string): Promise<StoredTransaction | null>;
   /** Gera os lançamentos do mês para cada template recorrente (idempotente via originId). */
   materializeRecurring(userId: string, month: string): Promise<void>;
   /** externalIds do usuário já gravados (dedup de import). */
@@ -115,6 +117,11 @@ export class PrismaTransactionStore implements TransactionStore {
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
     });
     return rows.map(mapRow);
+  }
+
+  async findById(userId: string, id: string): Promise<StoredTransaction | null> {
+    const row = await this.prisma.transaction.findFirst({ where: { id, userId }, include: { category: true } });
+    return row ? mapRow(row) : null;
   }
 
   async materializeRecurring(userId: string, month: string): Promise<void> {
@@ -223,6 +230,9 @@ export class PrismaTransactionStore implements TransactionStore {
     const data = {
       accountId: input.accountId || (await this.primaryAccountId(userId)),
       externalId: input.externalId ?? null,
+      // Cópia recorrente restaurada ("desfazer exclusão") precisa manter o originId,
+      // senão a próxima materialização gera outra cópia do mesmo mês = duplicata.
+      originId: input.originId ?? null,
       categoryId: await this.categoryId(userId, input.category),
       kind: input.kind,
       amount: input.amount,
@@ -236,7 +246,9 @@ export class PrismaTransactionStore implements TransactionStore {
     const row = input.id
       ? await this.prisma.transaction.upsert({
           where: { id: input.id },
-          update: data,
+          // No update, originId ausente não pode apagar o vínculo com o template
+          // (undefined = o Prisma mantém o valor gravado).
+          update: { ...data, originId: input.originId ?? undefined },
           create: { id: input.id, userId, ...data },
           include: { category: true },
         })
@@ -279,6 +291,10 @@ export class InMemoryTransactionStore implements TransactionStore {
     const items = this.byUser.get(userId) ?? [];
     const filtered = month ? items.filter((t) => t.date.startsWith(month)) : items;
     return [...filtered].sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
+  }
+
+  async findById(userId: string, id: string): Promise<StoredTransaction | null> {
+    return (this.byUser.get(userId) ?? []).find((t) => t.id === id) ?? null;
   }
 
   async listExternalIds(userId: string, ids: string[]): Promise<Set<string>> {
