@@ -29,8 +29,8 @@ export interface EnvConfig {
   /** Nome da instância WhatsApp conectada no painel Nvoip. */
   nvoipInstance: string;
   /** Templates aprovados na Meta/Nvoip (variáveis: {{1}} nome, {{2}} mensagem). */
-  nvoipTemplateBill: string;
-  nvoipTemplateSaving: string;
+  nvoipTemplateBillId: string;
+  nvoipTemplateSavingId: string;
 }
 
 const DEV_DEFAULTS = {
@@ -61,8 +61,8 @@ const rawSchema = z.object({
   NVOIP_CLIENT_ID: z.string().trim().optional(),
   NVOIP_CLIENT_SECRET: z.string().trim().optional(),
   NVOIP_INSTANCE: z.string().trim().optional(),
-  NVOIP_TEMPLATE_BILL: z.string().trim().optional(),
-  NVOIP_TEMPLATE_SAVING: z.string().trim().optional(),
+  NVOIP_TEMPLATE_BILL_ID: z.string().trim().optional(),
+  NVOIP_TEMPLATE_SAVING_ID: z.string().trim().optional(),
 });
 
 /** Segredos que precisam ser explícitos, fortes e únicos em produção. */
@@ -158,8 +158,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
     nvoipClientId: raw.NVOIP_CLIENT_ID ?? '',
     nvoipClientSecret: raw.NVOIP_CLIENT_SECRET ?? '',
     nvoipInstance: raw.NVOIP_INSTANCE ?? '',
-    nvoipTemplateBill: raw.NVOIP_TEMPLATE_BILL ?? 'lembrete_boletos',
-    nvoipTemplateSaving: raw.NVOIP_TEMPLATE_SAVING ?? 'lembrete_economia',
+    nvoipTemplateBillId: raw.NVOIP_TEMPLATE_BILL_ID ?? '',
+    nvoipTemplateSavingId: raw.NVOIP_TEMPLATE_SAVING_ID ?? '',
   };
 }
 

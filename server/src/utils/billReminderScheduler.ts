@@ -29,12 +29,12 @@ export async function runBillReminderTick(store: UserStore): Promise<{ sent: num
     try {
       if (user.billReminderSentOn === todayKey) { skipped++; continue; }
       const text = billReminderText(user);
-      if (!text || !user.phoneEncrypted) { skipped++; continue; }
+      if (!text || !user.phoneEncrypted || !env.nvoipTemplateBillId) { skipped++; continue; }
 
       await sendWhatsAppTemplate({
         to: decryptSensitive(user.phoneEncrypted),
-        templateName: env.nvoipTemplateBill,
-        variables: [firstName(user.name), text],
+        templateId: env.nvoipTemplateBillId,
+        bodyVariables: [firstName(user.name), text],
       });
       await store.markBillReminderSent(user.id, todayKey);
       sent++;

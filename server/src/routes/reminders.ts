@@ -28,12 +28,12 @@ const userIdOf = (req: AuthenticatedRequest) => req.auth?.sub;
 const NO_NVOIP = 'Lembretes por WhatsApp não estão configurados no servidor.';
 const NO_PHONE = 'Cadastre seu WhatsApp no perfil para receber lembretes.';
 
-async function sendReminder(user: StoredUserRecord, templateName: string, text: string): Promise<void> {
+async function sendReminder(user: StoredUserRecord, templateId: string, text: string): Promise<void> {
   if (!user.phoneEncrypted) throw new Error(NO_PHONE);
   await sendWhatsAppTemplate({
     to: decryptSensitive(user.phoneEncrypted),
-    templateName,
-    variables: [firstName(user.name), text],
+    templateId,
+    bodyVariables: [firstName(user.name), text],
   });
 }
 
@@ -108,8 +108,9 @@ export function createRemindersRouter(store: UserStore): Router {
         return;
       }
 
-      const templateName = type === 'saving' ? env.nvoipTemplateSaving : env.nvoipTemplateBill;
-      await sendReminder(user, templateName, text);
+      const templateId = type === 'saving' ? env.nvoipTemplateSavingId : env.nvoipTemplateBillId;
+      if (!templateId) { res.status(503).json({ error: 'Template de WhatsApp não configurado no servidor.' }); return; }
+      await sendReminder(user, templateId, text);
       lastManualSend.set(userId, now);
       res.json({ sent: true });
     } catch (err) {

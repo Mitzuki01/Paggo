@@ -6,14 +6,19 @@ import { env } from '../config/env.js';
  * Fluxo: OAuth2 client_credentials em https://api.nvoip.com.br/auth/oauth2/token
  * (form-urlencoded) → Bearer nas chamadas da API v3.
  * WhatsApp só aceita templates aprovados pela Meta — não existe texto livre.
- * Os templates do Paggo devem ter exatamente 2 variáveis de texto:
- *   {{1}} = primeiro nome do usuário
- *   {{2}} = mensagem pronta (ex.: "Você tem 2 boletos: Aluguel R$ 1.200,00 vence hoje.")
+ *
+ * Contrato real do POST /v3/wa/sendTemplates (conferido no SDK oficial nvoip-node):
+ *   { idTemplate, instance, destination, language: 'pt_BR',
+ *     bodyVariables?: string[], headerVariables?: string[] }
+ * `idTemplate` é o ID do template aprovado (não o nome) — pego via
+ * GET /v3/wa/listTemplates ou no painel Nvoip. Os templates do Paggo devem ter
+ * 2 variáveis de texto no corpo: {{1}} = primeiro nome, {{2}} = mensagem pronta.
  */
 
 const API_BASE = 'https://api.nvoip.com.br';
 const TOKEN_URL = `${API_BASE}/auth/oauth2/token`;
 const SEND_TEMPLATE_URL = `${API_BASE}/v3/wa/sendTemplates`;
+const LIST_TEMPLATES_URL = `${API_BASE}/v3/wa/listTemplates`;
 
 /** Lembretes de WhatsApp ligados? Exige as 3 credenciais da conta Nvoip. */
 export const nvoipConfigured = (): boolean =>
@@ -57,10 +62,10 @@ async function getAccessToken(): Promise<string> {
 export interface WhatsAppTemplateMessage {
   /** Telefone destino em formato internacional sem "+" nem espaços (ex.: 5511999998888). */
   to: string;
-  /** Nome do template aprovado na Meta (ver env.NVOIP_TEMPLATE_*). */
-  templateName: string;
-  /** Valores das variáveis do template, na ordem ({{1}}, {{2}}...). */
-  variables: string[];
+  /** ID do template aprovado na Meta/Nvoip (não o nome — ver env.NVOIP_TEMPLATE_*). */
+  templateId: string;
+  /** Valores das variáveis do corpo do template, na ordem ({{1}}, {{2}}...). */
+  bodyVariables: string[];
 }
 
 /**
@@ -81,18 +86,28 @@ export async function sendWhatsAppTemplate(msg: WhatsAppTemplateMessage): Promis
       instance: env.nvoipInstance,
       destination: msg.to,
       language: 'pt_BR',
-      templateName: msg.templateName,
-      variables: msg.variables,
+      idTemplate: msg.templateId,
+      ...(msg.bodyVariables.length > 0 ? { bodyVariables: msg.bodyVariables } : {}),
     }),
   });
 
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
-    // 401: token pode ter sido revogado antes do cache — invalida e tenta uma vez mais.
-    if (res.status === 401) {
-      tokenCache = null;
-      throw new Error(`Nvoip recusou a credencial (${res.status}): ${detail.slice(0, 200)}`);
-    }
+    // 401: token pode ter sido revogado antes do cache — invalida o cache.
+    if (res.status === 401) tokenCache = null;
     throw new Error(`Nvoip sendTemplates falhou (${res.status}): ${detail.slice(0, 300)}`);
+  }
+}
+
+/** Lista os templates aprovados da conta (debug/diagnóstico). */
+export async function listWhatsAppTemplates(): Promise<unknown> {
+  const token = await getAccessToken();
+  const res = await fetch(LIST_TEMPLATES_URL, { headers: { Authorization: `Bearer ${token}` } });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`Nvoip listTemplates falhou (${res.status}): ${text.slice(0, 300)}`);
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
   }
 }
