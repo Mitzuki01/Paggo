@@ -4,10 +4,11 @@ import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import type { TransactionStore } from '../repositories/transactionRepository.js';
 import type { UserStore } from '../repositories/userRepository.js';
 import type { PiggyBankItemModel } from '../types/domain.js';
+// Mesma regra do POST /onboarding
+import { FREE_ACTIVE_GOALS } from '../utils/planLimits.js';
 
 const userIdOf = (req: AuthenticatedRequest) => req.auth?.sub;
 const todayIso = () => new Date().toISOString().slice(0, 10);
-const FREE_ACTIVE_GOALS = 3;
 
 const createSchema = z.object({
   title: z.string().trim().min(1).max(60),

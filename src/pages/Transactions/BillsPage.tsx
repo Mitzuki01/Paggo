@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { LuCircleAlert, LuClock, LuLightbulb, LuPlus, LuReceipt, LuRepeat } from 'react-icons/lu';
 import { useFinance } from '../../context/FinanceContext';
+import { useAuth } from '../../context/AuthContext';
+import { FREE_SUBSCRIPTIONS, PREMIUM_PRICE, userPlan } from '../../data/plans';
 import { useFontStep } from '../../hooks/useFontStep';
 import { useToast } from '../../hooks/useToast';
 import { useBillPayment } from '../../hooks/useBillPayment';
@@ -63,6 +65,15 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
   const [toast, setToast, closeToast] = useToast<Toast>((t) => (t.undo ? 6000 : 3000));
   const [filter, setFilter] = useState<Filter>('todos');
   const [dialog, setDialog] = useState<Dialog>(null);
+  // Plano grátis: até 3 assinaturas (o servidor também barra)
+  const { user } = useAuth();
+  const subsFull = userPlan(user) === 'free' && subscriptions.length >= FREE_SUBSCRIPTIONS;
+  const newSub = () =>
+    subsFull
+      ? setToast({
+          text: `No plano grátis são até ${FREE_SUBSCRIPTIONS} assinaturas. Remova uma ou conheça o Premium (${PREMIUM_PRICE}/mês).`,
+        })
+      : setDialog({ kind: 'sub' });
 
   const keys = monthKeys(month);
   const monthKey = keys.current;
@@ -207,7 +218,7 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
           <p className={txStyles.subtitle}>As contas que chegam todo mês e o que é cobrado direto no cartão.</p>
         </div>
         <div className={txStyles.cta}>
-          <button type="button" className={txStyles.btnGhost} onClick={() => setDialog({ kind: 'sub' })}>
+          <button type="button" className={txStyles.btnGhost} onClick={newSub}>
             <LuRepeat size={18} /> Nova assinatura
           </button>
           <button type="button" className={txStyles.btnPrimary} onClick={() => setDialog({ kind: 'bill' })}>
@@ -367,7 +378,7 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
               )}
             </p>
           </div>
-          <button type="button" className={txStyles.btnGhost} onClick={() => setDialog({ kind: 'sub' })}>
+          <button type="button" className={txStyles.btnGhost} onClick={newSub}>
             <LuPlus size={18} /> Nova assinatura
           </button>
         </header>
@@ -376,12 +387,16 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
             <SubscriptionTile key={s.id} sub={s} prices={prices} onEdit={(id) => setDialog({ kind: 'sub', id })} />
           ))}
           <li>
-            <button type="button" className={styles.subAdd} onClick={() => setDialog({ kind: 'sub' })}>
+            <button type="button" className={styles.subAdd} onClick={newSub}>
               <span aria-hidden="true">
                 <LuPlus size={24} />
               </span>
-              <b>Adicionar assinatura</b>
-              <small>Streaming, academia, nuvem, jornal… tudo que cobra todo mês.</small>
+              <b>{subsFull ? 'Mais assinaturas no Premium' : 'Adicionar assinatura'}</b>
+              <small>
+                {subsFull
+                  ? `No plano grátis são até ${FREE_SUBSCRIPTIONS}. No Premium (${PREMIUM_PRICE}/mês), quantas quiser.`
+                  : 'Streaming, academia, nuvem, jornal… tudo que cobra todo mês.'}
+              </small>
             </button>
           </li>
         </ul>

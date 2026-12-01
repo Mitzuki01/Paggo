@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { toPublicUser, type UserStore } from '../repositories/userRepository.js';
 import { sanitizeForAi } from '../utils/lgpd.js';
+import { freePlanViolation } from '../utils/planLimits.js';
 
 const fixedBillSchema = z.object({
   id: z.string(),
@@ -96,6 +97,20 @@ export function createOnboardingRouter(store: UserStore): Router {
       if (!parsed.success) {
         res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Dados de onboarding inválidos.' });
         return;
+      }
+
+      // Plano grátis: o perfil inteiro passa por aqui (limites, assinaturas, cofrinhos), então a regra fica aqui também
+      const current = await store.findById(userId);
+      if (!current) {
+        res.status(404).json({ error: 'Usuário não encontrado.' });
+        return;
+      }
+      if (current.plan !== 'premium') {
+        const violation = freePlanViolation(current.profile, parsed.data);
+        if (violation) {
+          res.status(403).json({ error: violation, planLimit: true });
+          return;
+        }
       }
 
       const updated = await store.saveOnboardingProfile(userId, parsed.data);

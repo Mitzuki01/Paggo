@@ -498,3 +498,10 @@
     font-size: 1.1em;
   }
 }
+
+/* Celular: só o título da tela (o subtítulo repetia o que a tela já mostra e empurrava o conteúdo para baixo) */
+@media (max-width: 620px) {
+  .subtitle {
+    display: none;
+  }
+}

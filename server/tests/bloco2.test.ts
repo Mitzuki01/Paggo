@@ -21,8 +21,12 @@ async function startTestServer() {
   };
 }
 
-const thisMonth = () => new Date().toISOString().slice(0, 7);
-const thisDay = (day: number) => `${thisMonth()}-${String(day).padStart(2, '0')}`;
+// Mesmo relógio do servidor (America/Sao_Paulo). Com UTC, das 21h às 24h do último dia do mês o teste
+// mandava datas do mês seguinte (futuras) e falhava; e no começo do mês o dia 11 também é futuro.
+const todaySp = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const thisMonth = () => todaySp().slice(0, 7);
+const thisDay = (day: number) => `${thisMonth()}-${String(Math.min(day, Number(todaySp().slice(8, 10)))).padStart(2, '0')}`;
 
 async function registerUser(baseUrl: string) {
   const res = await fetch(`${baseUrl}/auth/register`, {

@@ -262,6 +262,8 @@ export class PrismaUserStore implements UserStore {
           name: 'Júlia Mendes',
           email: DEMO_EMAIL,
           isConfigured: true,
+          // A demo mostra o app completo (gráfico do ano, sem tetos): é Premium no banco e no app
+          plan: 'premium',
           salary: DEMO_PROFILE.salary,
           extraIncome: DEMO_PROFILE.extraIncome,
           fixedBills: demoFixedBills() as unknown as Prisma.InputJsonValue,
@@ -274,6 +276,7 @@ export class PrismaUserStore implements UserStore {
           email: DEMO_EMAIL,
           provider: 'email',
           isConfigured: true,
+          plan: 'premium',
           salary: DEMO_PROFILE.salary,
           extraIncome: DEMO_PROFILE.extraIncome,
           fixedBills: demoFixedBills() as unknown as Prisma.InputJsonValue,
@@ -418,7 +421,7 @@ export class InMemoryUserStore implements UserStore {
       email: DEMO_EMAIL,
       provider: 'email',
       isConfigured: true,
-      plan: 'free',
+      plan: 'premium',
       emailVerified: true,
       profile: { ...structuredClone(DEMO_PROFILE), fixedBills: demoFixedBills() },
     };

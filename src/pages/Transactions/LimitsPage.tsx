@@ -4,6 +4,8 @@ import { LuPlus, LuTrendingDown, LuWallet, LuZap } from 'react-icons/lu';
 import { useTransactions } from '../../context/TransactionsContext';
 import { useFinance, useMonthFinance } from '../../context/FinanceContext';
 import { categoryById } from '../../data/transactionCategories';
+import { useAuth } from '../../context/AuthContext';
+import { FREE_CATEGORY_LIMITS, PREMIUM_PRICE, userPlan } from '../../data/plans';
 import { useFontStep } from '../../hooks/useFontStep';
 import { useToast } from '../../hooks/useToast';
 import type { PaletteId } from '../../types/prefs';
@@ -33,6 +35,8 @@ import styles from './Limits.module.css';
 
 const FADE = 0.3;
 const fadeIn = (i: number) => fade(i, FADE);
+
+const PLAN_LIMIT_MSG = `No plano grátis são limites em até ${FREE_CATEGORY_LIMITS} categorias. Remova um limite ou conheça o Premium (${PREMIUM_PRICE}/mês).`;
 
 type Filter = 'todos' | 'alerta' | 'estourados';
 const FILTER_LABEL: Record<Filter, string> = { todos: 'Todos', alerta: 'Em alerta', estourados: 'Estourados' };
@@ -69,6 +73,11 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
   const days = daysLeft(keys.current);
   const tip = limitTip(rows, days);
   const free = categoriesWithoutLimit(profileBudgets);
+  // Plano grátis: limites em até 3 categorias (o servidor também barra)
+  const { user } = useAuth();
+  const limitsFull =
+    userPlan(user) === 'free' && profileBudgets.filter((b) => b.limit > 0).length >= FREE_CATEGORY_LIMITS;
+  const canCreate = free.length > 0 && !limitsFull;
 
   const [filter, setFilter] = useState<Filter>('todos');
   const visible = rows.filter((r) => FILTER_STATUS[filter].includes(r.status));
@@ -87,7 +96,13 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
   };
 
   const saveLimit = (id: string, limit: number) => {
-    const isNew = !profileBudgets.some((b) => b.id === id);
+    // "Novo" = a categoria ainda não tinha limite (ela pode existir com limite 0, criada por um lançamento)
+    const isNew = !profileBudgets.some((b) => b.id === id && b.limit > 0);
+    if (isNew && limitsFull) {
+      setToast(PLAN_LIMIT_MSG);
+      setDialog(null);
+      return;
+    }
     saveCategoryBudgets(withLimit(profileBudgets, id, limit));
     setToast(`Limite de ${categoryById(id).label} ${isNew ? 'criado' : 'salvo'}: ${brlInt(limit)} por mês.`);
     setDialog(null);
@@ -108,7 +123,15 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
     setToast(`${brlInt(amount)} foram de ${categoryById(fromId).label} para ${categoryById(toId).label}.`);
   };
 
-  const newLimit = () => (sideEditor() && free.length ? setSelectedId(free[0].id) : setDialog({ mode: 'pick' }));
+  const newLimit = () => {
+    if (limitsFull) {
+      setToast(PLAN_LIMIT_MSG);
+      return;
+    }
+    if (sideEditor() && free.length) setSelectedId(free[0].id);
+    else setDialog({ mode: 'pick' });
+  };
+  const openPicker = () => (limitsFull ? setToast(PLAN_LIMIT_MSG) : setDialog({ mode: 'pick' }));
 
   const editorFor = (id: string, inDialog: boolean) => {
     const current = profileBudgets.find((b) => b.id === id && b.limit > 0);
@@ -239,8 +262,8 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
             </p>
           )}
 
-          {free.length > 0 && (
-            <button type="button" className={styles.addRow} onClick={() => setDialog({ mode: 'pick' })}>
+          {canCreate && (
+            <button type="button" className={styles.addRow} onClick={openPicker}>
               <span className={styles.limitIcon} aria-hidden="true">
                 <LuPlus size={19} />
               </span>
@@ -249,6 +272,12 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
                 <small>{free.map((c) => c.label).join(', ')}</small>
               </span>
             </button>
+          )}
+          {limitsFull && free.length > 0 && (
+            <p className={`${txStyles.muted} ${styles.emptyFilter}`}>
+              Plano grátis: limites em até {FREE_CATEGORY_LIMITS} categorias. Para criar outro, remova um limite ou conheça o
+              Premium ({PREMIUM_PRICE}/mês).
+            </p>
           )}
         </motion.section>
 
@@ -264,7 +293,7 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
             </motion.section>
           )}
 
-          {free.length > 0 && (
+          {canCreate && (
             <motion.section {...fadeIn(7)} className={`${txStyles.card} ${styles.newCard}`} aria-labelledby="new-title">
               <header className={txStyles.cardHead}>
                 <h2 id="new-title">Novo limite</h2>
@@ -292,7 +321,7 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
       </div>
 
       {/* Celular e tablet: novo limite pelo botão "+" */}
-      <button type="button" className={txStyles.fab} onClick={() => setDialog({ mode: 'pick' })} aria-label="Novo limite">
+      <button type="button" className={txStyles.fab} onClick={openPicker} aria-label="Novo limite">
         <LuPlus size={28} />
       </button>
 
