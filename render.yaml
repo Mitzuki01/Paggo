@@ -49,6 +49,25 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: "gemini-2.0-flash"
+      # Firecrawl (cotações/notícias reais). Vazio = fallback local.
+      - key: FIRECRAWL_API_KEY
+        sync: false
+      # Conta demo para a apresentação (somente leitura). DEMO_PASSWORD é a senha dela.
+      - key: ENABLE_DEMO
+        value: "true"
+      - key: DEMO_PASSWORD
+        sync: false
+      # WhatsApp/Nvoip — opcionais, preencher quando a conta tiver saldo + templates.
+      - key: NVOIP_CLIENT_ID
+        sync: false
+      - key: NVOIP_CLIENT_SECRET
+        sync: false
+      - key: NVOIP_INSTANCE
+        sync: false
+      - key: NVOIP_TEMPLATE_BILL_ID
+        sync: false
+      - key: NVOIP_TEMPLATE_SAVING_ID
+        sync: false
 
 databases:
   - name: paggo-db
