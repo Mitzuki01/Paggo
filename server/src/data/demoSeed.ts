@@ -100,8 +100,8 @@ export function demoTransactions(monthBack: number, today = new Date()): DemoTra
     ({ kind, amount, day: cap(day), description, categorySlug, method, impulse });
 
   const rows: DemoTransactionSeed[] = [
-    d(5, 'receita', DEMO_PROFILE.salary, 'Salário', null, 'deposito'),
-    d(18, 'receita', DEMO_PROFILE.extraIncome, 'Bicos do fim de semana', null, 'pix'),
+    d(5, 'receita', DEMO_PROFILE.salary, 'Salário', 'salario', 'deposito'),
+    d(18, 'receita', DEMO_PROFILE.extraIncome, 'Bicos do fim de semana', 'extra', 'pix'),
     // No mês atual só os boletos já pagos viram despesa (os outros aparecem em Boletos)
     ...demoFixedBills(today)
       .filter((b) => monthBack > 0 || b.paidMonth)

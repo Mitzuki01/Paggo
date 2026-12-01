@@ -1,6 +1,7 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { DEMO_EMAIL, DEMO_PROFILE, DEMO_USER_ID, demoFixedBills, demoTransactions } from '../data/demoSeed.js';
 import type { PublicAuthUser, StoredUserRecord, UserFinancialProfile } from '../types/domain.js';
+import { CATEGORY_NAMES } from '../utils/categorize.js';
 
 export interface CreateUserInput {
   name: string;
@@ -299,6 +300,17 @@ export class PrismaUserStore implements UserStore {
           background: cat.background,
         })),
       });
+      // Categorias usadas pelo extrato que não têm limite (Salário, Renda extra, Assinaturas):
+      // sem a linha em Category essas transações ficavam sem categoria e apareciam como "Outros".
+      const budgetSlugs = new Set(DEMO_PROFILE.categoryBudgets.map((c) => c.id));
+      const extraSlugs = [...new Set(demoTransactions(0, new Date()).map((t) => t.categorySlug))].filter(
+        (slug): slug is string => !!slug && !budgetSlugs.has(slug) && !!CATEGORY_NAMES[slug],
+      );
+      if (extraSlugs.length) {
+        await tx.category.createMany({
+          data: extraSlugs.map((slug) => ({ userId: DEMO_USER_ID, slug, name: CATEGORY_NAMES[slug], monthlyLimit: 0 })),
+        });
+      }
       const cats = await tx.category.findMany({ where: { userId: DEMO_USER_ID }, select: { id: true, slug: true } });
       const catId = new Map(cats.map((c) => [c.slug, c.id]));
 

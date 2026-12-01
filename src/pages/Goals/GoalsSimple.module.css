@@ -135,6 +135,8 @@
 .summaryBig strong {
   font-size: 1.3em;
   font-weight: 800;
+  /* "R$ 440" nunca quebra entre o R$ e o número (no celular ficava "R$" numa linha e "440" na outra) */
+  white-space: nowrap;
 }
 
 .summarySmall {

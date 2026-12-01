@@ -20,9 +20,12 @@ const addMonthsKey = (key: string, delta: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 };
 
+/** Arredonda para centavos: somar decimais em ponto flutuante dava 542.4000000000001 na resposta. */
+const money = (v: number) => Math.round(v * 100) / 100;
+
 const sums = (items: { kind: string; amount: number }[]) => ({
-  income: items.filter((t) => t.kind === 'receita').reduce((s, t) => s + t.amount, 0),
-  expense: items.filter((t) => t.kind === 'despesa').reduce((s, t) => s + t.amount, 0),
+  income: money(items.filter((t) => t.kind === 'receita').reduce((s, t) => s + t.amount, 0)),
+  expense: money(items.filter((t) => t.kind === 'despesa').reduce((s, t) => s + t.amount, 0)),
 });
 
 export function createDashboardRouter(users: UserStore, transactions: TransactionStore): Router {
@@ -55,9 +58,9 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
       const categories = user.profile.categoryBudgets
         .filter((b) => b.limit > 0)
         .map((b) => {
-          const spent = byCategory.get(b.id) ?? 0;
+          const spent = money(byCategory.get(b.id) ?? 0);
           const used = spent / b.limit;
-          return { id: b.id, name: b.name, limit: b.limit, spent, used, left: b.limit - spent, status: limitStatus(used) };
+          return { id: b.id, name: b.name, limit: b.limit, spent, used, left: money(b.limit - spent), status: limitStatus(used) };
         })
         .sort((a, b) => b.used - a.used);
 
@@ -69,10 +72,10 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
         month,
         income,
         expense,
-        balance: income - expense,
+        balance: money(income - expense),
         /** Parte da renda que sobrou no mês (0 a 1). */
         savingsRate: income > 0 ? Math.max(0, (income - expense) / income) : 0,
-        impulseTotal: expenses.filter((t) => t.impulse).reduce((s, t) => s + t.amount, 0),
+        impulseTotal: money(expenses.filter((t) => t.impulse).reduce((s, t) => s + t.amount, 0)),
         counts: { income: monthTx.length - expenses.length, expense: expenses.length },
         previousMonth: { month: prevMonthKey(month), income: prev.income, expense: prev.expense },
         categories,
@@ -97,7 +100,7 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
         const key = addMonthsKey(end, i - (months - 1));
         const monthTx = all.filter((t) => t.date.startsWith(key));
         const { income, expense } = sums(monthTx);
-        return { key, label: MONTHS_SHORT[Number(key.slice(5, 7)) - 1], income, expense, balance: income - expense };
+        return { key, label: MONTHS_SHORT[Number(key.slice(5, 7)) - 1], income, expense, balance: money(income - expense) };
       });
 
       res.json({ months: series });
@@ -159,9 +162,9 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
         const st = billStatus(s.dueDay, today, s.dueDay < today.getDate());
         return { ...s, ...st, label: st.code === 'paid' ? `Cobrada dia ${s.dueDay}` : st.label };
       });
-      const monthlyTotal = items.reduce((s, i) => s + i.price, 0);
+      const monthlyTotal = money(items.reduce((s, i) => s + i.price, 0));
 
-      res.json({ items, count: items.length, monthlyTotal, yearlyTotal: monthlyTotal * 12 });
+      res.json({ items, count: items.length, monthlyTotal, yearlyTotal: money(monthlyTotal * 12) });
     } catch (err) { next(err); }
   });
 
