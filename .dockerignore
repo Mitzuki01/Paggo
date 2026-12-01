@@ -1,0 +1,24 @@
+# Dependências e builds
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+
+# Segredos — nunca entram na imagem
+.env
+.env.*
+!.env.example
+server/.env
+
+# Git e SO
+.git/
+.gitignore
+.DS_Store
+Thumbs.db
+
+# Docs e dev local
+*.md
+!README.md
+docker-compose.yml
+onion-antigravity/
+*.log

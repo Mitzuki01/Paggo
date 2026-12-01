@@ -1,0 +1,17 @@
+# SITE_ADDRESS vem do compose: "seudominio.com" (HTTPS automático via Let's
+# Encrypt) ou ":80" para testar só por HTTP no IP da VM.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# API Node — mantém o prefixo /api (o Express monta as rotas em /api).
+	handle /api/* {
+		reverse_proxy api:3001
+	}
+
+	# SPA estática — fallback para index.html.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

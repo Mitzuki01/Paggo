@@ -24,6 +24,9 @@ dist-ssr
 *.sw?
 
 .env
+.env.*
+!.env.example
+!.env.production.example
 
 # Framework Onion (repositório git embutido, só local)
 onion-antigravity/
