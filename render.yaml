@@ -8,10 +8,10 @@ services:
     runtime: node
     rootDir: server
     plan: free
-    # NODE_ENV=production fica SÓ no startCommand: como env var ele vaza para o
-    # build e o npm omite as devDependencies (@types/*, typescript, prisma CLI)
-    # — o tsc falha sem nenhum tipo instalado.
-    buildCommand: npm install --include=dev && npx prisma generate && npm run build
+    # NODE_ENV=development SÓ no install/build: o Render injeta NODE_ENV=production
+    # no ambiente do build e o npm omite as devDependencies (@types/*, typescript,
+    # prisma CLI) — sem elas o tsc falha. Em runtime o startCommand exporta production.
+    buildCommand: NODE_ENV=development npm install --include=dev && npx prisma generate && npm run build
     startCommand: export NODE_ENV=production && npx prisma migrate deploy && node dist/index.js
     healthCheckPath: /api/health
     envVars:
