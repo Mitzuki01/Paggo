@@ -8,10 +8,11 @@ services:
     runtime: node
     rootDir: server
     plan: free
-    # --include=dev: NODE_ENV=production está nas envVars e o npm pularia as
-    # devDependencies (@types/*, typescript, prisma CLI) — sem elas o tsc falha.
+    # NODE_ENV=production fica SÓ no startCommand: como env var ele vaza para o
+    # build e o npm omite as devDependencies (@types/*, typescript, prisma CLI)
+    # — o tsc falha sem nenhum tipo instalado.
     buildCommand: npm install --include=dev && npx prisma generate && npm run build
-    startCommand: npx prisma migrate deploy && node dist/index.js
+    startCommand: export NODE_ENV=production && npx prisma migrate deploy && node dist/index.js
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
@@ -20,10 +21,9 @@ services:
           property: connectionString
       - key: PORT
         value: "3001"
-      # Produção: sem isso o env.ts não exige SMTP/segredos e os tokens de
-      # reset/verificação voltariam na resposta da API (vazamento de conta).
-      - key: NODE_ENV
-        value: "production"
+      # Produção: NODE_ENV=production é exportado no startCommand (não aqui,
+      # senão o npm omite devDeps no build). Sem ele o env.ts não exige
+      # SMTP/segredos e os tokens de reset voltariam na resposta da API.
       # URL pública do app (links de verificação/reset por e-mail).
       - key: APP_URL
         sync: false
