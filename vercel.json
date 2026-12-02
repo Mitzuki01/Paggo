@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://paggo-api.onrender.com/api/$1"
+      "destination": "https://paggo-api-15j6.onrender.com/api/$1"
     }
   ]
 }
