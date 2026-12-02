@@ -8,7 +8,9 @@ services:
     runtime: node
     rootDir: server
     plan: free
-    buildCommand: npm install && npx prisma generate && npm run build
+    # --include=dev: NODE_ENV=production está nas envVars e o npm pularia as
+    # devDependencies (@types/*, typescript, prisma CLI) — sem elas o tsc falha.
+    buildCommand: npm install --include=dev && npx prisma generate && npm run build
     startCommand: npx prisma migrate deploy && node dist/index.js
     healthCheckPath: /api/health
     envVars:
