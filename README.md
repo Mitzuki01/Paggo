@@ -1,19 +1,65 @@
-# Paggo
+# 💜 Paggo
 
 **Seu dinheiro, simples de ver e fácil de planejar.**
 
-App de finanças pessoais criado para o hackathon (Trilha 05 · Pagamentos & Finanças): dashboard claro, limites por categoria, boletos e assinaturas, cofrinhos com aporte real, plano do mês e assistente com IA — tudo em linguagem simples e acessível.
+App web de finanças pessoais feito para o Hackathon, **Trilha 05 · Pagamentos & Finanças**.
+O Paggo mostra para onde vai o dinheiro do mês (assinaturas esquecidas, boletos atrasados,
+gastos por impulso) com gráficos, cartões e cofrinhos, em linguagem simples e com
+acessibilidade forte, pensado também para pessoas mais velhas.
 
-## Stack
+> 🔗 **App no ar:** _(colocar aqui o link público da Vercel)_
+> 🧪 **Conta de demonstração:** Júlia Mendes (Premium). A senha fica com a equipe.
 
-| Camada | Tecnologia |
+---
+
+## ✨ O que o app faz
+
+| Tela | O que tem |
 |---|---|
-| Frontend (`/`) | React 19 + TypeScript + Vite, Tailwind 4, Recharts, CSS Modules |
-| Backend (`server/`) | Node + Express 5 + TypeScript, Prisma 6, PostgreSQL, JWT |
-| IA | Google Gemini via REST (com fallback local determinístico) |
-| Banco | PostgreSQL via `docker-compose.yml` |
+| **Boas-vindas, login e cadastro** | Login com Google ou e-mail e senha, "esqueci a senha" (link vale 20 min), cadastro em 2 passos (conta → sobre você), só maiores de 18 anos |
+| **Primeiros passos (onboarding)** | 7 passos: boas-vindas, acessibilidade, renda (único obrigatório), contas fixas e assinaturas, limites, primeira meta e plano da IA |
+| **Início** | Resumo do mês, gráfico do saldo (3 ou 12 meses), limites, cofrinhos e boletos |
+| **Transações** | Lançamentos por dia com filtros e rosca por categoria · Limites do mês (Tranquilo / Atenção / Estourou) · Boletos e assinaturas com calendário, "Já paguei" e sino de avisos |
+| **Metas** | Cofrinhos com "Guardar dinheiro" e "Tirar dinheiro" |
+| **Insights** | Quanto sobrou no mês (6 meses), comparação com o mês anterior **em reais**, onde mais gastou, alertas e dicas |
+| **Perfil** | Renda, WhatsApp para lembretes, trocar senha, excluir conta |
+| **IA** | Plano do mês e chat com o Paggo (Google Gemini, com respostas locais de reserva quando não há chave) |
+| **Lembretes por WhatsApp** | Aviso diário de boletos e lembrete de meta via Nvoip (opcional, só liga com as credenciais) |
+| **Termos e Privacidade** | Textos "sem juridiquês", abrem por cima da tela (`#termos` / `#privacidade`) |
 
-## Como rodar
+**Acessibilidade (grátis para todos):** modo escuro, paletas para daltônicos, letra maior ou menor (A- / A+) e tipo de letra (Aa).
+
+### Planos
+
+| | Grátis | Premium (R$ 23,90/mês) |
+|---|---|---|
+| Limites de gasto | 3 categorias | Sem teto |
+| Assinaturas | 3 | Sem teto |
+| Metas em andamento | 3 | Sem teto |
+| Gráfico do saldo | 3 meses | 12 meses |
+| IA | 1 plano por mês | Chat com 10 perguntas por mês |
+
+As regras valem nas telas **e** no servidor (`server/src/utils/planLimits.ts`).
+O pagamento do Premium ainda não existe: hoje só a conta de demonstração é Premium.
+
+---
+
+## 🧰 Tecnologias
+
+| Parte | Tecnologia |
+|---|---|
+| Front (raiz `/`) | React 19, TypeScript, Vite 8, CSS Modules, Tailwind 4, Recharts, Motion, fonte Manrope |
+| API (`server/`) | Node, Express 5, TypeScript, Prisma 6, Zod, JWT, Helmet |
+| Banco | PostgreSQL 16 (Docker) |
+| IA | Google Gemini via REST |
+| Extras | Nodemailer (e-mails), Nvoip (WhatsApp), Firecrawl (cotações, opcional) |
+| Segurança e LGPD | CPF e telefone criptografados (AES-256-GCM) + índice cego do CPF (HMAC-SHA256); a IA nunca recebe dados pessoais |
+
+---
+
+## 🚀 Como rodar no computador
+
+Precisa de **Node LTS** e **Docker**.
 
 ### 1. Banco de dados
 
@@ -23,74 +69,143 @@ docker compose up -d
 
 Sobe o Postgres `paggo` em `localhost:5432` (container `paggo-postgres`).
 
-### 2. Backend
+### 2. API
 
 ```bash
-cp server/.env.example server/.env   # ajuste se necessário
+cp server/.env.example server/.env
 cd server
 npm install
-npx prisma migrate dev               # cria as tabelas
-npm run dev                          # API em http://localhost:3001
+npx prisma migrate dev      # cria as tabelas
+npm run dev                 # API em http://localhost:3001
 ```
 
-Testes (usam repositórios InMemory — não precisam de banco):
+Sem o banco ligado, a API sobe mesmo assim, guardando tudo **em memória** (os dados somem ao reiniciar).
+
+### 3. App
+
+```bash
+cp .env.example .env
+npm install
+npm run dev                 # app em http://localhost:5173
+```
+
+O Vite repassa `/api` para `http://localhost:3001`, então o app conversa com a API local sem configurar nada.
+
+> ⚠️ Os scripts `npm run dev` e `npm test` da pasta `server/` usam `set NODE_ENV=...`, que é do Windows.
+> No Linux ou no Mac, rode `NODE_ENV=development npx tsx watch src/index.ts`.
+
+---
+
+## ⚙️ Variáveis de ambiente
+
+### App — `.env` (copie de `.env.example`)
+
+| Variável | Para que serve |
+|---|---|
+| `VITE_API_URL` | Endereço da API (padrão `http://localhost:3001/api`) |
+| `VITE_GOOGLE_CLIENT_ID` | Client ID do login com Google |
+| `VITE_ENABLE_GOOGLE_MOCK` | Liga um login Google de mentira, só para testes locais |
+
+### API — `server/.env` (copie de `server/.env.example`)
+
+| Variável | Para que serve | Obrigatória em produção? |
+|---|---|---|
+| `NODE_ENV`, `PORT` | Ambiente e porta (3001) | ✅ |
+| `DATABASE_URL` | Conexão com o Postgres | ✅ |
+| `JWT_SECRET` | Assina as sessões (32+ caracteres) | ✅ |
+| `LGPD_ENCRYPTION_KEY`, `LGPD_HASH_SECRET` | Criptografia do CPF e do telefone (32+ caracteres) | ✅ |
+| `CORS_ORIGIN` | Endereço do app que pode chamar a API (sem `*`) | ✅ |
+| `APP_URL` | Endereço público do app (links dos e-mails) | ✅ |
+| `SMTP_URL`, `MAIL_FROM` | Envio de e-mail (confirmação e nova senha) | ✅ |
+| `GOOGLE_CLIENT_ID`, `ALLOW_GOOGLE_MOCK` | Login com Google real / de mentira | Opcional |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | IA real; sem chave, usa respostas locais | Opcional |
+| `ENABLE_DEMO`, `DEMO_PASSWORD` | Liga a conta de demonstração | Opcional |
+| `FIRECRAWL_API_KEY` | Cotações reais; sem chave, usa valores locais | Opcional |
+| `NVOIP_CLIENT_ID`, `NVOIP_CLIENT_SECRET`, `NVOIP_INSTANCE`, `NVOIP_TEMPLATE_BILL_ID`, `NVOIP_TEMPLATE_SAVING_ID` | Lembretes por WhatsApp | Opcional |
+
+Em `NODE_ENV=production`, a API **não sobe** se faltar alguma obrigatória ou se um segredo
+repetir o valor de exemplo (`server/src/config/env.ts`).
+
+---
+
+## ☁️ Deploy
+
+**Atual: Vercel + Render**
+
+- **API e banco no Render** (`render.yaml`): o Render lê o arquivo, cria o serviço `paggo-api`
+  e o banco `paggo-db`. As variáveis marcadas `sync: false` são preenchidas no painel.
+  As migrations rodam sozinhas ao subir.
+- **App na Vercel** (`vercel.json`): a Vercel faz o build do Vite e repassa `/api/*` para a API no Render.
+
+**Alternativa: Oracle Cloud (OCI)** em uma máquina só, com Docker + Caddy (HTTPS automático).
+O passo a passo está em [`DEPLOY_OCI.md`](DEPLOY_OCI.md) (`docker-compose.prod.yml`, `.env.production.example`).
+
+---
+
+## 🔌 Rotas da API (todas em `/api`)
+
+| Grupo | Rotas |
+|---|---|
+| Saúde | `GET /health` |
+| Conta | `POST /auth/register`, `/auth/login`, `/auth/google`, `/auth/demo`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/send-verification`, `/auth/verify-email` · `GET /auth/me` · `DELETE /auth/account` |
+| Onboarding | `POST /onboarding` |
+| Painel | `GET /dashboard/summary`, `/dashboard/evolution`, `/bills`, `/subscriptions`, `/reminders` |
+| Transações | `GET/POST /transactions`, `PUT/DELETE /transactions/:id`, `PUT /transactions`, `GET /transactions/export`, `POST /transactions/import`, `GET/POST /accounts` |
+| Cofrinhos | `GET/POST /piggy-banks`, `POST /piggy-banks/:id/deposit`, `/piggy-banks/:id/withdraw` |
+| IA | `POST /ai/plan`, `POST /assistant/chat` |
+| WhatsApp | `PUT /profile/phone`, `POST /reminders/whatsapp` |
+| Mercado | `GET /market/quotes`, `/market/subscriptions`, `/market/news`, `/market/merchant` |
+
+---
+
+## ✅ Testes e CI
 
 ```bash
 cd server && npm test
 ```
 
-### 3. Frontend
+Os testes não precisam de banco: usam armazenamento em memória.
+O GitHub Actions (`.github/workflows/ci.yml`) roda em cada push e PR: lint, checagem de tipos e
+build do app; testes e build da API.
 
-```bash
-cp .env.example .env                 # ajuste se necessário
-npm install
-npm run dev                          # app em http://localhost:5173
+---
+
+## 📁 Estrutura
+
+```
+src/                 App React
+  pages/             Telas (Auth, Onboarding, Dashboard, Transactions, Goals, Insights, Legal, Welcome)
+  components/        Cartões, gráficos, menu do topo, janelas e campos
+  services/          Única parte que fala com a API e com o localStorage
+  context/ hooks/    Estado compartilhado e lógicas reaproveitadas
+server/              API Express
+  src/routes/        Rotas
+  src/repositories/  Acesso ao banco (Prisma) e versão em memória
+  src/utils/         IA, LGPD, e-mail, WhatsApp, regras do plano grátis
+  prisma/            Esquema e migrations do banco
+  tests/             Testes da API
+tasks/               Especificações de cada tela
+ROADMAP.md           Plano dos 9 dias do hackathon
+DEPLOY_OCI.md        Deploy alternativo na Oracle Cloud
 ```
 
-O Vite faz proxy de `/api` para `http://localhost:3001`, então o front funciona
-com o backend local sem configurar nada. Sem backend, o app cai no fallback
-local (localStorage) — útil para demo offline.
+> As chaves antigas `consumiq_*` no localStorage foram mantidas de propósito: renomear apagaria os dados salvos.
 
-## Configuração (.env)
+---
 
-### Raiz — `.env` (copie de `.env.example`)
+## 🗺️ O que ainda falta
 
-| Variável | Uso |
+- Tela de Configurações (tipo de letra e paleta)
+- Pagamento do Premium
+- Avisos "Me avise ao chegar em 80%" e "Me lembre todo dia 5"
+- Categorias personalizadas (Pets, Beleza...)
+- Depósito no cofrinho virar transação
+
+---
+
+## 👥 Equipe
+
+| Pessoa | Papel |
 |---|---|
-| `VITE_API_URL` | URL da API (padrão `http://localhost:3001/api`) |
-| `VITE_GOOGLE_CLIENT_ID` | Client ID do Google OAuth (vazio = mock local) |
-| `VITE_ENABLE_GOOGLE_MOCK` | Habilita o mock de login Google |
-
-### `server/.env` (copie de `server/.env.example`)
-
-| Variável | Uso |
-|---|---|
-| `PORT` | Porta da API (3001) |
-| `DATABASE_URL` | Conexão do Postgres |
-| `JWT_SECRET` | Segredo dos tokens de sessão |
-| `LGPD_ENCRYPTION_KEY` | Chave AES-256-GCM dos dados sensíveis |
-| `LGPD_HASH_SECRET` | Segredo do índice cego de CPF |
-| `GOOGLE_CLIENT_ID` / `ALLOW_GOOGLE_MOCK` | OAuth real / mock |
-| `CORS_ORIGIN` | Origens permitidas (separadas por vírgula) |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | IA real; sem chave, responde com fallback local |
-
-> Os valores dos exemplos são apenas para desenvolvimento — troque tudo em produção.
-
-## CI
-
-`.github/workflows/ci.yml` roda em push/PR: lint + typecheck + build do front e
-testes + build do backend (Node LTS, cache de npm, sem banco — os testes usam stores InMemory).
-
-## Deploy
-
-- `render.yaml`: blueprint do backend + Postgres gerenciado no Render.
-- `vercel.json`: build do front na Vercel (apontar `VITE_API_URL` para a API em produção).
-
-## Estrutura
-
-```
-src/          Frontend React (páginas, componentes, contexts, services)
-server/       API Express (rotas, repositórios Prisma/InMemory, utils LGPD/IA)
-server/tests/ Testes node:test por bloco do roadmap
-ROADMAP.md    Plano de execução do hackathon
-```
+| **Gabriel M. Severio** | Back-end, banco de dados, IA e deploy |
+| **Gracielle Costa** | Front-end, design e UX, acessibilidade e pitch |
