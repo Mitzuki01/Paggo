@@ -30,3 +30,6 @@ dist-ssr
 
 # Framework Onion (repositório git embutido, só local)
 onion-antigravity/
+
+# Instruções pessoais do Claude Code (só local)
+CLAUDE.local.md
