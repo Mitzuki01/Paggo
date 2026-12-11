@@ -289,3 +289,42 @@ test('cópia recorrente com data futura: cria, edita e sincroniza em lote sem er
     await srv.close();
   }
 });
+
+// ---------- sincronização em lote (merge, nunca destrutivo) ----------
+
+test('PUT /transactions mescla: lista parcial ou vazia não apaga o histórico', async () => {
+  const srv = await startTestServer();
+  try {
+    const token = await register(srv.baseUrl, 'p3.sync@paggo.com');
+    const auth = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+    const put = (items: unknown[]) =>
+      fetch(`${srv.baseUrl}/transactions`, { method: 'PUT', headers: auth, body: JSON.stringify({ items }) });
+    const list = () =>
+      fetch(`${srv.baseUrl}/transactions`, { headers: auth }).then((r) => r.json()) as Promise<{ items: { id: string; description: string; amount: number }[] }>;
+
+    // Primeira sincronização: sobe 2 lançamentos com ids do cliente.
+    const first = await put([
+      { id: 'tx_a', kind: 'receita', amount: 3000, date: '2025-01-05', description: 'Salário', category: 'salario', method: 'deposito' },
+      { id: 'tx_b', kind: 'despesa', amount: 120, date: '2025-01-06', description: 'Mercado', category: 'alimentacao', method: 'debito' },
+    ]);
+    assert.equal(first.status, 200);
+    assert.equal((await list()).items.length, 2);
+
+    // Segundo "navegador" manda uma lista parcial: tx_a NÃO pode sumir; tx_b é atualizado.
+    const partial = await put([
+      { id: 'tx_b', kind: 'despesa', amount: 150, date: '2025-01-06', description: 'Mercado atacarejo', category: 'alimentacao', method: 'debito' },
+    ]);
+    assert.equal(partial.status, 200);
+    const afterPartial = await list();
+    assert.equal(afterPartial.items.length, 2);
+    assert.ok(afterPartial.items.some((t) => t.id === 'tx_a'));
+    assert.equal(afterPartial.items.find((t) => t.id === 'tx_b')?.amount, 150);
+
+    // Lista vazia (cache zerado no outro dispositivo) também não pode apagar nada.
+    const empty = await put([]);
+    assert.equal(empty.status, 200);
+    assert.equal((await list()).items.length, 2);
+  } finally {
+    await srv.close();
+  }
+});

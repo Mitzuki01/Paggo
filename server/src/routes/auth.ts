@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { devAuthTokensAllowed, env, isGoogleMockAllowed } from '../config/env.js';
 import { DEMO_ALIAS_EMAIL, DEMO_EMAIL } from '../data/demoSeed.js';
 import { requireAuth, revokeToken, type AuthenticatedRequest } from '../middleware/auth.js';
+import { loginRateLimit } from '../middleware/rateLimit.js';
 import { clearSessionCookie } from '../middleware/sessionCookie.js';
 import { toPublicUser, type UserStore } from '../repositories/userRepository.js';
 import {
@@ -200,7 +201,7 @@ export function createAuthRouter(store: UserStore): Router {
     }
   });
 
-  router.post('/login', async (req, res, next) => {
+  router.post('/login', loginRateLimit, async (req, res, next) => {
     try {
       const parsed = loginSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -344,6 +345,26 @@ export function createAuthRouter(store: UserStore): Router {
       if (req.auth?.isDemo) {
         res.status(403).json({ error: 'A conta de demonstração não pode ser excluída.' });
         return;
+      }
+      const user = await store.findById(userId);
+      if (!user) {
+        res.status(404).json({ error: 'Usuário não encontrado.' });
+        return;
+      }
+      // Confirmação antes de apagar: conta com senha confere a senha;
+      // conta Google (sem senha) confirma com o próprio e-mail.
+      if (user.passwordHash) {
+        const password = String(req.body?.password ?? '');
+        if (!password || !(await verifyPassword(password, user.passwordHash))) {
+          res.status(401).json({ error: 'Senha incorreta. Confira e tente de novo.' });
+          return;
+        }
+      } else {
+        const email = String(req.body?.email ?? '').trim().toLowerCase();
+        if (email !== user.email.toLowerCase()) {
+          res.status(400).json({ error: 'Digite seu e-mail para confirmar a exclusão.' });
+          return;
+        }
       }
       const deleted = await store.deleteUser(userId);
       if (!deleted) {

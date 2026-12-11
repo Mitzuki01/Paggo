@@ -19,6 +19,10 @@ import { sessionCookieForWeb } from './middleware/sessionCookie.js';
 export function createApp(store: UserStore, transactions: TransactionStore = new InMemoryTransactionStore()) {
   const app = express();
 
+  // Atrás de proxy (Render), req.ip precisa do IP real do cliente — sem isso o
+  // rate limit vê só o IP do proxy e poucas tentativas travam o login de todos.
+  if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
   app.use(helmet());
   app.use(
     cors({

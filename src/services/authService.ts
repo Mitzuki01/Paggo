@@ -258,10 +258,13 @@ export async function saveProfileRemote(
   }
 }
 
-/** Direito de exclusão (LGPD): apaga a conta no servidor e limpa a sessão local. */
-export async function deleteAccountRemote(): Promise<void> {
+/**
+ * Direito de exclusão (LGPD): apaga a conta no servidor e limpa a sessão local.
+ * `confirmation` = senha da conta (e-mail/senha) ou o próprio e-mail (conta Google).
+ */
+export async function deleteAccountRemote(confirmation: { password?: string; email?: string }): Promise<void> {
   try {
-    await apiRequest('/auth/account', { method: 'DELETE' });
+    await apiRequest('/auth/account', { method: 'DELETE', body: JSON.stringify(confirmation) });
   } finally {
     writeAuthToken(null);
   }
@@ -294,11 +297,41 @@ export async function verifyEmailRemote(token: string): Promise<void> {
   await apiRequest('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) });
 }
 
-/** Cadastra (ou remove, com string vazia) o WhatsApp dos lembretes. */
-export async function savePhoneRemote(phone: string): Promise<AuthUser> {
-  const res = await apiRequest<{ user: AuthUser | null }>('/profile/phone', {
-    method: 'PUT',
-    body: JSON.stringify({ phone }),
+export interface SavePhoneResult {
+  user: AuthUser;
+  /** true = número ainda não confirmado — é preciso digitar o código do WhatsApp. */
+  pendingVerification: boolean;
+  /** Em dev/teste sem Nvoip, o código volta aqui para o fluxo continuar. */
+  devCode?: string;
+}
+
+/**
+ * Cadastra (ou remove, com string vazia) o WhatsApp dos lembretes.
+ * O número NÃO passa a valer de imediato: o servidor manda um código pelo
+ * WhatsApp e só confirma com verifyPhoneRemote — um dígito errado não recebe
+ * os dados de outra pessoa.
+ */
+export async function savePhoneRemote(phone: string): Promise<SavePhoneResult> {
+  const res = await apiRequest<{ user: AuthUser | null; pendingVerification?: boolean; devCode?: string }>(
+    '/profile/phone',
+    {
+      method: 'PUT',
+      body: JSON.stringify({ phone }),
+    },
+  );
+  const active = readActiveUser();
+  if (!res.user || !active) throw new ApiError(500, 'Resposta inesperada do servidor.');
+  const merged: AuthUser = { ...active, hasPhone: res.user.hasPhone, phoneMasked: res.user.phoneMasked };
+  writeActiveUser(merged);
+  cacheAccount(merged);
+  return { user: merged, pendingVerification: res.pendingVerification === true, devCode: res.devCode };
+}
+
+/** Confirma o número com o código de 6 dígitos recebido no WhatsApp. */
+export async function verifyPhoneRemote(code: string): Promise<AuthUser> {
+  const res = await apiRequest<{ user: AuthUser | null }>('/profile/phone/verify', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
   });
   const active = readActiveUser();
   if (!res.user || !active) throw new ApiError(500, 'Resposta inesperada do servidor.');

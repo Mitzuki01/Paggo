@@ -48,9 +48,6 @@ export function normalizePhone(raw: string): string | null {
   return d;
 }
 
-export const brl = (v: number) =>
-  v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || 'você';
 
 interface BillAlert {
@@ -71,29 +68,31 @@ export function billsNeedingAttention(profile: UserFinancialProfile, today = sao
     .sort((a, b) => a.daysUntilDue - b.daysUntilDue);
 }
 
-const duePhrase = (b: BillAlert) => {
-  if (b.code === 'overdue') return `venceu (era dia ${b.dueDay})`;
-  if (b.code === 'today') return 'vence hoje';
-  return `vence em ${b.daysUntilDue} ${b.daysUntilDue === 1 ? 'dia' : 'dias'}`;
-};
-
-/** Texto da variável {{2}} do template de boletos (o nome vai na {{1}}). */
+/**
+ * Texto da variável {{2}} do template de boletos (o nome vai na {{1}}).
+ * Só quantidades — sem títulos nem valores: se o número estiver errado,
+ * a mensagem não entrega os dados financeiros de outra pessoa (LGPD).
+ */
 export function billReminderText(user: StoredUserRecord): string | null {
   const bills = billsNeedingAttention(user.profile);
   if (bills.length === 0) return null;
-  const shown = bills.slice(0, 3).map((b) => `${b.title} ${brl(b.value)} ${duePhrase(b)}`);
-  const extra = bills.length > 3 ? ` e mais ${bills.length - 3}` : '';
-  return `Você tem ${bills.length} ${bills.length === 1 ? 'boleto pedindo' : 'boletos pedindo'} atenção: ${shown.join('; ')}${extra}. Abra o Paggo para conferir.`;
+  const overdue = bills.filter((b) => b.code === 'overdue').length;
+  const today = bills.filter((b) => b.code === 'today').length;
+  const soon = bills.length - overdue - today;
+  const parts: string[] = [];
+  if (overdue) parts.push(`${overdue} ${overdue === 1 ? 'vencido' : 'vencidos'}`);
+  if (today) parts.push(`${today} vence${today === 1 ? '' : 'm'} hoje`);
+  if (soon) parts.push(`${soon} vence${soon === 1 ? '' : 'm'} em poucos dias`);
+  return `Você tem ${bills.length} ${bills.length === 1 ? 'boleto' : 'boletos'} pedindo atenção: ${parts.join(', ')}. Abra o Paggo para conferir.`;
 }
 
-/** Texto da variável {{2}} do template de economia (insight do Dashboard). */
+/** Texto da variável {{2}} do template de economia (insight do Dashboard). Só o %. */
 export function savingReminderText(user: StoredUserRecord): string | null {
   const goals = (user.profile.piggyBanks ?? []).filter((g) => g.goalAmount > g.savedAmount);
   if (goals.length === 0) return null;
   const g = goals[0];
-  const missing = g.goalAmount - g.savedAmount;
   const pct = Math.round((g.savedAmount / g.goalAmount) * 100);
-  return `Sua meta "${g.title}" está em ${pct}% — faltam ${brl(missing)}. Um aporte pequeno hoje te deixa mais perto. Abra o Paggo e veja o plano.`;
+  return `Sua meta está ${pct}% concluída — um aporte pequeno hoje te deixa mais perto. Abra o Paggo e veja o plano.`;
 }
 
 export { firstName };

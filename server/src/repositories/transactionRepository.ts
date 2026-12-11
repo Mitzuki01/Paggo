@@ -41,8 +41,8 @@ export interface TransactionStore {
   materializeRecurring(userId: string, month: string): Promise<void>;
   /** externalIds do usuário já gravados (dedup de import). */
   listExternalIds(userId: string, ids: string[]): Promise<Set<string>>;
-  /** Substitui a lista inteira (espelho da lista do cliente — mesmo papel do saveTransactions local). */
-  replaceAll(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]>;
+  /** Mescla a lista enviada (upsert por id) — nunca apaga o que o cliente não mandou. */
+  upsertMany(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]>;
   create(userId: string, input: TransactionInput & { id?: string }): Promise<StoredTransaction>;
   update(userId: string, id: string, input: TransactionInput): Promise<StoredTransaction | null>;
   remove(userId: string, id: string): Promise<boolean>;
@@ -171,31 +171,32 @@ export class PrismaTransactionStore implements TransactionStore {
     if (creates.length) await this.prisma.transaction.createMany({ data: creates });
   }
 
-  async replaceAll(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]> {
+  async upsertMany(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]> {
     const accountId = await this.primaryAccountId(userId);
     const slugs = [...new Set(items.map((t) => t.category))];
     const ids = new Map<string, string | null>();
     for (const slug of slugs) ids.set(slug, await this.categoryId(userId, slug));
 
+    const sent = items.map((t) => t.id).filter((id): id is string => Boolean(id));
+    // Só atualiza IDs que já são do usuário — um ID de outra conta vira lançamento novo.
+    const owned = new Set(
+      sent.length
+        ? (await this.prisma.transaction.findMany({ where: { userId, id: { in: sent } }, select: { id: true } })).map((r) => r.id)
+        : [],
+    );
+    const used = new Set<string>();
+    const keepId = (id?: string) => {
+      if (!id || owned.has(id) || used.has(id)) return undefined;
+      used.add(id);
+      return id;
+    };
+    const toCreate = items.filter((t) => !t.id || !owned.has(t.id));
+    const toUpdate = items.filter((t): t is typeof t & { id: string } => Boolean(t.id && owned.has(t.id)));
+
     await this.prisma.$transaction(async (tx) => {
-      await tx.transaction.deleteMany({ where: { userId } });
-      // Mantém o ID que o app mandou (editar/apagar por ele continua funcionando).
-      // Depois do deleteMany, um ID que ainda existe é de outra pessoa: esse o banco gera de novo.
-      const sent = items.map((t) => t.id).filter((id): id is string => Boolean(id));
-      const taken = new Set(
-        sent.length
-          ? (await tx.transaction.findMany({ where: { id: { in: sent } }, select: { id: true } })).map((r) => r.id)
-          : [],
-      );
-      const used = new Set<string>();
-      const keepId = (id?: string) => {
-        if (!id || taken.has(id) || used.has(id)) return undefined;
-        used.add(id);
-        return id;
-      };
-      if (items.length) {
+      if (toCreate.length) {
         await tx.transaction.createMany({
-          data: items.map((t) => ({
+          data: toCreate.map((t) => ({
             id: keepId(t.id),
             originId: t.originId ?? null,
             externalId: t.externalId ?? null,
@@ -210,6 +211,24 @@ export class PrismaTransactionStore implements TransactionStore {
             impulse: t.impulse,
             recurring: t.recurring ?? false,
           })),
+        });
+      }
+      for (const t of toUpdate) {
+        // originId/externalId ausentes não apagam o vínculo gravado (undefined = mantém).
+        await tx.transaction.update({
+          where: { id: t.id },
+          data: {
+            originId: t.originId ?? undefined,
+            externalId: t.externalId ?? undefined,
+            categoryId: ids.get(t.category) ?? null,
+            kind: t.kind,
+            amount: t.amount,
+            date: toDbDate(t.date),
+            description: t.description,
+            method: t.method,
+            impulse: t.impulse,
+            recurring: t.recurring ?? false,
+          },
         });
       }
     });
@@ -333,9 +352,20 @@ export class InMemoryTransactionStore implements TransactionStore {
     this.byUser.set(userId, items);
   }
 
-  async replaceAll(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]> {
-    const stamped = items.map((t, i) => ({ ...t, recurring: t.recurring ?? false, id: t.id || `tx_mem_${this.seq++}_${i}` }));
-    this.byUser.set(userId, stamped);
+  async upsertMany(userId: string, items: Array<TransactionInput & { id?: string }>): Promise<StoredTransaction[]> {
+    const byId = new Map((this.byUser.get(userId) ?? []).map((t) => [t.id, t]));
+    for (const t of items) {
+      const id = t.id ?? `tx_mem_${this.seq++}`;
+      const prev = byId.get(id);
+      byId.set(id, {
+        ...t,
+        recurring: t.recurring ?? false,
+        originId: t.originId ?? prev?.originId,
+        externalId: t.externalId ?? prev?.externalId,
+        id,
+      });
+    }
+    this.byUser.set(userId, [...byId.values()]);
     return this.list(userId);
   }
 

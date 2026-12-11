@@ -44,7 +44,7 @@ const transactionObjectSchema = z.object({
 /**
  * Data futura só é aceita em cópia recorrente (originId): o materializador cria
  * lançamentos do mês corrente que ainda não venceram, e rejeitá-los quebrava a
- * edição e o reenvio da lista inteira (PUT /transactions) com 400.
+ * edição e a sincronização em lote (PUT /transactions) com 400.
  */
 const transactionItemSchema = transactionObjectSchema.superRefine((v, ctx) => {
   if (!isCalendarDate(v.date)) {
@@ -146,7 +146,10 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
     } catch (err) { next(err); }
   });
 
-  /** PUT /transactions {items} — espelha a lista inteira do cliente (uma escrita por mudança). */
+  /**
+   * PUT /transactions {items} — mescla a lista do cliente (upsert por id). Nunca apaga
+   * o que não foi enviado: uma lista local velha ou vazia não pode destruir o histórico.
+   */
   router.put('/transactions', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
@@ -156,7 +159,7 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
         res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Lista de transações inválida.' });
         return;
       }
-      const items = await transactions.replaceAll(
+      const items = await transactions.upsertMany(
         userId,
         parsed.data.items.map((t) => ({ ...t, category: resolveCategorySlug(t.category, t.description, t.kind) })),
       );

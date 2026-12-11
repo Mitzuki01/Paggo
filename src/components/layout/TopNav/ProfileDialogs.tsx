@@ -136,8 +136,11 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
  * O número fica criptografado no servidor; aqui só aparece mascarado.
  */
 function WhatsAppDialog({ onClose }: { onClose: () => void }) {
-  const { user, saveWhatsAppPhone } = useAuth();
+  const { user, saveWhatsAppPhone, verifyWhatsAppCode } = useAuth();
   const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [devCode, setDevCode] = useState<string | null>(null);
+  const [awaitingCode, setAwaitingCode] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -148,14 +151,16 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
     try {
       const trimmed = phone.trim();
       // Campo vazio = remover o número e desligar os lembretes.
-      await saveWhatsAppPhone(trimmed);
-      setMsg({
-        ok: true,
-        text: trimmed
-          ? 'Pronto! Você vai receber os lembretes nesse WhatsApp.'
-          : 'WhatsApp removido. Você não recebe mais lembretes.',
-      });
-      setPhone('');
+      const result = await saveWhatsAppPhone(trimmed);
+      if (!trimmed) {
+        setMsg({ ok: true, text: 'WhatsApp removido. Você não recebe mais lembretes.' });
+        setPhone('');
+      } else if (result.pendingVerification) {
+        setAwaitingCode(true);
+        setDevCode(result.devCode ?? null);
+      } else {
+        setMsg({ ok: true, text: 'Pronto! Você vai receber os lembretes nesse WhatsApp.' });
+      }
     } catch (err) {
       setMsg({
         ok: false,
@@ -166,76 +171,158 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const confirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      await verifyWhatsAppCode(code.trim());
+      setMsg({ ok: true, text: 'Número confirmado! Você vai receber os lembretes nesse WhatsApp.' });
+      setAwaitingCode(false);
+      setPhone('');
+      setCode('');
+    } catch (err) {
+      setMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Não consegui confirmar agora. Tente de novo.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Modal title="Lembretes no WhatsApp" onClose={onClose} size="sm">
-      <form onSubmit={save} noValidate style={{ display: 'grid', gap: '0.75em' }}>
-        <p style={{ fontSize: '0.9em', opacity: 0.85, margin: 0 }}>
-          {user?.phoneMasked
-            ? `WhatsApp atual: ${user.phoneMasked}. Digite um novo número para trocar, ou deixe vazio para remover.`
-            : 'Digite seu WhatsApp com DDD para receber lembretes de boletos e das suas metas.'}
-        </p>
-        <label className={txStyles.metaField}>
-          WhatsApp com DDD
-          <input
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="(11) 99999-8888"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-        </label>
-        {msg && (
-          <p className={msg.ok ? undefined : txStyles.errorText} role={msg.ok ? 'status' : 'alert'}>
-            {msg.text}
+      {awaitingCode ? (
+        <form onSubmit={confirm} noValidate style={{ display: 'grid', gap: '0.75em' }}>
+          <p style={{ fontSize: '0.9em', opacity: 0.85, margin: 0 }}>
+            Enviamos um código de 6 dígitos no seu WhatsApp. Digite ele aqui para ativar os lembretes.
+            {devCode ? ` (Teste: ${devCode})` : ''}
           </p>
-        )}
-        <p style={{ fontSize: '0.8em', opacity: 0.7, margin: 0 }}>
-          Usamos seu número só para enviar os lembretes que você pedir. Nada de propaganda.
-        </p>
-        <div className={txStyles.formActions}>
-          <button type="button" className={txStyles.btnGhost} onClick={onClose}>
-            {msg?.ok ? 'Fechar' : 'Cancelar'}
-          </button>
-          {!msg?.ok && (
-            <button type="submit" className={txStyles.btnPrimary} disabled={busy}>
-              <LuCheck size={18} /> {busy ? 'Salvando…' : 'Salvar WhatsApp'}
-            </button>
+          <label className={txStyles.metaField}>
+            Código do WhatsApp
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="123456"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </label>
+          {msg && (
+            <p className={txStyles.errorText} role="alert">
+              {msg.text}
+            </p>
           )}
-        </div>
-      </form>
+          <div className={txStyles.formActions}>
+            <button type="button" className={txStyles.btnGhost} onClick={() => setAwaitingCode(false)}>
+              Voltar
+            </button>
+            <button type="submit" className={txStyles.btnPrimary} disabled={busy || code.trim().length < 6}>
+              <LuCheck size={18} /> {busy ? 'Confirmando…' : 'Confirmar número'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <form onSubmit={save} noValidate style={{ display: 'grid', gap: '0.75em' }}>
+          <p style={{ fontSize: '0.9em', opacity: 0.85, margin: 0 }}>
+            {user?.phoneMasked
+              ? `WhatsApp atual: ${user.phoneMasked}. Digite um novo número para trocar, ou deixe vazio para remover.`
+              : 'Digite seu WhatsApp com DDD para receber lembretes de boletos e das suas metas.'}
+          </p>
+          <label className={txStyles.metaField}>
+            WhatsApp com DDD
+            <input
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="(11) 99999-8888"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </label>
+          {msg && (
+            <p className={msg.ok ? undefined : txStyles.errorText} role={msg.ok ? 'status' : 'alert'}>
+              {msg.text}
+            </p>
+          )}
+          <p style={{ fontSize: '0.8em', opacity: 0.7, margin: 0 }}>
+            Usamos seu número só para enviar os lembretes que você pedir. Nada de propaganda.
+          </p>
+          <div className={txStyles.formActions}>
+            <button type="button" className={txStyles.btnGhost} onClick={onClose}>
+              {msg?.ok ? 'Fechar' : 'Cancelar'}
+            </button>
+            {!msg?.ok && (
+              <button type="submit" className={txStyles.btnPrimary} disabled={busy}>
+                <LuCheck size={18} /> {busy ? 'Salvando…' : 'Salvar WhatsApp'}
+              </button>
+            )}
+          </div>
+        </form>
+      )}
     </Modal>
   );
 }
 
-/** Excluir a conta (LGPD): confirmação dentro do app, com o que vai ser apagado escrito por extenso. */
+/**
+ * Excluir a conta (LGPD): confirmação dentro do app — conta com senha pede a senha,
+ * conta Google pede o próprio e-mail. Se a exclusão falhar, o erro aparece aqui
+ * e a pessoa continua logada (não fica a impressão de que apagou sem apagar).
+ */
 function DeleteDialog({ onClose }: { onClose: () => void }) {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const isGoogle = user?.provider === 'google';
+  const [secret, setSecret] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const confirm = async () => {
+  const confirm = async (e: React.FormEvent) => {
+    e.preventDefault();
     setBusy(true);
+    setMsg(null);
     try {
-      await deleteAccountRemote();
-    } catch {
-      /* mesmo se a API falhar, a sessão local é encerrada abaixo */
+      await deleteAccountRemote(isGoogle ? { email: secret.trim() } : { password: secret });
+      logout();
+    } catch (err) {
+      setMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Não consegui excluir agora. Tente de novo.',
+      });
+      setBusy(false);
     }
-    logout();
   };
 
   return (
     <Modal title="Excluir minha conta" onClose={onClose} role="alertdialog" size="sm">
-      <p>
-        Isso apaga <b>todos os seus dados</b>: transações, boletos, limites e metas. <b>Não dá para desfazer.</b>
-      </p>
-      <div className={txStyles.formActions} style={{ marginTop: '1em' }}>
-        <button type="button" className={txStyles.btnGhost} onClick={onClose}>
-          Não, manter
-        </button>
-        <button type="button" className={txStyles.btnDanger} onClick={confirm} disabled={busy}>
-          <LuTrash2 size={17} /> Sim, excluir
-        </button>
-      </div>
+      <form onSubmit={confirm} noValidate style={{ display: 'grid', gap: '0.75em' }}>
+        <p style={{ margin: 0 }}>
+          Isso apaga <b>todos os seus dados</b>: transações, boletos, limites e metas. <b>Não dá para desfazer.</b>
+        </p>
+        <label className={txStyles.metaField}>
+          {isGoogle ? `Digite seu e-mail (${user?.email ?? ''}) para confirmar` : 'Digite sua senha para confirmar'}
+          <input
+            type={isGoogle ? 'email' : 'password'}
+            autoComplete={isGoogle ? 'email' : 'current-password'}
+            value={secret}
+            onChange={(e) => setSecret(e.target.value)}
+          />
+        </label>
+        {msg && (
+          <p className={txStyles.errorText} role="alert">
+            {msg.text}
+          </p>
+        )}
+        <div className={txStyles.formActions}>
+          <button type="button" className={txStyles.btnGhost} onClick={onClose}>
+            Não, manter
+          </button>
+          <button type="submit" className={txStyles.btnDanger} disabled={busy || !secret.trim()}>
+            <LuTrash2 size={17} /> {busy ? 'Excluindo…' : 'Sim, excluir'}
+          </button>
+        </div>
+      </form>
     </Modal>
   );
 }
