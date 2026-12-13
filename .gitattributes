@@ -1,0 +1,10 @@
+# Guarda todo texto no repositório com quebra de linha LF, em qualquer computador.
+# Sem isso, um commit feito no Windows pode gravar CRLF e fazer o arquivo inteiro aparecer como mudado.
+* text=auto
+
+# Imagens e outros binários nunca são convertidos
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.webp binary

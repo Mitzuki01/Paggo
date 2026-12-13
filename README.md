@@ -92,9 +92,6 @@ npm run dev                 # app em http://localhost:5173
 
 O Vite repassa `/api` para `http://localhost:3001`, então o app conversa com a API local sem configurar nada.
 
-> ⚠️ Os scripts `npm run dev` e `npm test` da pasta `backend/` usam `set NODE_ENV=...`, que é do Windows.
-> No Linux ou no Mac, rode `NODE_ENV=development npx tsx watch src/index.ts`.
-
 ---
 
 ## ⚙️ Variáveis de ambiente
@@ -122,7 +119,7 @@ O Vite repassa `/api` para `http://localhost:3001`, então o app conversa com a 
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | IA real; sem chave, usa respostas locais | Opcional |
 | `ENABLE_DEMO`, `DEMO_PASSWORD` | Liga a conta de demonstração | Opcional |
 | `FIRECRAWL_API_KEY` | Cotações reais; sem chave, usa valores locais | Opcional |
-| `NVOIP_CLIENT_ID`, `NVOIP_CLIENT_SECRET`, `NVOIP_INSTANCE`, `NVOIP_TEMPLATE_BILL_ID`, `NVOIP_TEMPLATE_SAVING_ID` | Lembretes por WhatsApp | Opcional |
+| `NVOIP_CLIENT_ID`, `NVOIP_CLIENT_SECRET`, `NVOIP_INSTANCE`, `NVOIP_TEMPLATE_BILL_ID`, `NVOIP_TEMPLATE_SAVING_ID`, `NVOIP_TEMPLATE_VERIFY_ID` | Lembretes por WhatsApp (o número é confirmado por código antes) | Opcional |
 
 Em `NODE_ENV=production`, a API **não sobe** se faltar alguma obrigatória ou se um segredo
 repetir o valor de exemplo (`backend/src/config/env.ts`).

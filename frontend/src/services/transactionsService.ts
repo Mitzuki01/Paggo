@@ -1,13 +1,13 @@
 import { buildSeed, withDemoHistory } from '../data/transactionSeed';
 import type { Transaction } from '../types/transactions';
 import type { AuthUser, UserFinancialProfile } from '../types/auth';
-import { ApiUnavailableError, apiRequest, isDemoSession, readAuthToken } from './apiClient';
+import { ApiError, apiRequest, isDemoSession, readAuthToken } from './apiClient';
 import { STORAGE_KEYS, readText, writeJson } from './storage';
 
 /**
  * Transações da pessoa logada. O localStorage é o cache imediato (a tela abre sem esperar);
- * com sessão da API ativa, a lista é lida de GET /transactions e cada mudança é
- * espelhada com PUT /transactions — assim as somas do banco batem com a tela.
+ * com sessão da API ativa, o servidor é a verdade: a lista vem de GET /transactions e cada
+ * mudança sobe como operação pontual (criar/editar/apagar por id) — nunca a lista inteira.
  */
 
 function readLocal(user: AuthUser, profile: UserFinancialProfile): Transaction[] {
@@ -24,46 +24,10 @@ export function loadTransactions(user: AuthUser, profile: UserFinancialProfile):
   return readLocal(user, profile);
 }
 
-/**
- * Versão remota: sem token (ou API fora), devolve o cache local.
- * Servidor vazio = primeira sincronização da conta: sobe a lista local (ou o seed) para o banco.
- */
-/**
- * Modo de espelho remoto:
- * - 'bulk': ainda não sincronizou — a próxima gravação sobe a lista inteira (PUT);
- * - 'per-id': sessão sincronizada — cada add/edit/remove vira POST/PUT/DELETE pontual
- *   (IDs estáveis, sem reescrever a lista; em falha volta para 'bulk' como rede de segurança);
- * - 'off': API fora ou conta demo — só o cache local trabalha.
- */
-let remoteSync: 'bulk' | 'per-id' | 'off' = 'bulk';
-
-export async function loadTransactionsRemote(user: AuthUser, profile: UserFinancialProfile): Promise<Transaction[]> {
-  if (!readAuthToken() || isDemoSession()) {
-    remoteSync = 'off';
-    return readLocal(user, profile);
-  }
-  try {
-    const res = await apiRequest<{ items: Transaction[] }>('/transactions');
-    if (res.items.length) {
-      writeJson(STORAGE_KEYS.transactions(user.id), res.items);
-      remoteSync = 'per-id';
-      return res.items;
-    }
-    const local = readLocal(user, profile);
-    // Primeira sincronização da conta: sobe a lista local inteira com os IDs dela.
-    await apiRequest('/transactions', { method: 'PUT', body: JSON.stringify({ items: local }) });
-    remoteSync = 'per-id';
-    return local;
-  } catch (err) {
-    remoteSync = 'off';
-    if (err instanceof ApiUnavailableError) return readLocal(user, profile);
-    return readLocal(user, profile);
-  }
-}
-
 /** Assinantes do estado de sync pendente (a UI mostra o aviso "não sincronizado"). */
 type SyncListener = (pending: boolean) => void;
 const syncListeners = new Set<SyncListener>();
+let syncPending = false;
 const setSyncPending = (value: boolean) => {
   if (syncPending === value) return;
   syncPending = value;
@@ -75,69 +39,135 @@ export const onSyncPending = (listener: SyncListener) => {
   return () => syncListeners.delete(listener);
 };
 
-/** Falhou remoto? Volta para 'bulk': a próxima gravação reenvia a lista inteira. */
-const failToBulk = () => {
+/**
+ * Estado do espelho remoto:
+ * - 'init': o GET inicial ainda não terminou — NENHUMA gravação pode sair antes da leitura
+ *   (uma lista local vazia ou antiga sobrescreveria o histórico do servidor);
+ * - 'per-id': sessão sincronizada — cada add/edit/remove vira operação pontual por id;
+ * - 'off': API fora ou conta demo — só o cache local trabalha.
+ */
+let remoteSync: 'init' | 'per-id' | 'off' = 'init';
+
+const canSend = () => Boolean(readAuthToken()) && !isDemoSession();
+
+/**
+ * Fila de operações ainda não confirmadas pelo servidor. 'upsert' cobre criar e editar
+ * (o POST aceita o id do cliente e faz upsert); 'delete' remove por id. A ordem é mantida
+ * e um delete descarta upserts pendentes do mesmo id (editar e apagar offline não ressuscita).
+ */
+type PendingOp = { kind: 'upsert'; tx: Transaction } | { kind: 'delete'; id: string };
+const pendingOps: PendingOp[] = [];
+
+const enqueue = (op: PendingOp) => {
+  const id = op.kind === 'delete' ? op.id : op.tx.id;
+  for (let i = pendingOps.length - 1; i >= 0; i--) {
+    const p = pendingOps[i];
+    if (p.kind === 'upsert' && p.tx.id === id) pendingOps.splice(i, 1);
+    if (p.kind === 'delete' && p.id === id && op.kind === 'delete') pendingOps.splice(i, 1);
+  }
+  pendingOps.push(op);
   setSyncPending(true);
-  remoteSync = 'bulk';
 };
 
-/** POST /transactions com o ID do cliente (upsert no servidor — retry e "desfazer" seguros). */
-export function pushRemoteTransaction(t: Transaction): void {
-  if (remoteSync !== 'per-id' || !readAuthToken() || isDemoSession()) return;
-  apiRequest('/transactions', { method: 'POST', body: JSON.stringify(t) })
-    .then(() => {
-      setSyncPending(false);
-    })
-    .catch(failToBulk);
-}
-
-export function patchRemoteTransaction(t: Transaction): void {
-  if (remoteSync !== 'per-id' || !readAuthToken() || isDemoSession()) return;
-  apiRequest(`/transactions/${encodeURIComponent(t.id)}`, { method: 'PUT', body: JSON.stringify(t) })
-    .then(() => {
-      setSyncPending(false);
-    })
-    .catch(failToBulk);
-}
-
-export function removeRemoteTransaction(id: string): void {
-  if (remoteSync !== 'per-id' || !readAuthToken() || isDemoSession()) return;
-  apiRequest(`/transactions/${encodeURIComponent(id)}`, { method: 'DELETE' })
-    .then(() => {
-      setSyncPending(false);
-    })
-    .catch(failToBulk);
-}
-
-/** Enfileira o espelho na API: se a rede falhar, marca a sessão como "pendente"
- * e a próxima gravação (ou a próxima carga remota) já reenvia a lista inteira. */
-let syncPending = false;
-
-async function mirrorToApi(items: Transaction[], attempt = 0): Promise<void> {
-  try {
-    await apiRequest('/transactions', { method: 'PUT', body: JSON.stringify({ items }) });
-    setSyncPending(false);
-    remoteSync = 'per-id';
-  } catch {
-    setSyncPending(true);
-    console.warn('[paggo] transações não sincronizadas — nova tentativa agendada.');
-    if (attempt < 2) setTimeout(() => void mirrorToApi(items, attempt + 1), 3000 * (attempt + 1));
+async function send(op: PendingOp): Promise<void> {
+  if (op.kind === 'delete') {
+    try {
+      await apiRequest(`/transactions/${encodeURIComponent(op.id)}`, { method: 'DELETE' });
+    } catch (err) {
+      // 404 = o servidor já não tinha o lançamento (ex.: criou e apagou offline) — estado final ok.
+      if (!(err instanceof ApiError && err.status === 404)) throw err;
+    }
+  } else {
+    await apiRequest('/transactions', { method: 'POST', body: JSON.stringify(op.tx) });
   }
 }
 
-/** Salva a lista inteira: cache local sempre; PUT inteiro só antes da primeira
- * sincronização ('bulk') — depois disso as mutações per-id cuidam do espelho. */
-export function saveTransactions(userId: string, items: Transaction[]) {
-  writeJson(STORAGE_KEYS.transactions(userId), items);
-  if (remoteSync !== 'bulk' || !readAuthToken() || isDemoSession()) return;
-  void mirrorToApi(items);
+let draining = false;
+/** Drena a fila na ordem; para no primeiro erro (a próxima tentativa recomeça dali). */
+async function drainQueue() {
+  if (draining) return;
+  draining = true;
+  try {
+    while (pendingOps.length && canSend()) {
+      const op = pendingOps[0];
+      try {
+        await send(op);
+        pendingOps.shift();
+      } catch {
+        break;
+      }
+    }
+    setSyncPending(pendingOps.length > 0);
+    if (!pendingOps.length) remoteSync = 'per-id';
+  } finally {
+    draining = false;
+  }
 }
 
-/** Indica se a última tentativa de sincronizar transações falhou (UI pode mostrar aviso). */
+const dispatch = (op: PendingOp) => {
+  if (!canSend()) return;
+  enqueue(op);
+  // Em 'init' a operação fica na fila: o GET do loadTransactionsRemote precisa terminar primeiro.
+  if (remoteSync !== 'init') void drainQueue();
+};
+
+export async function loadTransactionsRemote(user: AuthUser, profile: UserFinancialProfile): Promise<Transaction[]> {
+  if (!canSend()) {
+    remoteSync = 'off';
+    pendingOps.length = 0;
+    setSyncPending(false);
+    return readLocal(user, profile);
+  }
+  try {
+    // Sempre lê o servidor ANTES de qualquer gravação — a lista dele é a verdade.
+    const res = await apiRequest<{ items: Transaction[] }>('/transactions');
+    remoteSync = 'per-id';
+    if (res.items.length) {
+      writeJson(STORAGE_KEYS.transactions(user.id), res.items);
+      void drainQueue();
+      return res.items;
+    }
+    // Servidor vazio = primeira sincronização da conta: sobe a lista local (merge, nada é apagado).
+    const local = readLocal(user, profile);
+    if (local.length) {
+      await apiRequest('/transactions', { method: 'PUT', body: JSON.stringify({ items: local }) });
+    }
+    void drainQueue();
+    return local;
+  } catch {
+    remoteSync = 'off';
+    setSyncPending(pendingOps.length > 0);
+    return readLocal(user, profile);
+  }
+}
+
+/** Cria um lançamento no servidor (upsert com o id do cliente — retry e "desfazer" seguros). */
+export function pushRemoteTransaction(t: Transaction): void {
+  dispatch({ kind: 'upsert', tx: t });
+}
+
+export function patchRemoteTransaction(t: Transaction): void {
+  dispatch({ kind: 'upsert', tx: t });
+}
+
+export function removeRemoteTransaction(id: string): void {
+  dispatch({ kind: 'delete', id });
+}
+
+/**
+ * Salva o cache local. O espelho remoto é pontual (operações por id via dispatch):
+ * nenhuma gravação em lote acontece aqui — a tela nunca sobrescreve o histórico do
+ * servidor com uma lista velha ou vazia.
+ */
+export function saveTransactions(userId: string, items: Transaction[]) {
+  writeJson(STORAGE_KEYS.transactions(userId), items);
+}
+
+/** Indica se há alterações ainda não sincronizadas (UI pode mostrar aviso). */
 export const hasPendingSync = () => syncPending;
 
 /** Tenta sincronizar agora (banner "tentar de novo" / evento 'online'). */
-export function retrySyncNow(_userId: string, items: Transaction[]): void {
-  if (!readAuthToken() || isDemoSession()) return;
-  void mirrorToApi(items);
+export function retrySyncNow(): void {
+  if (!canSend() || remoteSync === 'init') return;
+  void drainQueue();
 }

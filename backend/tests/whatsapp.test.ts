@@ -39,6 +39,35 @@ async function register(baseUrl: string, email: string) {
 
 const auth = (token: string) => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${token}` });
 
+/**
+ * Intercepta a Nvoip: o token OAuth e o sendTemplates respondem de mentira e o
+ * código de confirmação é capturado do corpo da mensagem — o teste funciona
+ * tanto com credenciais reais no .env quanto sem Nvoip (aí o código vem em devCode).
+ */
+const realFetch = globalThis.fetch;
+let capturedCode: string | null = null;
+function mockNvoip() {
+  capturedCode = null;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes('api.nvoip.com.br/auth')) {
+      return new Response(JSON.stringify({ access_token: 'fake-token', expires_in: 3600 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (url.includes('api.nvoip.com.br/v3/wa/sendTemplates')) {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { bodyVariables?: string[] };
+      capturedCode = /Paggo: (\d{6})/.exec(body.bodyVariables?.[1] ?? '')?.[1] ?? null;
+      return new Response('{}', { status: 200 });
+    }
+    return realFetch(input, init);
+  }) as typeof fetch;
+}
+const restoreFetch = () => {
+  globalThis.fetch = realFetch;
+};
+
 // ---------- normalizePhone ----------
 
 test('normalizePhone: formatos brasileiros viram DDI sem "+"', () => {
@@ -59,10 +88,15 @@ test('normalizePhone: rejeita o que não é telefone BR', () => {
 
 // ---------- PUT /profile/phone ----------
 
-test('PUT /profile/phone: valida, grava criptografado e devolve só o mascarado', async () => {
+test('PUT /profile/phone: valida e pede código; número só vale depois de confirmado', async () => {
   const { baseUrl, close } = await startTestServer();
+  mockNvoip();
   try {
     const token = await register(baseUrl, `wa${Date.now()}@paggo.com`);
+    const me = () =>
+      fetch(`${baseUrl}/auth/me`, { headers: auth(token) }).then((r) => r.json()) as Promise<{
+        user: { hasPhone?: boolean; phoneMasked?: string };
+      }>;
 
     // Inválido → 400
     const bad = await fetch(`${baseUrl}/profile/phone`, {
@@ -72,16 +106,36 @@ test('PUT /profile/phone: valida, grava criptografado e devolve só o mascarado'
     });
     assert.equal(bad.status, 400);
 
-    // Válido → hasPhone + máscara, nunca o número inteiro
+    // Válido → pendente de confirmação; hasPhone continua false (LGPD: sem código, sem dados)
     const ok = await fetch(`${baseUrl}/profile/phone`, {
       method: 'PUT',
       headers: auth(token),
       body: JSON.stringify({ phone: '(11) 98765-4321' }),
     });
     assert.equal(ok.status, 200);
-    const me1 = ((await (await fetch(`${baseUrl}/auth/me`, { headers: auth(token) })).json()) as {
-      user: { hasPhone?: boolean; phoneMasked?: string };
-    }).user;
+    const saved = (await ok.json()) as { pendingVerification?: boolean; devCode?: string };
+    assert.equal(saved.pendingVerification, true);
+    const code = saved.devCode ?? capturedCode; // sem Nvoip vem no corpo; com Nvoip, da mensagem enviada
+    assert.ok(code);
+    assert.equal((await me()).user.hasPhone, false);
+
+    // Código errado → 400 e continua sem telefone
+    const wrong = await fetch(`${baseUrl}/profile/phone/verify`, {
+      method: 'POST',
+      headers: auth(token),
+      body: JSON.stringify({ code: code === '000000' ? '111111' : '000000' }),
+    });
+    assert.equal(wrong.status, 400);
+    assert.equal((await me()).user.hasPhone, false);
+
+    // Código certo → verificado: hasPhone + máscara, nunca o número inteiro
+    const verify = await fetch(`${baseUrl}/profile/phone/verify`, {
+      method: 'POST',
+      headers: auth(token),
+      body: JSON.stringify({ code }),
+    });
+    assert.equal(verify.status, 200);
+    const me1 = (await me()).user;
     assert.equal(me1.hasPhone, true);
     assert.ok(me1.phoneMasked?.includes('4321'));
     assert.ok(!me1.phoneMasked?.includes('98765'));
@@ -93,11 +147,9 @@ test('PUT /profile/phone: valida, grava criptografado e devolve só o mascarado'
       body: JSON.stringify({ phone: '' }),
     });
     assert.equal(clear.status, 200);
-    const me2 = ((await (await fetch(`${baseUrl}/auth/me`, { headers: auth(token) })).json()) as {
-      user: { hasPhone?: boolean };
-    }).user;
-    assert.equal(me2.hasPhone, false);
+    assert.equal((await me()).user.hasPhone, false);
   } finally {
+    restoreFetch();
     await close();
   }
 });

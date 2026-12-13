@@ -129,8 +129,8 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, []);
 
   const retrySync = useCallback(() => {
-    retrySyncNow(state.userId, items);
-  }, [state.userId, items]);
+    retrySyncNow();
+  }, []);
 
   const refreshRemote = useCallback(() => {
     if (!user || !readAuthToken()) return;

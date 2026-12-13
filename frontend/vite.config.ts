@@ -21,6 +21,8 @@ export default defineConfig({
     },
   },
   server: {
+    // Túneis de apresentação (trycloudflare etc.) trocam de hostname a cada execução.
+    allowedHosts: true,
     proxy: {
       '/api': {
         target: 'http://localhost:3001',

@@ -18,8 +18,10 @@ interface AuthContextType {
   }) => Promise<GoogleLoginOutcome>;
   register: (name: string, email: string, pass: string, details?: SignupDetails) => Promise<AuthUser>;
   saveFinancialProfile: (profile: UserFinancialProfile) => Promise<void>;
-  /** Cadastra/remove o WhatsApp dos lembretes (string vazia remove). */
-  saveWhatsAppPhone: (phone: string) => Promise<AuthUser>;
+  /** Cadastra/remove o WhatsApp dos lembretes (string vazia remove). O número só vale após o código. */
+  saveWhatsAppPhone: (phone: string) => Promise<import('../services/authService').SavePhoneResult>;
+  /** Confirma o WhatsApp com o código de 6 dígitos recebido na mensagem. */
+  verifyWhatsAppCode: (code: string) => Promise<AuthUser>;
   /** true quando a última gravação do perfil não chegou ao servidor. */
   profileSyncPending: boolean;
   /** Reenvia o perfil que falhou. */
@@ -115,7 +117,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const saveWhatsAppPhone = async (phone: string) => {
-    const updated = await authService.savePhoneRemote(phone);
+    const result = await authService.savePhoneRemote(phone);
+    persistUser(result.user);
+    return result;
+  };
+
+  const verifyWhatsAppCode = async (code: string) => {
+    const updated = await authService.verifyPhoneRemote(code);
     persistUser(updated);
     return updated;
   };
@@ -137,6 +145,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register,
         saveFinancialProfile,
         saveWhatsAppPhone,
+        verifyWhatsAppCode,
         profileSyncPending: pendingProfile !== null,
         retryProfileSync,
         logout,

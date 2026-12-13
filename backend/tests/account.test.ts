@@ -102,6 +102,46 @@ test('recuperação de senha: forgot genérico + reset redefine e login antigo f
   }
 });
 
+test('ticket de redefinição/verificação NÃO vale como sessão (GET /me -> 401)', async () => {
+  const srv = await startTestServer();
+  try {
+    const token = await register(srv.baseUrl, 'maria.ticket@paggo.com');
+    const auth = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+    // Ticket de redefinição de senha (15 min) não pode abrir sessão.
+    const forgot = await fetch(`${srv.baseUrl}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'maria.ticket@paggo.com' }),
+    });
+    const { devResetToken } = (await forgot.json()) as { devResetToken?: string };
+    assert.ok(devResetToken);
+    const meReset = await fetch(`${srv.baseUrl}/auth/me`, {
+      headers: { Authorization: `Bearer ${devResetToken}` },
+    });
+    assert.equal(meReset.status, 401);
+
+    // Ticket de confirmação de e-mail (24h) também não.
+    const send = await fetch(`${srv.baseUrl}/auth/send-verification`, { method: 'POST', headers: auth });
+    const { devVerifyToken } = (await send.json()) as { devVerifyToken?: string };
+    assert.ok(devVerifyToken);
+    const meVerify = await fetch(`${srv.baseUrl}/auth/me`, {
+      headers: { Authorization: `Bearer ${devVerifyToken}` },
+    });
+    assert.equal(meVerify.status, 401);
+
+    // ...mas os tickets continuam valendo para a finalidade deles.
+    const verify = await fetch(`${srv.baseUrl}/auth/verify-email`, {
+      method: 'POST',
+      headers: auth,
+      body: JSON.stringify({ token: devVerifyToken }),
+    });
+    assert.equal(verify.status, 200);
+  } finally {
+    await srv.close();
+  }
+});
+
 test('exclusão de conta: apaga dados, /me falha e re-login é negado', async () => {
   const srv = await startTestServer();
   try {
@@ -121,7 +161,23 @@ test('exclusão de conta: apaga dados, /me falha e re-login é negado', async ()
       }),
     });
 
-    const del = await fetch(`${srv.baseUrl}/auth/account`, { method: 'DELETE', headers: auth });
+    // sem senha -> 401; senha errada -> 401 (não apaga nada)
+    const noPass = await fetch(`${srv.baseUrl}/auth/account`, { method: 'DELETE', headers: { 'Content-Type': 'application/json', ...auth } });
+    assert.equal(noPass.status, 401);
+    const wrongPass = await fetch(`${srv.baseUrl}/auth/account`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', ...auth },
+      body: JSON.stringify({ password: 'SenhaErrada1' }),
+    });
+    assert.equal(wrongPass.status, 401);
+    const stillThere = await fetch(`${srv.baseUrl}/auth/me`, { headers: auth });
+    assert.equal(stillThere.status, 200);
+
+    const del = await fetch(`${srv.baseUrl}/auth/account`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', ...auth },
+      body: JSON.stringify({ password: REGISTER_BODY.password }),
+    });
     assert.equal(del.status, 200);
 
     const me = await fetch(`${srv.baseUrl}/auth/me`, { headers: auth });
@@ -208,6 +264,41 @@ test('rate limit: 11ª requisição retorna 429 quando não está em modo teste'
       });
     }
     assert.equal(lastStatus, 429);
+  } finally {
+    process.env.NODE_ENV = prev;
+  }
+});
+
+test('rate limit do login por e-mail+IP: quem erra não trava outros do mesmo IP', async () => {
+  const prev = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'development';
+  try {
+    const limiter = rateLimit({
+      windowMs: 60_000,
+      max: 10,
+      key: (req) => String(req.body?.email ?? '').trim().toLowerCase(),
+    });
+    type Req = Parameters<typeof limiter>[0];
+    type Res = Parameters<typeof limiter>[1];
+    const run = (ip: string, email: string) => {
+      let status = 200;
+      const req = { ip, baseUrl: '/api/auth', path: '/login', body: { email } } as unknown as Req;
+      const res = {
+        status(code: number) { status = code; return this; },
+        json() {},
+        set() { return this; },
+      } as unknown as Res;
+      limiter(req, res, () => { status = 200; });
+      return status;
+    };
+
+    // Mesmo IP (proxy/NAT): 11 erros da ana estouram só o balde dela.
+    for (let i = 0; i < 11; i++) run('203.0.113.9', 'ana@paggo.com');
+    assert.equal(run('203.0.113.9', 'ana@paggo.com'), 429);
+
+    // Outra pessoa no MESMO IP continua entrando; e a ana por outro IP também.
+    assert.equal(run('203.0.113.9', 'bia@paggo.com'), 200);
+    assert.equal(run('198.51.100.4', 'ana@paggo.com'), 200);
   } finally {
     process.env.NODE_ENV = prev;
   }

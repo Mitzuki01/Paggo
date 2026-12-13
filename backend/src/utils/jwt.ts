@@ -7,8 +7,17 @@ export interface SessionTokenPayload {
   isDemo?: boolean;
 }
 
+/**
+ * Cada tipo de token tem uma `audience` própria: um ticket de e-mail ou de
+ * redefinição vaza e não abre sessão — a verificação cruzada sempre falha.
+ */
+const SESSION_AUDIENCE = 'paggo-session';
+const GOOGLE_SIGNUP_AUDIENCE = 'paggo-google-signup';
+const PASSWORD_RESET_AUDIENCE = 'paggo-password-reset';
+const EMAIL_VERIFY_AUDIENCE = 'paggo-email-verify';
+
 export function signSessionToken(payload: SessionTokenPayload): string {
-  return jwt.sign(payload, env.jwtSecret, { expiresIn: '7d' });
+  return jwt.sign(payload, env.jwtSecret, { expiresIn: '7d', audience: SESSION_AUDIENCE });
 }
 
 /** Expiração (ms epoch) embutida no token — usada para limpar a denylist. */
@@ -19,8 +28,10 @@ export function tokenExpiryMs(token: string): number {
 }
 
 export function verifySessionToken(token: string): SessionTokenPayload {
-  const decoded = jwt.verify(token, env.jwtSecret);
-  if (typeof decoded === 'string' || !decoded.sub || typeof decoded.email !== 'string') {
+  const decoded = jwt.verify(token, env.jwtSecret, { audience: SESSION_AUDIENCE });
+  // Tickets de uso único (redefinir senha, confirmar e-mail, cadastro Google) carregam
+  // `purpose` e sub/email — sem este corte eles valeriam como sessão.
+  if (typeof decoded === 'string' || !decoded.sub || typeof decoded.email !== 'string' || decoded.purpose) {
     throw new Error('Token de sessão inválido.');
   }
   return {
@@ -43,11 +54,11 @@ export interface GoogleSignupPayload {
  * Curto (15 min) e marcado por `purpose` para não valer como sessão.
  */
 export function signGoogleSignupToken(payload: GoogleSignupPayload): string {
-  return jwt.sign({ ...payload, purpose: GOOGLE_SIGNUP_PURPOSE }, env.jwtSecret, { expiresIn: '15m' });
+  return jwt.sign({ ...payload, purpose: GOOGLE_SIGNUP_PURPOSE }, env.jwtSecret, { expiresIn: '15m', audience: GOOGLE_SIGNUP_AUDIENCE });
 }
 
 export function verifyGoogleSignupToken(token: string): GoogleSignupPayload {
-  const decoded = jwt.verify(token, env.jwtSecret);
+  const decoded = jwt.verify(token, env.jwtSecret, { audience: GOOGLE_SIGNUP_AUDIENCE });
   if (
     typeof decoded === 'string' ||
     decoded.purpose !== GOOGLE_SIGNUP_PURPOSE ||
@@ -72,18 +83,18 @@ export interface PasswordResetPayload {
  * Curto (15 min) e marcado por `purpose` para não valer como sessão.
  */
 export function signPasswordResetToken(payload: PasswordResetPayload): string {
-  return jwt.sign({ ...payload, purpose: PASSWORD_RESET_PURPOSE }, env.jwtSecret, { expiresIn: '15m' });
+  return jwt.sign({ ...payload, purpose: PASSWORD_RESET_PURPOSE }, env.jwtSecret, { expiresIn: '15m', audience: PASSWORD_RESET_AUDIENCE });
 }
 
 const EMAIL_VERIFY_PURPOSE = 'email-verify';
 
 /** Link de confirmação de e-mail — válido por 24h e marcado por `purpose`. */
 export function signEmailVerifyToken(payload: PasswordResetPayload): string {
-  return jwt.sign({ ...payload, purpose: EMAIL_VERIFY_PURPOSE }, env.jwtSecret, { expiresIn: '24h' });
+  return jwt.sign({ ...payload, purpose: EMAIL_VERIFY_PURPOSE }, env.jwtSecret, { expiresIn: '24h', audience: EMAIL_VERIFY_AUDIENCE });
 }
 
 export function verifyEmailVerifyToken(token: string): PasswordResetPayload {
-  const decoded = jwt.verify(token, env.jwtSecret);
+  const decoded = jwt.verify(token, env.jwtSecret, { audience: EMAIL_VERIFY_AUDIENCE });
   if (
     typeof decoded === 'string' ||
     decoded.purpose !== EMAIL_VERIFY_PURPOSE ||
@@ -96,7 +107,7 @@ export function verifyEmailVerifyToken(token: string): PasswordResetPayload {
 }
 
 export function verifyPasswordResetToken(token: string): PasswordResetPayload {
-  const decoded = jwt.verify(token, env.jwtSecret);
+  const decoded = jwt.verify(token, env.jwtSecret, { audience: PASSWORD_RESET_AUDIENCE });
   if (
     typeof decoded === 'string' ||
     decoded.purpose !== PASSWORD_RESET_PURPOSE ||

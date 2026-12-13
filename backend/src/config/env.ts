@@ -31,6 +31,7 @@ export interface EnvConfig {
   /** Templates aprovados na Meta/Nvoip (variáveis: {{1}} nome, {{2}} mensagem). */
   nvoipTemplateBillId: string;
   nvoipTemplateSavingId: string;
+  nvoipTemplateVerifyId: string;
 }
 
 const DEV_DEFAULTS = {
@@ -63,6 +64,7 @@ const rawSchema = z.object({
   NVOIP_INSTANCE: z.string().trim().optional(),
   NVOIP_TEMPLATE_BILL_ID: z.string().trim().optional(),
   NVOIP_TEMPLATE_SAVING_ID: z.string().trim().optional(),
+  NVOIP_TEMPLATE_VERIFY_ID: z.string().trim().optional(),
 });
 
 /** Segredos que precisam ser explícitos, fortes e únicos em produção. */
@@ -160,6 +162,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
     nvoipInstance: raw.NVOIP_INSTANCE ?? '',
     nvoipTemplateBillId: raw.NVOIP_TEMPLATE_BILL_ID ?? '',
     nvoipTemplateSavingId: raw.NVOIP_TEMPLATE_SAVING_ID ?? '',
+    nvoipTemplateVerifyId: raw.NVOIP_TEMPLATE_VERIFY_ID ?? '',
   };
 }
 

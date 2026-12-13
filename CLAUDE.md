@@ -14,7 +14,6 @@ Carlos (38, metas), Seu Roberto (idoso, boletos e acessibilidade), Ana (MEI), Ma
 - App: `cd frontend && npm run dev` (porta 5173; o Vite repassa `/api` para a 3001)
 - Checagens do app (em `frontend/`): `npm run lint`, `npx tsc -b`, `npm run build`
 - Migrations: `cd backend && npx prisma migrate dev`
-- Os scripts `dev` e `test` de `backend/` usam `set NODE_ENV=...` (sintaxe do Windows)
 
 ## Stack
 
