@@ -32,7 +32,7 @@ Carlos (38, metas), Seu Roberto (idoso, boletos e acessibilidade), Ana (MEI), Ma
 ## Regras de código
 
 - Só `frontend/src/services/` fala com a API e com o localStorage.
-- NÃO renomear as chaves `consumiq_*` do localStorage (apagaria dados salvos).
+- Mudar o nome de uma chave do localStorage faz o app perder o que já estava salvo no navegador.
 - Regras do plano grátis existem nos dois lados e precisam bater:
   `frontend/src/data/plans.ts` (app) e `backend/src/utils/planLimits.ts` (servidor).
 - CPF e telefone são guardados criptografados (`backend/src/utils/lgpd.ts`). A IA nunca recebe dados pessoais.

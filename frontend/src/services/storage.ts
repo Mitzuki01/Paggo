@@ -8,12 +8,12 @@
  */
 
 /**
- * Chaves usadas hoje. NÃO renomear (ex.: tirar o "consumiq"): quem já testou o app
- * perderia contas e transações salvas.
+ * Chaves usadas hoje. Mudar um nome faz o app não achar mais o que já estava salvo
+ * no navegador com o nome antigo.
  */
 export const STORAGE_KEYS = {
-  activeUser: 'consumiq_active_user',
-  accounts: 'consumiq_registered_accounts',
+  activeUser: 'paggo_active_user',
+  accounts: 'paggo_registered_accounts',
   authToken: 'paggo_auth_token',
   prefs: 'paggo_login_prefs',
   rememberEmail: 'paggo_remember_email',
@@ -72,6 +72,17 @@ export function removeItem(key: string) {
   } catch {
     /* opcional */
   }
+}
+
+/**
+ * Nomes antigos (do tempo do ConsumIQ), trocados por paggo_* na #40 sem migração.
+ * Só são apagados: podem guardar contas com CPF de quem testou o app antes da troca,
+ * e o app não lê mais essas chaves — sem isso ficariam esquecidas no navegador.
+ */
+const LEGACY_KEYS = ['consumiq_active_user', 'consumiq_registered_accounts'];
+
+export function removeLegacyKeys() {
+  for (const key of LEGACY_KEYS) removeItem(key);
 }
 
 /**

@@ -11,7 +11,7 @@ export interface DemoTransactionSeed {
 }
 
 export const DEMO_USER_ID = 'demo_user_01';
-export const DEMO_EMAIL = 'demo@consumiq.com';
+export const DEMO_EMAIL = 'demo@paggo.com';
 export const DEMO_ALIAS_EMAIL = 'teste@paggo.com';
 // A senha demo NÃO fica no código: vem da env DEMO_PASSWORD (backend/src/config/env.ts).
 

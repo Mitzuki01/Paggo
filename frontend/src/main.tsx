@@ -2,6 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { App } from './App.tsx'
+import { removeLegacyKeys } from './services/storage'
+
+// Apaga as chaves com o nome antigo (consumiq_*) que ficaram no navegador de quem testou antes.
+removeLegacyKeys()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

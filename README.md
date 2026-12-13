@@ -189,8 +189,6 @@ docker-compose.yml     Banco de desenvolvimento
 docker-compose.prod.yml  Deploy completo na Oracle (Caddy + app + API + banco)
 ```
 
-> As chaves antigas `consumiq_*` no localStorage foram mantidas de propósito: renomear apagaria os dados salvos.
-
 ---
 
 ## 🗺️ O que ainda falta
