@@ -25,7 +25,7 @@ services:
 
   api:
     build:
-      context: ./server
+      context: ./backend
     container_name: paggo-api
     restart: unless-stopped
     env_file: .env.production
@@ -49,8 +49,7 @@ services:
 
   web:
     build:
-      context: .
-      dockerfile: Dockerfile.web
+      context: ./frontend
     container_name: paggo-web
     restart: unless-stopped
     environment:

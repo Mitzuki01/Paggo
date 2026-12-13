@@ -1,0 +1,966 @@
+/* =========================================================
+   Tela de login Paggo (design v5)
+   Tamanhos de texto em "em": acompanham os botões A− / A+.
+   ========================================================= */
+
+.page {
+  --font: 'Manrope', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bg: #f7f6fc;
+  --surface: #ffffff;
+  --input-bg: #fbfaff;
+  --border: #e6e3f1;
+  --text: #17122b;
+  --muted: #5d5874;
+  --primary: #6d28d9;
+  --primary-2: #9333ea;
+  --link: #6d28d9;
+  --ring: rgba(124, 58, 237, 0.16);
+  --focus: #7c3aed;
+  --error-bg: #fef2f2;
+  --error-border: #fecaca;
+  --error-text: #b91c1c;
+  --info-bg: #f3efff;
+  --info-border: #ddd3fe;
+  --info-text: #4c1d95;
+
+  font-size: calc(16px * var(--fs, 1));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px;
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--text);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* index.css define uma fonte global com o seletor "*": aqui a tela usa a sua própria */
+.page,
+.page * {
+  font-family: var(--font);
+}
+
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+}
+
+.dark {
+  --bg: #0f0b1d;
+  --surface: #17122b;
+  --input-bg: #1b1531;
+  --border: #2c2545;
+  --text: #f5f3fc;
+  --muted: #a9a3c2;
+  --link: #b794f6;
+  --ring: rgba(167, 139, 250, 0.22);
+  --focus: #8b5cf6;
+  --error-bg: rgba(239, 68, 68, 0.12);
+  --error-border: rgba(239, 68, 68, 0.4);
+  --error-text: #fca5a5;
+  --info-bg: rgba(139, 92, 246, 0.14);
+  --info-border: rgba(139, 92, 246, 0.4);
+  --info-text: #ddd6fe;
+}
+
+/* Alto contraste: cores sólidas, bordas fortes e links sublinhados */
+.highContrast {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --input-bg: #ffffff;
+  --border: #17122b;
+  --text: #000000;
+  --muted: #17122b;
+  --primary: #4c1d95;
+  --primary-2: #4c1d95;
+  --link: #4c1d95;
+  --focus: #000000;
+}
+
+.highContrast.dark {
+  --bg: #000000;
+  --surface: #000000;
+  --input-bg: #000000;
+  --border: #ffffff;
+  --text: #ffffff;
+  --muted: #ffffff;
+  --primary: #c4b5fd;
+  --primary-2: #c4b5fd;
+  --link: #d8b4fe;
+  --focus: #ffffff;
+}
+
+.highContrast .linkBtn,
+.highContrast .footer a {
+  text-decoration: underline;
+}
+
+.highContrast.dark .submitBtn,
+.highContrast.dark .a11yPage .a11yThemeOn {
+  color: #000;
+}
+
+/* Fonte de leitura facilitada (botão "Aa") */
+.readable,
+.readable * {
+  font-family: Verdana, Tahoma, 'Segoe UI', sans-serif;
+  letter-spacing: 0.02em !important;
+}
+
+.readable .formSide {
+  line-height: 1.7;
+}
+
+/* Os cartões sobre a foto são uma "imagem" do app: mantêm a fonte da marca
+   para não mudarem de tamanho com o botão Aa */
+.readable .floatCard,
+.readable .floatCard * {
+  font-family: var(--font);
+  letter-spacing: normal !important;
+}
+
+/* =========================================================
+   Painel da marca (esquerda)
+   ========================================================= */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 44px 48px 32px;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 40px);
+  font-size: 16px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 92% 10%, rgba(236, 72, 153, 0.35), transparent 45%),
+    radial-gradient(circle at 10% 95%, rgba(99, 102, 241, 0.45), transparent 50%),
+    linear-gradient(140deg, #4c1d95 0%, #6d28d9 45%, #9333ea 100%);
+}
+
+.hero > * {
+  position: relative;
+}
+
+.heroTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.logo {
+  display: block;
+  height: 46px;
+  width: auto;
+}
+
+.heroCopy {
+  margin-top: 40px;
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: clamp(2.2rem, 3.4vw, 3.15rem);
+  line-height: 1.04;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.heroTitleAccent {
+  color: #e9c8ff;
+}
+
+.heroText {
+  margin: 18px 0 0;
+  max-width: 440px;
+  font-size: 1.07em;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.visual {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 0 24px;
+  min-height: 0;
+}
+
+.photoFrame {
+  padding: 6px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 30px 60px rgba(40, 10, 90, 0.35);
+  /* desloca levemente para a esquerda, como no design */
+  transform: translateX(-6%);
+}
+
+.photo {
+  position: relative;
+  container-type: inline-size;
+  width: min(25vw, calc((100dvh - 470px) * 0.88), 380px);
+  min-width: 230px;
+  aspect-ratio: 709 / 806;
+  --card-fs: 3.5cqw;
+}
+
+.photoImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 20px;
+  display: block;
+}
+
+/* Cartões flutuantes (decorativos) */
+.floatCard {
+  position: absolute;
+  z-index: 1;
+  font-size: var(--card-fs);
+  color: #17122b;
+  background: rgba(255, 255, 255, 0.97);
+  border-radius: 1.4em;
+  box-shadow: 0 1.4em 3em rgba(40, 10, 90, 0.28);
+  padding: 1.25em 1.4em;
+}
+
+.cardLabel {
+  display: block;
+  font-size: 1em;
+  color: #5d5874;
+  font-weight: 500;
+}
+
+.cardValue {
+  display: block;
+  margin-top: 0.15em;
+  font-size: 1.75em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.cardValueSm {
+  display: block;
+  font-size: 1.3em;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.cardBadge {
+  display: inline-block;
+  margin-top: 0.4em;
+  padding: 0.15em 0.6em;
+  border-radius: 999px;
+  background: #d1fae5;
+  color: #047857;
+  font-size: 0.95em;
+  font-weight: 700;
+}
+
+.sparkline {
+  display: block;
+  width: 100%;
+  height: 3.6em;
+  margin-top: 0.6em;
+}
+
+.cardSaldo {
+  left: -33%;
+  top: -4%;
+  width: 56%;
+}
+
+.cardMeta {
+  left: 82%;
+  top: 36%;
+  min-height: 28%;
+  width: 53%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.cardMetaHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.cardMetaIcon {
+  font-size: 1.35em;
+  background: #f1ecff;
+  border-radius: 0.6em;
+  padding: 0.3em 0.35em;
+  line-height: 1;
+}
+
+.progress {
+  margin-top: 0.9em;
+  height: 0.65em;
+  border-radius: 999px;
+  background: #ece8f7;
+  overflow: hidden;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7c3aed, #c026d3);
+}
+
+.cardCofrinho {
+  left: -28%;
+  top: 81%;
+  min-height: 17%;
+  min-width: 57%;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0.9em 1.3em 0.9em 1em;
+}
+
+.coin {
+  flex: none;
+  width: 2.8em;
+  height: 2.8em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1em;
+  color: #92400e;
+  background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 75%);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+}
+
+.heroBadges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  font-size: 0.9em;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.heroBadges strong {
+  color: #fff;
+  font-weight: 700;
+}
+
+/* =========================================================
+   Barra de acessibilidade
+   ========================================================= */
+
+.a11yBar {
+  display: flex;
+  gap: 8px;
+}
+
+.a11yBtn {
+  height: 40px;
+  min-width: 40px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.1s;
+}
+
+.a11yBtn:hover:not(:disabled) {
+  border-color: var(--focus);
+}
+
+.a11yBtn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.a11yBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.a11yBtn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.a11yOn {
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.a11yThemeOn {
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  border-color: transparent;
+  color: #fff;
+}
+
+.a11yPage {
+  align-self: flex-end;
+}
+
+/* Na versão desktop a barra fica no lado do formulário */
+.a11yHero {
+  display: none;
+}
+
+/* =========================================================
+   Formulário (direita)
+   ========================================================= */
+
+.formSide {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 28px 8px;
+  min-width: 0;
+}
+
+.formWrap {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  padding: 32px 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 2.15em;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.subtitle {
+  margin: 10px 0 0;
+  font-size: 1em;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.googleBtn {
+  margin-top: 28px;
+  width: 100%;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.03em;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(23, 18, 43, 0.05);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.1s;
+}
+
+.googleBtn:hover:not(:disabled) {
+  border-color: var(--focus);
+  box-shadow: 0 6px 18px rgba(109, 40, 217, 0.1);
+}
+
+.googleBtn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.googleBtn:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.googleBtn:focus-visible,
+.submitBtn:focus-visible,
+.linkBtn:focus-visible,
+.eyeBtn:focus-visible,
+.footer a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0 18px;
+  color: var(--muted);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.alertError,
+.alertInfo {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 0.88em;
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+
+.alertError svg,
+.alertInfo svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.alertError {
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  color: var(--error-text);
+}
+
+.alertInfo {
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  color: var(--info-text);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field label {
+  font-size: 0.94em;
+  font-weight: 700;
+}
+
+.inputBox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 0 16px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border);
+  background: var(--input-bg);
+  color: var(--muted);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.inputBox:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 4px var(--ring);
+  color: var(--focus);
+}
+
+.inputBox input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.03em;
+  padding: 14px 0;
+}
+
+/* Preenchimento automático do navegador (e-mail/senha salvos no Google/Chrome).
+   O Chrome pinta o campo de azul-claro/branco e ignora "background". A sombra interna
+   cobre essa cor com a cor do próprio campo, em qualquer tema; a transição longa
+   impede o navegador de trocar o fundo. */
+.inputBox input:-webkit-autofill,
+.inputBox input:-webkit-autofill:hover,
+.inputBox input:-webkit-autofill:focus,
+.inputBox input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg) inset;
+  box-shadow: 0 0 0 1000px var(--input-bg) inset;
+  transition: background-color 600000s 0s, color 600000s 0s;
+}
+
+/* mesmo ajuste, nome padrão (regra separada: se um navegador não conhece um dos nomes, não perde a outra) */
+.inputBox input:autofill {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg) inset;
+  box-shadow: 0 0 0 1000px var(--input-bg) inset;
+  transition: background-color 600000s 0s, color 600000s 0s;
+}
+
+.inputBox input::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+.eyeBtn {
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 6px;
+  margin-right: -6px;
+  border-radius: 8px;
+}
+
+.eyeBtn:hover {
+  color: var(--text);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.97em;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.checkboxBox {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--border);
+  background: var(--input-bg);
+  color: transparent;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.checkbox input:checked + .checkboxBox {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.highContrast.dark .checkbox input:checked + .checkboxBox {
+  color: #000;
+}
+
+.checkbox input:focus-visible + .checkboxBox {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.linkBtn {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--link);
+  font-size: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.row .linkBtn {
+  font-size: 0.97em;
+}
+
+.linkBtn:hover {
+  text-decoration: underline;
+}
+
+.submitBtn {
+  margin-top: 8px;
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(95deg, var(--primary), var(--primary-2));
+  color: #fff;
+  font-size: 1.1em;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 14px 30px rgba(124, 58, 237, 0.32);
+  transition: transform 0.1s, box-shadow 0.2s, filter 0.2s;
+}
+
+.submitBtn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 16px 34px rgba(124, 58, 237, 0.4);
+}
+
+.submitBtn:active {
+  transform: translateY(1px) scale(0.995);
+}
+
+.demoBtn {
+  margin-top: 12px;
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--border);
+  background: transparent;
+  color: var(--link);
+  font-size: 0.96em;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, transform 0.1s;
+}
+
+.demoBtn:hover:not(:disabled) {
+  border-color: var(--focus);
+  background: rgba(124, 58, 237, 0.06);
+}
+
+.demoBtn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.demoBtn:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.switchText {
+  margin: 26px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 1em;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.82em;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+
+.footer a {
+  color: var(--link);
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}
+
+/* Desktop: o painel roxo tem a altura da janela e fica parado
+   na tela, mesmo quando o texto do formulário aumenta */
+@media (min-width: 901px) {
+  .hero {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+    height: calc(100dvh - 40px);
+  }
+}
+
+/* =========================================================
+   Responsivo
+   ========================================================= */
+
+@media (max-width: 1100px) {
+  .hero {
+    padding: 36px 32px 28px;
+  }
+}
+
+/* Celular e tablet: painel da marca no topo, formulário embaixo */
+@media (max-width: 900px) {
+  .page {
+    display: block;
+    padding: 0;
+  }
+
+  .hero {
+    min-height: 0;
+    border-radius: 0 0 28px 28px;
+    padding: 18px 20px 26px;
+  }
+
+  .logo {
+    height: 34px;
+  }
+
+  .heroCopy,
+  .heroBadges,
+  .a11yPage {
+    display: none;
+  }
+
+  .a11yHero {
+    display: flex;
+    gap: 6px;
+  }
+
+  .a11yHero .a11yBtn {
+    height: 36px;
+    min-width: 36px;
+    padding: 0 9px;
+    border-radius: 11px;
+    border-color: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    box-shadow: none;
+  }
+
+  .a11yHero .a11yOn {
+    border-color: #fff;
+    box-shadow: inset 0 0 0 1px #fff;
+  }
+
+  .a11yHero .a11yThemeOn {
+    background: #fff;
+    color: var(--primary);
+  }
+
+  .a11yHero .a11yThemeLabel {
+    display: none;
+  }
+
+  .visual {
+    padding: 26px 0 8px;
+  }
+
+  .photoFrame {
+    transform: none;
+  }
+
+  .photo {
+    width: min(55vw, 300px);
+    min-width: 0;
+    --card-fs: 4.7cqw;
+  }
+
+  /* Mesmas posições do celular no design: saldo embaixo à esquerda */
+  .cardSaldo {
+    left: -32%;
+    top: 54%;
+    width: 68%;
+    min-height: 46%;
+  }
+
+  .cardMeta {
+    left: 62%;
+    top: 34%;
+    width: 66%;
+    min-height: 30%;
+  }
+
+  .cardCofrinho {
+    display: none;
+  }
+
+  .formSide {
+    padding: 0 20px 20px;
+  }
+
+  .formWrap {
+    max-width: 480px;
+    padding: 28px 0 24px;
+  }
+
+  .title {
+    font-size: 1.85em;
+  }
+
+  .footerAdult {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .a11yHero {
+    gap: 4px;
+  }
+
+  .a11yHero .a11yBtn {
+    height: 32px;
+    min-width: 32px;
+    padding: 0 6px;
+  }
+
+  .logo {
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page *,
+  .page *::before,
+  .page *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

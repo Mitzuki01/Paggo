@@ -6,7 +6,7 @@ services:
   - type: web
     name: paggo-api
     runtime: node
-    rootDir: server
+    rootDir: backend
     plan: free
     # NODE_ENV=development SÓ no install/build: o Render injeta NODE_ENV=production
     # no ambiente do build e o npm omite as devDependencies (@types/*, typescript,

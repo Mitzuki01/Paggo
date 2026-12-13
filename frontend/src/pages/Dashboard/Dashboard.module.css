@@ -1,0 +1,1029 @@
+/* Página principal: layout em blocos (opção C). Cores vêm de HomeLayout.module.css. */
+
+.main {
+  display: flex;
+  flex-direction: column;
+}
+
+.hello {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1em;
+  flex-wrap: wrap;
+  margin: 0.625em 0 1.375em;
+}
+
+.title {
+  font-size: 1.875em;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.subtitle {
+  margin-top: 0.25em;
+  color: var(--muted);
+}
+
+.cta {
+  display: flex;
+  gap: 0.625em;
+}
+
+.btnPrimary,
+.btnSecondary {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.75em 1.125em;
+  border-radius: 0.75em;
+  font-size: 0.875em;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.2s, border-color 0.2s;
+}
+
+.btnPrimary {
+  border: none;
+  color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  box-shadow: 0 10px 24px rgba(124, 58, 237, 0.3);
+}
+
+.btnPrimary:hover {
+  filter: brightness(1.07);
+}
+
+.btnSecondary {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.btnSecondary:hover {
+  border-color: #8b5cf6;
+}
+
+.btnPrimary:active,
+.btnSecondary:active {
+  transform: scale(0.98);
+}
+
+/* Alerta de limite (80%+ / estourou): na linha da saudação, entre o título e os botões */
+.alerts {
+  flex: 1 1 18em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+}
+
+.alerts .alertCard {
+  max-width: 100%;
+  text-align: left;
+}
+
+.alertCard {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5625em;
+  padding: 0.6875em 1em;
+  border-radius: 0.875em;
+  border: 1px solid #f59e0b66;
+  background: #f59e0b1a;
+  color: var(--text);
+  font-size: 0.875em;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.2s;
+}
+
+.alertCard svg {
+  color: var(--warn);
+  flex: none;
+}
+
+.alertCard.alertBad {
+  border-color: #ef444466;
+  background: #ef44441a;
+}
+
+.alertCard.alertBad svg {
+  color: var(--bad);
+}
+
+.alertCard:hover {
+  filter: brightness(1.05);
+}
+
+.alertCard:active {
+  transform: scale(0.98);
+}
+
+.alertCard:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 0.125em;
+}
+
+.alertMore {
+  border: none;
+  background: none;
+  padding: 0 0.25em;
+  font-size: 0.8125em;
+  font-weight: 700;
+  color: var(--link);
+  cursor: pointer;
+}
+
+.alertMore:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Grade em blocos ---------- */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(186px, auto);
+  gap: 1.125em;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.25em;
+  padding: 1.375em;
+  box-shadow: var(--card-shadow);
+  min-width: 0;
+}
+
+/* Saldo (bloco grande roxo) */
+.balance {
+  grid-column: span 2;
+  grid-row: span 2;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 24.375em;
+  padding: 1.625em;
+  border-radius: 1.125em;
+  color: #fff;
+  background:
+    radial-gradient(circle at 92% 8%, rgba(236, 72, 153, 0.35), transparent 45%),
+    radial-gradient(circle at 5% 100%, rgba(99, 102, 241, 0.45), transparent 50%),
+    linear-gradient(140deg, #4c1d95 0%, #6d28d9 50%, #9333ea 100%);
+}
+
+.balance > * {
+  position: relative;
+}
+
+.balanceLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.875em;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.balanceValue {
+  margin: 0.375em 0;
+  font-size: clamp(2.25em, 4vw, 3.125em);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625em;
+}
+
+.balanceChart {
+  flex: 1;
+  min-height: 10.625em;
+  margin: 1em -0.5em -0.375em;
+}
+
+.toneSoft {
+  background: var(--soft);
+}
+
+/* Taxa de economia */
+/* Rosquinha à esquerda e texto à direita, sempre lado a lado: com o texto embaixo o cartão
+   (de altura fixa no notebook) cortava a frase "Faltam X% para chegar lá". */
+.savings {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* A largura do cartão (em "em") decide o arranjo: veja o @container no fim do arquivo */
+  container-type: inline-size;
+}
+
+.savingsInner {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
+.savingsBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.ring {
+  position: relative;
+  width: 6.75em;
+  height: 6.75em;
+  flex: none;
+}
+
+.ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.625em;
+  font-weight: 800;
+}
+
+.savingsLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.375em;
+  font-size: 0.875em;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.savingsLabel svg {
+  color: #7c3aed;
+}
+
+.savingsText {
+  margin-top: 0.375em;
+  font-size: 0.9375em;
+  line-height: 1.45;
+}
+
+.textOk {
+  color: var(--ok);
+}
+
+.textWarn {
+  color: var(--warn);
+}
+
+.textBad {
+  color: var(--bad);
+}
+
+/* Insight da IA */
+.insight {
+  background: var(--insight-bg);
+  border-color: var(--insight-border);
+}
+
+.insightTag {
+  display: flex;
+  align-items: center;
+  gap: 0.375em;
+  font-size: 0.75em;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--insight-tag);
+}
+
+.insight p {
+  margin: 0.625em 0 0.875em;
+  font-size: 0.9375em;
+  line-height: 1.5;
+}
+
+.insight p b {
+  color: var(--insight-accent);
+}
+
+.insightBtn {
+  border: none;
+  padding: 0.5em 0.75em;
+  border-radius: 0.625em;
+  font-size: 0.8125em;
+  font-weight: 700;
+  color: var(--insight-btn-text);
+  background: var(--insight-btn-bg);
+  cursor: pointer;
+}
+
+.insightBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.insightNote {
+  display: block;
+  margin-top: 0.5em;
+  font-size: 0.75em;
+  font-weight: 600;
+}
+
+.insightNoteOk {
+  color: var(--insight-accent);
+}
+
+.insightNoteErr {
+  color: var(--text-bad, #dc2626);
+}
+
+/* Cards de lista */
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* fonte grande/tela estreita: o link desce em vez de estourar o cartão */
+  flex-wrap: wrap;
+  gap: 0.125em 0.625em;
+  margin-bottom: 0.875em;
+}
+
+.cardHead h3 {
+  font-size: 1em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 0.8125em;
+  font-weight: 700;
+  color: var(--link);
+  white-space: nowrap;
+}
+
+.link {
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.btnPrimary:focus-visible,
+.btnSecondary:focus-visible,
+.link:focus-visible,
+.insightBtn:focus-visible {
+  outline: 3px solid #8b5cf6;
+  outline-offset: 0.125em;
+}
+
+.cat {
+  margin-bottom: 0.8125em;
+}
+
+.catHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4375em;
+  font-size: 0.8438em;
+  font-weight: 600;
+}
+
+.catHead span {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.catHead small {
+  color: var(--muted);
+}
+
+.bar {
+  height: 0.5em;
+  border-radius: 6.1875em;
+  overflow: hidden;
+  background: var(--track);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 6.1875em;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  /* tela estreita/fonte grande: valor/botão caem para a linha de baixo em vez de estourar */
+  flex-wrap: wrap;
+  gap: 0.125em 0.75em;
+  padding: 0.5625em 0;
+  font-size: 0.875em;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+/* Cofrinhos: a linha inteira abre a aba Metas */
+.rowButton {
+  width: 100%;
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowButton:hover .rowText {
+  color: var(--link);
+}
+
+.rowButton:focus-visible {
+  outline: 3px solid #8b5cf6;
+  outline-offset: 0.125em;
+  border-radius: 0.625em;
+}
+
+.rowIcon {
+  width: 2.25em;
+  height: 2.25em;
+  border-radius: 0.6875em;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rowText small {
+  display: block;
+  font-size: 0.75em;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.rowText small.textBad {
+  color: var(--bad);
+}
+
+.rowText small.textWarn {
+  color: var(--warn);
+}
+
+.rowValue {
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 0.875em;
+}
+
+.subLogo {
+  width: 2.25em;
+  height: 2.25em;
+  margin: 0 auto 0.5em;
+  border-radius: 0.625em;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1180px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .balance {
+    grid-column: span 2;
+    grid-row: span 1;
+  }
+}
+
+@media (max-width: 620px) {
+  .title {
+    font-size: 1.5em;
+  }
+
+  /* No celular fica só a saudação (o texto de baixo ocupava duas linhas sem dizer nada novo) */
+  .subtitle {
+    display: none;
+  }
+
+  .hello {
+    margin-bottom: 1em;
+  }
+
+  .cta {
+    width: 100%;
+  }
+
+  .btnPrimary,
+  .btnSecondary {
+    flex: 1;
+    justify-content: center;
+    padding: 0.75em 0.5em;
+    white-space: nowrap;
+  }
+
+  .bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .balance {
+    grid-column: span 1;
+    min-height: 21.25em;
+  }
+
+  .savings {
+    gap: 0.875em;
+  }
+
+  .ring {
+    width: 6em;
+    height: 6em;
+  }
+}
+
+/* ---------- Notebook e telas maiores: a página ocupa a tela inteira, sem scroll ---------- */
+@media (min-width: 1181px) and (min-height: 640px) {
+  .main {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .hello {
+    margin: 0.25em 0 1em;
+    flex: none;
+  }
+
+  .bento {
+    flex: 1;
+    min-height: 0;
+    grid-auto-rows: auto;
+    /* Pisos mínimos: com pouco espaço (ex.: banner de verificação visível) a página
+       passa a rolar dentro de .main em vez de sobrepor os cartões. */
+    grid-template-rows: minmax(148px, 1fr) minmax(148px, 1fr) minmax(240px, 1.8fr);
+    gap: 1em;
+  }
+
+  .card,
+  .balance {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .balanceChart {
+    min-height: 0;
+  }
+
+  .insight {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Cartões Entrou/Saiu (SummaryCard): cabem na linha da grade */
+  .kpi {
+    min-height: 0;
+    overflow: hidden;
+    justify-content: center;
+  }
+
+  .insightBtn {
+    align-self: flex-start;
+  }
+
+  /* Tamanho pela altura da tela, não pela letra: com A+ a rosquinha crescia, roubava a largura
+     do texto e a frase vazava para fora do cartão (que aqui tem altura fixa). */
+  .ring {
+    width: clamp(60px, 11vh, 108px);
+    height: clamp(60px, 11vh, 108px);
+  }
+
+  /* Margem de cima/baixo sem crescer com o A+, para a frase caber na altura do cartão */
+  .savings {
+    padding-block: min(1.375em, 18px);
+  }
+
+  .savingsText {
+    line-height: 1.35;
+  }
+}
+
+/* Notebooks com tela mais baixa (ex.: 1366×768): tudo um pouco mais compacto */
+@media (min-width: 1181px) and (min-height: 640px) and (max-height: 940px) {
+  .title {
+    font-size: 1.5em;
+  }
+
+  .subtitle {
+    font-size: 0.875em;
+  }
+
+  .btnPrimary,
+  .btnSecondary {
+    padding: 0.625em 1em;
+  }
+
+  .card {
+    padding: 1em 1.125em;
+  }
+
+  .balance {
+    padding: 1.25em 1.375em;
+  }
+
+  .balanceValue {
+    font-size: 2.5em;
+    margin: 0.125em 0 0.25em;
+  }
+
+  .balanceChart {
+    margin-top: 0.5em;
+  }
+
+  .savingsText,
+  .insight p {
+    font-size: 0.8438em;
+  }
+
+  .insight p {
+    margin: 0.25em 0 0.375em;
+  }
+
+  .ring b {
+    font-size: 1.25em;
+  }
+
+  .cardHead {
+    margin-bottom: 0.5em;
+  }
+
+  .cat {
+    margin-bottom: 0.5625em;
+  }
+
+  .catHead {
+    margin-bottom: 0.3125em;
+    font-size: 0.8125em;
+  }
+
+  .bar {
+    height: 0.4375em;
+  }
+
+  .bento {
+    /* Mesmos pisos da regra principal: abaixo deles .main rola em vez de sobrepor. */
+    grid-template-rows: minmax(140px, 1fr) minmax(140px, 1fr) minmax(220px, 1.65fr);
+  }
+
+  .row {
+    padding: 0.25em 0;
+    font-size: 0.8125em;
+  }
+
+  .rowIcon {
+    width: 2em;
+    height: 2em;
+    border-radius: 0.625em;
+  }
+
+  .rowText small {
+    font-size: 0.7188em;
+  }
+
+  .subLogo {
+    width: 1.875em;
+    height: 1.875em;
+    margin-bottom: 0.25em;
+  }
+}
+
+/* Telas bem baixas (ex.: 1366×768): mostra só o que cabe, 4 categorias e sem o atalho de novo cofrinho */
+@media (min-width: 1181px) and (min-height: 640px) and (max-height: 820px) {
+  .cat:nth-of-type(n + 5),
+  .newRow {
+    display: none;
+  }
+}
+
+/* Mercado hoje: cotações via Firecrawl */
+.quoteList {
+  list-style: none;
+  margin: 0.625em 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5em;
+}
+
+.quoteList li {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.875em;
+}
+
+.quoteList li span {
+  flex: 1;
+}
+
+.quoteList li small {
+  font-weight: 700;
+}
+
+/* Notícias & dicas */
+
+.paidBtn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.75em;
+  font-weight: 700;
+  padding: 0.3125em 0.625em;
+  border-radius: 62.4375em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.paidBtn:hover {
+  background: var(--bg-soft, rgba(23, 18, 43, 0.08));
+}
+
+.paidBtnDone {
+  background: #7c3aed;
+  border-color: #7c3aed;
+  color: #fff;
+}
+
+.verifyBanner {
+  display: flex;
+  align-items: center;
+  gap: 0.625em;
+  flex-wrap: wrap;
+  background: rgba(240, 173, 78, 0.12);
+  border: 1px solid rgba(240, 173, 78, 0.35);
+  border-radius: 0.875em;
+  padding: 0.625em 1em;
+  margin-bottom: 0.875em;
+  font-size: 0.875em;
+  font-weight: 600;
+}
+
+.verifyBtn {
+  border: 0;
+  background: #7c3aed;
+  color: #fff;
+  font: inherit;
+  font-size: 0.8125em;
+  font-weight: 700;
+  padding: 0.375em 0.875em;
+  border-radius: 62.4375em;
+  cursor: pointer;
+}
+
+/* Taxa de economia em cartão estreito para o tamanho da letra (notebook pequeno, A+):
+   o título vai para cima, ocupando a linha toda, e a rosquinha fica menor ao lado da frase.
+   Assim a frase "Faltam X% para chegar lá" não passa da borda do cartão. */
+@container (max-width: 13.5em) {
+  .savingsInner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'label label'
+      'ring text';
+    align-items: center;
+    gap: 0.45em 0.7em;
+  }
+
+  .savingsBody {
+    display: contents;
+  }
+
+  .savingsLabel {
+    grid-area: label;
+  }
+
+  .savingsText {
+    grid-area: text;
+    margin-top: 0;
+  }
+
+  .ring {
+    grid-area: ring;
+    width: 3.6em;
+    height: 3.6em;
+  }
+
+  .ring b {
+    font-size: 1em;
+  }
+}
+
+/* ---------- Linha de baixo: Contas do mês e Mercado hoje ----------
+   Antes eram 4 cartões (Boletos, Assinaturas, Mercado, Dicas) e os dois últimos caíam numa
+   4ª fileira cortada. Agora são 2, e a grade fica 2 fileiras em cima + 1 de 4 cartões embaixo. */
+.listCard {
+  display: flex;
+  flex-direction: column;
+}
+
+.cardHead h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4375em;
+}
+
+/* Rodapé das assinaturas no cartão Contas do mês */
+.subsFooter {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  width: 100%;
+  padding: 0.75em 0 0;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.subsFooter:hover .subsTotal b {
+  color: var(--link);
+}
+
+.subsFooter:focus-visible {
+  outline: 3px solid #8b5cf6;
+  outline-offset: 0.125em;
+  border-radius: 0.5em;
+}
+
+.subsLogos {
+  display: flex;
+  gap: 0.375em;
+}
+
+.subsLogos .subLogo {
+  width: 2em;
+  height: 2em;
+  margin: 0;
+  border-radius: 0.5625em;
+  background: var(--soft);
+}
+
+.subsTotal {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 0.75em;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.subsTotal b {
+  font-size: 1.15em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Mercado hoje: cotações em linhas e a dica no fim do cartão */
+.marketCard .quoteList {
+  margin: 0;
+  gap: 0;
+}
+
+.marketCard .quoteList li {
+  padding: 0.5em 0;
+  border-top: 1px solid var(--border);
+}
+
+.marketCard .quoteList li:first-child {
+  border-top: none;
+}
+
+.marketCard .quoteList li b {
+  font-variant-numeric: tabular-nums;
+}
+
+.tipBox {
+  margin-top: auto;
+  display: flex;
+  gap: 0.5625em;
+  padding: 0.6875em 0.75em;
+  border-radius: 0.75em;
+  background: var(--soft);
+  font-size: 0.8125em;
+  line-height: 1.4;
+}
+
+.tipBox svg {
+  flex: none;
+  margin-top: 0.125em;
+  color: #eab308;
+}
+
+.tipBox b {
+  display: block;
+  font-size: 0.8em;
+  letter-spacing: 0.06em;
+  color: var(--link);
+}
+
+.tipBox a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tipBox a:hover {
+  text-decoration: underline;
+}
+
+/* Alerta de limite numa linha só (o texto inteiro fica no title/leitor de tela) */
+.alertCard span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Notebook (tela sem rolagem): títulos dos cartões um pouco menores para "Ver todos" não descer */
+@media (min-width: 1181px) and (min-height: 640px) {
+  .cardHead {
+    flex-wrap: nowrap;
+  }
+
+  .cardHead h3 {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Telas de notebook baixas (ex.: 1280×720): a fileira de baixo, que tem listas, fica mais alta
+   e as de cima (só números) cedem espaço; a dica ocupa no máximo 2 linhas */
+@media (min-width: 1181px) and (min-height: 640px) and (max-height: 820px) {
+  .bento {
+    grid-template-rows: minmax(118px, 1fr) minmax(118px, 1fr) minmax(220px, 2.15fr);
+    gap: 0.75em;
+  }
+
+  .hello {
+    margin-bottom: 0.625em;
+  }
+
+  .tipBox {
+    padding: 0.5em 0.625em;
+  }
+
+  .tipBox span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .subsFooter {
+    padding-top: 0.5em;
+  }
+
+  .cardHead h3 {
+    font-size: 0.9375em;
+  }
+}

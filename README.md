@@ -39,7 +39,7 @@ acessibilidade forte, pensado também para pessoas mais velhas.
 | Gráfico do saldo | 3 meses | 12 meses |
 | IA | 1 plano por mês | Chat com 10 perguntas por mês |
 
-As regras valem nas telas **e** no servidor (`server/src/utils/planLimits.ts`).
+As regras valem nas telas **e** no servidor (`backend/src/utils/planLimits.ts`).
 O pagamento do Premium ainda não existe: hoje só a conta de demonstração é Premium.
 
 ---
@@ -48,8 +48,8 @@ O pagamento do Premium ainda não existe: hoje só a conta de demonstração é 
 
 | Parte | Tecnologia |
 |---|---|
-| Front (raiz `/`) | React 19, TypeScript, Vite 8, CSS Modules, Tailwind 4, Recharts, Motion, fonte Manrope |
-| API (`server/`) | Node, Express 5, TypeScript, Prisma 6, Zod, JWT, Helmet |
+| Front (`frontend/`) | React 19, TypeScript, Vite 8, CSS Modules, Tailwind 4, Recharts, Motion, fonte Manrope |
+| API (`backend/`) | Node, Express 5, TypeScript, Prisma 6, Zod, JWT, Helmet |
 | Banco | PostgreSQL 16 (Docker) |
 | IA | Google Gemini via REST |
 | Extras | Nodemailer (e-mails), Nvoip (WhatsApp), Firecrawl (cotações, opcional) |
@@ -72,8 +72,8 @@ Sobe o Postgres `paggo` em `localhost:5432` (container `paggo-postgres`).
 ### 2. API
 
 ```bash
-cp server/.env.example server/.env
-cd server
+cp backend/.env.example backend/.env
+cd backend
 npm install
 npx prisma migrate dev      # cria as tabelas
 npm run dev                 # API em http://localhost:3001
@@ -84,21 +84,19 @@ Sem o banco ligado, a API sobe mesmo assim, guardando tudo **em memória** (os d
 ### 3. App
 
 ```bash
-cp .env.example .env
+cp frontend/.env.example frontend/.env
+cd frontend
 npm install
 npm run dev                 # app em http://localhost:5173
 ```
 
 O Vite repassa `/api` para `http://localhost:3001`, então o app conversa com a API local sem configurar nada.
 
-> ⚠️ Os scripts `npm run dev` e `npm test` da pasta `server/` usam `set NODE_ENV=...`, que é do Windows.
-> No Linux ou no Mac, rode `NODE_ENV=development npx tsx watch src/index.ts`.
-
 ---
 
 ## ⚙️ Variáveis de ambiente
 
-### App — `.env` (copie de `.env.example`)
+### App — `frontend/.env` (copie de `frontend/.env.example`)
 
 | Variável | Para que serve |
 |---|---|
@@ -106,7 +104,7 @@ O Vite repassa `/api` para `http://localhost:3001`, então o app conversa com a 
 | `VITE_GOOGLE_CLIENT_ID` | Client ID do login com Google |
 | `VITE_ENABLE_GOOGLE_MOCK` | Liga um login Google de mentira, só para testes locais |
 
-### API — `server/.env` (copie de `server/.env.example`)
+### API — `backend/.env` (copie de `backend/.env.example`)
 
 | Variável | Para que serve | Obrigatória em produção? |
 |---|---|---|
@@ -121,10 +119,10 @@ O Vite repassa `/api` para `http://localhost:3001`, então o app conversa com a 
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | IA real; sem chave, usa respostas locais | Opcional |
 | `ENABLE_DEMO`, `DEMO_PASSWORD` | Liga a conta de demonstração | Opcional |
 | `FIRECRAWL_API_KEY` | Cotações reais; sem chave, usa valores locais | Opcional |
-| `NVOIP_CLIENT_ID`, `NVOIP_CLIENT_SECRET`, `NVOIP_INSTANCE`, `NVOIP_TEMPLATE_BILL_ID`, `NVOIP_TEMPLATE_SAVING_ID` | Lembretes por WhatsApp | Opcional |
+| `NVOIP_CLIENT_ID`, `NVOIP_CLIENT_SECRET`, `NVOIP_INSTANCE`, `NVOIP_TEMPLATE_BILL_ID`, `NVOIP_TEMPLATE_SAVING_ID`, `NVOIP_TEMPLATE_VERIFY_ID` | Lembretes por WhatsApp (o número é confirmado por código antes) | Opcional |
 
 Em `NODE_ENV=production`, a API **não sobe** se faltar alguma obrigatória ou se um segredo
-repetir o valor de exemplo (`server/src/config/env.ts`).
+repetir o valor de exemplo (`backend/src/config/env.ts`).
 
 ---
 
@@ -133,12 +131,12 @@ repetir o valor de exemplo (`server/src/config/env.ts`).
 **Atual: Vercel + Render**
 
 - **API e banco no Render** (`render.yaml`): o Render lê o arquivo, cria o serviço `paggo-api`
-  e o banco `paggo-db`. As variáveis marcadas `sync: false` são preenchidas no painel.
+  (pasta `backend/`) e o banco `paggo-db`. As variáveis marcadas `sync: false` são preenchidas no painel.
   As migrations rodam sozinhas ao subir.
-- **App na Vercel** (`vercel.json`): a Vercel faz o build do Vite e repassa `/api/*` para a API no Render.
+- **App na Vercel** (`frontend/vercel.json`): com **Root Directory = `frontend`** nas configurações do projeto, a Vercel faz o build do Vite e repassa `/api/*` para a API no Render.
 
 **Alternativa: Oracle Cloud (OCI)** em uma máquina só, com Docker + Caddy (HTTPS automático).
-O passo a passo está em [`DEPLOY_OCI.md`](DEPLOY_OCI.md) (`docker-compose.prod.yml`, `.env.production.example`).
+O passo a passo está em [`docs/DEPLOY_OCI.md`](docs/DEPLOY_OCI.md) (`docker-compose.prod.yml`, `.env.production.example`).
 
 ---
 
@@ -161,7 +159,7 @@ O passo a passo está em [`DEPLOY_OCI.md`](DEPLOY_OCI.md) (`docker-compose.prod.
 ## ✅ Testes e CI
 
 ```bash
-cd server && npm test
+cd backend && npm test
 ```
 
 Os testes não precisam de banco: usam armazenamento em memória.
@@ -173,20 +171,22 @@ build do app; testes e build da API.
 ## 📁 Estrutura
 
 ```
-src/                 App React
-  pages/             Telas (Auth, Onboarding, Dashboard, Transactions, Goals, Insights, Legal, Welcome)
-  components/        Cartões, gráficos, menu do topo, janelas e campos
-  services/          Única parte que fala com a API e com o localStorage
-  context/ hooks/    Estado compartilhado e lógicas reaproveitadas
-server/              API Express
-  src/routes/        Rotas
-  src/repositories/  Acesso ao banco (Prisma) e versão em memória
-  src/utils/         IA, LGPD, e-mail, WhatsApp, regras do plano grátis
-  prisma/            Esquema e migrations do banco
-  tests/             Testes da API
-tasks/               Especificações de cada tela
-ROADMAP.md           Plano dos 9 dias do hackathon
-DEPLOY_OCI.md        Deploy alternativo na Oracle Cloud
+frontend/              App React (Vite)
+  src/pages/           Telas (Auth, Onboarding, Dashboard, Transactions, Goals, Insights, Legal, Welcome)
+  src/components/      Peças reaproveitadas: menu do topo, cartões de resumo, janelas e campos
+  src/services/        Única parte que fala com a API e com o localStorage
+  src/context/ hooks/  Estado compartilhado e lógicas reaproveitadas
+  src/utils/           Formatação, datas, boletos e validações
+  public/              Ícones, manifest e service worker
+backend/               API Express
+  src/routes/          Rotas
+  src/repositories/    Acesso ao banco (Prisma) e versão em memória
+  src/utils/           IA, LGPD, e-mail, WhatsApp, regras do plano grátis
+  prisma/              Esquema e migrations do banco
+  tests/               Testes da API (um arquivo por assunto)
+docs/                  ROADMAP do hackathon, deploy na Oracle e especificações das telas
+docker-compose.yml     Banco de desenvolvimento
+docker-compose.prod.yml  Deploy completo na Oracle (Caddy + app + API + banco)
 ```
 
 > As chaves antigas `consumiq_*` no localStorage foram mantidas de propósito: renomear apagaria os dados salvos.

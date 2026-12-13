@@ -10,28 +10,32 @@ Carlos (38, metas), Seu Roberto (idoso, boletos e acessibilidade), Ana (MEI), Ma
 ## Comandos
 
 - Banco: `docker compose up -d` (Postgres 16, container `paggo-postgres`, porta 5432)
-- API: `cd server && npm run dev` (porta 3001) · testes: `cd server && npm test` (em memória, sem banco)
-- App: `npm run dev` (porta 5173; o Vite repassa `/api` para a 3001)
-- Checagens do app: `npm run lint`, `npx tsc -b`, `npm run build`
-- Migrations: `cd server && npx prisma migrate dev`
-- Os scripts `dev` e `test` de `server/` usam `set NODE_ENV=...` (sintaxe do Windows)
+- API: `cd backend && npm run dev` (porta 3001) · testes: `cd backend && npm test` (em memória, sem banco)
+- App: `cd frontend && npm run dev` (porta 5173; o Vite repassa `/api` para a 3001)
+- Checagens do app (em `frontend/`): `npm run lint`, `npx tsc -b`, `npm run build`
+- Migrations: `cd backend && npx prisma migrate dev`
 
 ## Stack
 
-- Front (raiz): React 19 + TypeScript + Vite 8, CSS Modules, Tailwind 4, Recharts, Motion. Fonte Manrope.
-- API (`server/`): Node + Express 5 + Prisma 6 + Zod + JWT. Rotas em `server/src/routes/`.
-- IA: Gemini via REST em `server/src/utils/ai.ts`, com respostas locais de reserva sem chave.
-- WhatsApp: Nvoip (`server/src/utils/nvoip.ts`, `billReminderScheduler.ts`), opcional.
-- Deploy: API + banco no Render (`render.yaml`), app na Vercel (`vercel.json`).
-  Alternativa: Oracle Cloud com Docker + Caddy (`DEPLOY_OCI.md`).
+- Front (`frontend/`): React 19 + TypeScript + Vite 8, CSS Modules, Tailwind 4, Recharts, Motion. Fonte Manrope.
+- API (`backend/`): Node + Express 5 + Prisma 6 + Zod + JWT. Rotas em `backend/src/routes/`.
+- IA: Gemini via REST em `backend/src/utils/ai.ts`, com respostas locais de reserva sem chave.
+- WhatsApp: Nvoip (`backend/src/utils/nvoip.ts`, `billReminderScheduler.ts`), opcional.
+- Deploy: API + banco no Render (`render.yaml`, pasta `backend`), app na Vercel (`frontend/vercel.json`, Root Directory = `frontend`).
+  Alternativa: Oracle Cloud com Docker + Caddy (`docs/DEPLOY_OCI.md`).
+
+## Estrutura
+
+- `frontend/` app React · `backend/` API · `docs/` ROADMAP histórico, deploy na Oracle e especificações das telas.
+- Componentes compartilhados em `frontend/src/components/`; utilitários em `frontend/src/utils/` (não importar de `pages/` para fora).
 
 ## Regras de código
 
-- Só `src/services/` fala com a API e com o localStorage.
+- Só `frontend/src/services/` fala com a API e com o localStorage.
 - NÃO renomear as chaves `consumiq_*` do localStorage (apagaria dados salvos).
 - Regras do plano grátis existem nos dois lados e precisam bater:
-  `src/data/plans.ts` (app) e `server/src/utils/planLimits.ts` (servidor).
-- CPF e telefone são guardados criptografados (`server/src/utils/lgpd.ts`). A IA nunca recebe dados pessoais.
+  `frontend/src/data/plans.ts` (app) e `backend/src/utils/planLimits.ts` (servidor).
+- CPF e telefone são guardados criptografados (`backend/src/utils/lgpd.ts`). A IA nunca recebe dados pessoais.
 - NÃO mexer no login/conexão com Google: depende só da configuração do Client ID no deploy.
 - Nunca commitar `.env` nem segredos.
 

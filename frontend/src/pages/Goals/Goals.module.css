@@ -1,0 +1,90 @@
+/* Aba "Metas". Cabeçalho, cartões, botões, resumo e grade vêm de Transactions.module.css;
+   valores rápidos, barra do cartão roxo e dica vêm de Limits.module.css. Aqui só o que é desta aba.
+   Tamanhos em "em" para acompanhar o A−/A+. A cor de cada meta chega em --goal-color. */
+
+/* ---------- Cofrinhos ---------- */
+
+.goalIcon {
+  flex: none;
+  width: 2.85em;
+  height: 2.85em;
+  border-radius: 0.9em;
+  display: grid;
+  place-items: center;
+  color: var(--goal-color);
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(23, 18, 43, 0.08);
+}
+
+.goalName {
+  min-width: 0;
+}
+
+.goalName b {
+  display: block;
+  font-size: 1.04em;
+  font-weight: 800;
+}
+
+.goalName small {
+  color: var(--muted);
+  font-size: 0.82em;
+  font-weight: 600;
+}
+
+/* Depósitos dos últimos meses */
+
+/* "Criar nova meta" (quando ainda cabe meta) */
+
+/* Vaga trancada (Premium) */
+
+/* "Você usa 3 de 3 metas do plano grátis" */
+
+/* Metas concluídas */
+.doneList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  margin: 1em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.done {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.75em 0.9em;
+  border-radius: 1em;
+  border: 1px solid var(--border);
+}
+
+.done .goalIcon {
+  width: 2.6em;
+  height: 2.6em;
+  background: color-mix(in srgb, var(--goal-color) 14%, transparent);
+  box-shadow: none;
+}
+
+.done > :last-child {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* ---------- Nova meta (computador) ---------- */
+
+.nameField {
+  margin-top: 0.75em;
+}
+
+.fieldBad {
+  border-color: var(--bad);
+}
+
+/* ---------- Mexer no cofrinho ---------- */
+
+/* ---------- Plano do Paggo ---------- */
+
+/* ---------- Responsivo ---------- */
+
+/* Tablet e celular: depósito e nova meta abrem numa janela (toque no cartão ou botão "+") */
