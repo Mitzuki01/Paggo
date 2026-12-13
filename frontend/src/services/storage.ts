@@ -75,6 +75,17 @@ export function removeItem(key: string) {
 }
 
 /**
+ * Nomes antigos (do tempo do ConsumIQ), trocados por paggo_* na #40 sem migração.
+ * Só são apagados: podem guardar contas com CPF de quem testou o app antes da troca,
+ * e o app não lê mais essas chaves — sem isso ficariam esquecidas no navegador.
+ */
+const LEGACY_KEYS = ['consumiq_active_user', 'consumiq_registered_accounts'];
+
+export function removeLegacyKeys() {
+  for (const key of LEGACY_KEYS) removeItem(key);
+}
+
+/**
  * Dados sensíveis que NÃO podem sobrar no navegador depois do logout:
  * contas cadastradas localmente (perfis com salário, boletos, metas) e os
  * caches por usuário (transações, rascunho do onboarding). Em computador
