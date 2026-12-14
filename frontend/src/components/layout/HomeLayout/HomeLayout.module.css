@@ -73,13 +73,13 @@
 /* index.css aplica outra fonte em "*": aqui a página usa Manrope, a fonte da marca */
 .shell,
 .shell * {
-  font-family: 'Manrope', 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 /* Fonte de leitura facilitada (Slide 7): Lexend, desenhada para dislexia, espaçamento maior */
 .readable,
 .readable * {
-  font-family: 'Lexend', 'Manrope', Verdana, system-ui, sans-serif;
+  font-family: 'Lexend Variable', 'Manrope Variable', Verdana, system-ui, sans-serif;
   letter-spacing: 0.015em !important;
   word-spacing: 0.05em !important;
 }
