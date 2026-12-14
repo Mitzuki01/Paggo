@@ -70,12 +70,6 @@
   --insight-btn-text: #6d28d9;
 }
 
-/* index.css aplica outra fonte em "*": aqui a página usa Manrope, a fonte da marca */
-.shell,
-.shell * {
-  font-family: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-
 /* Fonte de leitura facilitada (Slide 7): Lexend, desenhada para dislexia, espaçamento maior */
 .readable,
 .readable * {

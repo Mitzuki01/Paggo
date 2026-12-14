@@ -17,7 +17,8 @@ Carlos (38, metas), Seu Roberto (idoso, boletos e acessibilidade), Ana (MEI), Ma
 
 ## Stack
 
-- Front (`frontend/`): React 19 + TypeScript + Vite 8, CSS Modules, Tailwind 4, Recharts, Motion. Fonte Manrope.
+- Front (`frontend/`): React 19 + TypeScript + Vite 8, CSS Modules, Tailwind 4, Recharts, Motion.
+  Fontes Manrope (padrão) e Lexend (botão "Aa"), servidas pelo próprio app com `@fontsource-variable`. NÃO usar Google Fonts (atrasa a tela e envia o IP do usuário ao Google).
 - API (`backend/`): Node + Express 5 + Prisma 6 + Zod + JWT. Rotas em `backend/src/routes/`.
 - IA: Gemini via REST em `backend/src/utils/ai.ts`, com respostas locais de reserva sem chave.
 - WhatsApp: Nvoip (`backend/src/utils/nvoip.ts`, `billReminderScheduler.ts`), opcional.
