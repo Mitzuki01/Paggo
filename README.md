@@ -48,7 +48,7 @@ O pagamento do Premium ainda não existe: hoje só a conta de demonstração é 
 
 | Parte | Tecnologia |
 |---|---|
-| Front (`frontend/`) | React 19, TypeScript, Vite 8, CSS Modules, Tailwind 4, Recharts, Motion, fonte Manrope |
+| Front (`frontend/`) | React 19, TypeScript, Vite 8, CSS Modules, Tailwind 4, Recharts, Motion, fontes Manrope e Lexend (servidas pelo próprio app, sem Google Fonts) |
 | API (`backend/`) | Node, Express 5, TypeScript, Prisma 6, Zod, JWT, Helmet |
 | Banco | PostgreSQL 16 (Docker) |
 | IA | Google Gemini via REST |
