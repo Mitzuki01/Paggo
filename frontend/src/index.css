@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 * {
-  font-family: "Manrope", "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: "Manrope Variable", system-ui, sans-serif;
 }
 
 /* Design system Paggo — paleta roxa (a mesma do login v5 e do onboarding).

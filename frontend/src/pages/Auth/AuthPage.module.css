@@ -4,7 +4,7 @@
    ========================================================= */
 
 .page {
-  --font: 'Manrope', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --bg: #f7f6fc;
   --surface: #ffffff;
   --input-bg: #fbfaff;
