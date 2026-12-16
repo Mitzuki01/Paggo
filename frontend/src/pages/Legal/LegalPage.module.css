@@ -108,7 +108,7 @@
 }
 
 .highContrast.dark .hero {
-  border: 2px solid #fff;
+  border: 2px solid var(--branco);
 }
 
 .legal a {
@@ -207,9 +207,9 @@
   padding: 44px 52px;
   border-radius: 20px;
   background: var(--hero);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1.4px), var(--hero);
+  background-image: radial-gradient(rgb(var(--branco-rgb) / 0.12) 1px, transparent 1.4px), var(--hero);
   background-size: 22px 22px, auto;
-  color: #fff;
+  color: var(--branco);
   overflow: hidden;
 }
 
@@ -219,8 +219,8 @@
   gap: 7px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgb(var(--branco-rgb) / 0.16);
+  border: 1px solid rgb(var(--branco-rgb) / 0.25);
   font-size: 0.82em;
   font-weight: 600;
 }
@@ -236,14 +236,14 @@
 
 .heroTitle em {
   font-style: normal;
-  color: #e9d5ff;
+  color: var(--purple-200);
 }
 
 .heroText {
   margin: 0;
   max-width: 520px;
   font-size: 1.08em;
-  color: #ede9fe;
+  color: var(--violet-100);
 }
 
 .heroMeta {
@@ -252,7 +252,7 @@
   gap: 18px;
   margin-top: 20px;
   font-size: 0.9em;
-  color: #ddd6fe;
+  color: var(--violet-200);
 }
 
 .heroMeta span {
@@ -276,9 +276,9 @@
   display: grid;
   place-items: center;
   border-radius: 40px 40px 75px 75px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.08));
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 30px 60px rgba(46, 16, 101, 0.45);
+  background: linear-gradient(160deg, rgb(var(--branco-rgb) / 0.35), rgb(var(--branco-rgb) / 0.08));
+  border: 1.5px solid rgb(var(--branco-rgb) / 0.45);
+  box-shadow: 0 30px 60px rgb(var(--violet-950-rgb) / 0.45);
   font-size: 66px;
 }
 
@@ -289,19 +289,19 @@
   gap: 9px;
   padding: 10px 14px;
   border-radius: 14px;
-  background: #fff;
-  color: #17122b;
+  background: var(--branco);
+  color: var(--paggo-tinta);
   font-size: 13.5px;
   font-weight: 600;
   line-height: 1.3;
-  box-shadow: 0 14px 30px rgba(46, 16, 101, 0.35);
+  box-shadow: 0 14px 30px rgb(var(--violet-950-rgb) / 0.35);
 }
 
 .chip small {
   display: block;
   font-size: 12px;
   font-weight: 500;
-  color: #5d5874;
+  color: var(--paggo-cinza);
 }
 
 .chip i {
@@ -314,18 +314,18 @@
 }
 
 .chipOk {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--emerald-50);
+  color: var(--emerald-700);
 }
 
 .chipInfo {
-  background: #f3efff;
-  color: #6d28d9;
+  background: var(--paggo-lavanda-2);
+  color: var(--violet-700);
 }
 
 .chipDanger {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--red-50);
+  color: var(--red-700);
 }
 
 .chip1 {
@@ -506,7 +506,7 @@
 }
 
 .dark .itemIcon {
-  color: #c4b5fd;
+  color: var(--violet-300);
 }
 
 .highContrast .itemIcon {
@@ -639,13 +639,13 @@
   margin-top: 1px;
   border-radius: 50%;
   background: var(--primary);
-  color: #fff;
+  color: var(--branco);
   font-size: 13px;
   font-weight: 700;
 }
 
 .highContrast.dark .steps li::before {
-  color: #000;
+  color: var(--preto);
 }
 
 .side {
@@ -729,12 +729,12 @@
 .primaryBtn {
   border: 0;
   background: linear-gradient(90deg, var(--primary), var(--primary-2));
-  color: #fff;
-  box-shadow: 0 10px 24px rgba(109, 40, 217, 0.3);
+  color: var(--branco);
+  box-shadow: 0 10px 24px rgb(var(--violet-700-rgb) / 0.3);
 }
 
 .highContrast.dark .primaryBtn {
-  color: #000;
+  color: var(--preto);
 }
 
 .footer {
@@ -916,5 +916,5 @@
 
 /* Alto contraste escuro: botão "Escuro ativo" fica lilás claro, então o texto vai para preto */
 .highContrast.dark .a11y button[aria-label='Modo escuro'][aria-pressed='true'] {
-  color: #000;
+  color: var(--preto);
 }

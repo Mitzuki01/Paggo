@@ -61,7 +61,7 @@
   align-items: center;
   gap: 14px;
   font-size: 1rem;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgb(var(--branco-rgb) / 0.8);
 }
 
 .steps b {
@@ -72,26 +72,26 @@
   display: grid;
   place-items: center;
   font-size: 0.95rem;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgb(var(--branco-rgb) / 0.14);
+  border: 1px solid rgb(var(--branco-rgb) / 0.3);
 }
 
 .stepDone b {
-  background: #fff;
-  color: #6d28d9;
-  border-color: #fff;
+  background: var(--branco);
+  color: var(--violet-700);
+  border-color: var(--branco);
 }
 
 li.stepCurrent {
-  color: #fff;
+  color: var(--branco);
   font-weight: 700;
 }
 
 .stepCurrent b {
-  background: #e9c8ff;
-  color: #4c1d95;
-  border-color: #e9c8ff;
-  box-shadow: 0 0 0 5px rgba(233, 200, 255, 0.25);
+  background: var(--paggo-lilas-brilho);
+  color: var(--violet-900);
+  border-color: var(--paggo-lilas-brilho);
+  box-shadow: 0 0 0 5px rgb(var(--paggo-lilas-brilho-rgb) / 0.25);
 }
 
 .visual {
@@ -122,8 +122,8 @@ li.stepCurrent {
   width: 1.1em;
   height: 1.1em;
   border-radius: 50%;
-  background: #dcfce7;
-  color: #047857;
+  background: var(--green-100);
+  color: var(--emerald-700);
   font-size: 0.65em;
 }
 
@@ -164,7 +164,7 @@ li.stepCurrent {
 }
 
 .dark .progressLabel b {
-  color: #c4b5fd;
+  color: var(--violet-300);
 }
 
 .bars {
@@ -355,11 +355,11 @@ li.stepCurrent {
 .ruleOk .ruleDot {
   background: var(--ok);
   border-color: var(--ok);
-  color: #fff;
+  color: var(--branco);
 }
 
 .dark .ruleOk .ruleDot {
-  color: #052e16;
+  color: var(--green-950);
 }
 
 /* Conta Google (quem chegou pelo botão do Google) */
@@ -419,11 +419,11 @@ li.stepCurrent {
 .terms input:checked + .termsBox {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--branco);
 }
 
 .highContrast.dark .terms input:checked + .termsBox {
-  color: #000;
+  color: var(--preto);
 }
 
 .terms input:focus-visible + .termsBox {

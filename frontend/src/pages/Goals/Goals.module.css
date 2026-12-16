@@ -13,7 +13,7 @@
   place-items: center;
   color: var(--goal-color);
   background: var(--surface);
-  box-shadow: 0 2px 8px rgba(23, 18, 43, 0.08);
+  box-shadow: 0 2px 8px rgb(var(--paggo-tinta-rgb) / 0.08);
 }
 
 .goalName {

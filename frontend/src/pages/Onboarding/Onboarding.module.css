@@ -81,8 +81,8 @@
   margin-top: 18px;
   padding: 7px 13px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgb(var(--branco-rgb) / 0.14);
+  border: 1px solid rgb(var(--branco-rgb) / 0.28);
   font-size: 0.86rem;
   font-weight: 700;
   align-self: flex-start;
@@ -103,7 +103,7 @@
   align-items: center;
   gap: 14px;
   font-size: 0.98rem;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgb(var(--branco-rgb) / 0.78);
   padding: 7px 10px;
   border-radius: 14px;
 }
@@ -115,8 +115,8 @@
   display: grid;
   place-items: center;
   font-size: 0.9rem;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgb(var(--branco-rgb) / 0.14);
+  border: 1px solid rgb(var(--branco-rgb) / 0.3);
   flex: none;
 }
 
@@ -126,8 +126,8 @@
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.8);
+  background: rgb(var(--branco-rgb) / 0.12);
+  color: rgb(var(--branco-rgb) / 0.8);
 }
 
 /* Passos já feitos são botões: voltam para aquele passo */
@@ -152,32 +152,32 @@
 }
 
 .stepBtn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: rgb(var(--branco-rgb) / 0.1);
+  color: var(--branco);
 }
 
 .stepBtn:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--branco);
   outline-offset: 1px;
 }
 
 .steps li.stepDone b {
-  background: #fff;
-  color: #6d28d9;
-  border-color: #fff;
+  background: var(--branco);
+  color: var(--violet-700);
+  border-color: var(--branco);
 }
 
 .steps li.stepCurrent {
-  color: #fff;
+  color: var(--branco);
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgb(var(--branco-rgb) / 0.12);
 }
 
 .steps li.stepCurrent b {
-  background: #e9c8ff;
-  color: #4c1d95;
-  border-color: #e9c8ff;
-  box-shadow: 0 0 0 5px rgba(233, 200, 255, 0.25);
+  background: var(--paggo-lilas-brilho);
+  color: var(--violet-900);
+  border-color: var(--paggo-lilas-brilho);
+  box-shadow: 0 0 0 5px rgb(var(--paggo-lilas-brilho-rgb) / 0.25);
 }
 
 .heroBadges.heroBadges {
@@ -367,7 +367,7 @@
   border: none;
   border-radius: 14px;
   background: linear-gradient(95deg, var(--primary), var(--primary-2));
-  color: #fff;
+  color: var(--branco);
   font-size: 1.08em;
   font-weight: 700;
   display: flex;
@@ -375,7 +375,7 @@
   justify-content: center;
   gap: 10px;
   cursor: pointer;
-  box-shadow: 0 14px 30px rgba(124, 58, 237, 0.32);
+  box-shadow: 0 14px 30px rgb(var(--violet-600-rgb) / 0.32);
   transition: transform 0.1s, box-shadow 0.2s, filter 0.2s, opacity 0.2s;
 }
 
@@ -395,7 +395,7 @@
 
 .highContrast.dark .submit,
 .highContrast.dark .pbtn {
-  color: #000;
+  color: var(--preto);
 }
 
 .note {
@@ -487,18 +487,18 @@ button.card:active:not(:disabled) {
   height: 22px;
   border-radius: 50%;
   background: var(--primary);
-  color: #fff;
+  color: var(--branco);
   display: grid;
   place-items: center;
 }
 
 .dark .check {
-  background: #8b5cf6;
+  background: var(--violet-500);
 }
 
 .highContrast.dark .check {
-  background: #fff;
-  color: #000;
+  background: var(--branco);
+  color: var(--preto);
 }
 
 /* ---------------- Passo 1 ---------------- */
@@ -609,13 +609,13 @@ button.card:active:not(:disabled) {
 }
 
 .miniLight {
-  background: #f7f6fc;
-  border: 1px solid #e6e3f1;
+  background: var(--paggo-fundo-claro);
+  border: 1px solid var(--paggo-borda-clara);
 }
 
 .miniDark {
-  background: #0f0b1d;
-  border: 1px solid #2c2545;
+  background: var(--paggo-fundo-escuro);
+  border: 1px solid var(--paggo-borda-escura);
 }
 
 .mini > span {
@@ -889,12 +889,12 @@ button.card:active:not(:disabled) {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 24px 60px rgba(40, 10, 90, 0.22);
+  box-shadow: 0 24px 60px rgb(var(--paggo-sombra-roxa-rgb) / 0.22);
   animation: rise 0.18s ease both;
 }
 
 .dark .mp {
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 24px 60px rgb(var(--preto-rgb) / 0.55);
 }
 
 .mpHead {
@@ -964,9 +964,9 @@ button.card:active:not(:disabled) {
 
 .mpMonth.mpOn {
   background: linear-gradient(135deg, var(--primary), var(--primary-2));
-  color: #fff;
+  color: var(--branco);
   border-color: transparent;
-  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 6px 16px rgb(var(--violet-600-rgb) / 0.35);
 }
 
 .highContrast .mpMonth {
@@ -974,7 +974,7 @@ button.card:active:not(:disabled) {
 }
 
 .highContrast.dark .mpMonth.mpOn {
-  color: #000;
+  color: var(--preto);
 }
 
 .mpFoot {
@@ -1142,7 +1142,7 @@ button.card:active:not(:disabled) {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: linear-gradient(95deg, rgba(109, 40, 217, 0.1), rgba(236, 72, 153, 0.1));
+  background: linear-gradient(95deg, rgb(var(--violet-700-rgb) / 0.1), rgb(var(--pink-500-rgb) / 0.1));
   border: 1px solid var(--soft-border);
   font-size: 0.88em;
   color: var(--soft-text);
@@ -1164,7 +1164,7 @@ button.card:active:not(:disabled) {
   border-radius: 10px;
   border: none;
   background: linear-gradient(95deg, var(--primary), var(--primary-2));
-  color: #fff;
+  color: var(--branco);
   font: inherit;
   font-weight: 700;
   font-size: 0.94em;
@@ -1258,7 +1258,7 @@ button.card:active:not(:disabled) {
   border-radius: 13px;
   border: none;
   background: linear-gradient(95deg, var(--primary), var(--primary-2));
-  color: #fff;
+  color: var(--branco);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -1395,18 +1395,18 @@ button.card:active:not(:disabled) {
   height: 22px;
   margin-top: -7px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--branco);
   border: 3px solid var(--primary);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 6px rgb(var(--preto-rgb) / 0.2);
 }
 
 .slider::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--branco);
   border: 3px solid var(--primary);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 6px rgb(var(--preto-rgb) / 0.2);
 }
 
 .sug {
@@ -1591,10 +1591,10 @@ button.card:active:not(:disabled) {
   width: 56px;
   height: 56px;
   border-radius: 18px;
-  background: linear-gradient(135deg, var(--primary), #ec4899);
+  background: linear-gradient(135deg, var(--primary), var(--pink-500));
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--branco);
   font-size: 28px;
   flex: none;
 }
@@ -1761,7 +1761,7 @@ button.card:active:not(:disabled) {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(15, 11, 29, 0.55);
+  background: rgb(var(--paggo-fundo-escuro-rgb) / 0.55);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -1776,7 +1776,7 @@ button.card:active:not(:disabled) {
   border-radius: 18px;
   border: 1px solid var(--border);
   padding: 24px;
-  box-shadow: 0 30px 80px rgba(20, 10, 50, 0.35);
+  box-shadow: 0 30px 80px rgb(var(--paggo-sombra-roxa-escura-rgb) / 0.35);
 }
 
 .modalHead {
@@ -1796,8 +1796,8 @@ button.card:active:not(:disabled) {
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--primary), #ec4899);
-  color: #fff;
+  background: linear-gradient(135deg, var(--primary), var(--pink-500));
+  color: var(--branco);
   display: grid;
   place-items: center;
   flex: none;
@@ -1865,11 +1865,11 @@ button.card:active:not(:disabled) {
     overflow: hidden;
     padding: 16px 20px 18px;
     border-radius: 0 0 26px 26px;
-    color: #fff;
+    color: var(--branco);
     font-size: 16px;
     background:
-      radial-gradient(circle at 92% 10%, rgba(236, 72, 153, 0.35), transparent 45%),
-      linear-gradient(140deg, #4c1d95 0%, #6d28d9 45%, #9333ea 100%);
+      radial-gradient(circle at 92% 10%, rgb(var(--pink-500-rgb) / 0.35), transparent 45%),
+      linear-gradient(140deg, var(--violet-900) 0%, var(--violet-700) 45%, var(--purple-600) 100%);
   }
 
   .mHead > * {
@@ -1898,11 +1898,11 @@ button.card:active:not(:disabled) {
   }
 
   .mStep > span:first-child {
-    color: rgba(255, 255, 255, 0.85);
+    color: rgb(var(--branco-rgb) / 0.85);
   }
 
   .mStep .skip {
-    color: #fff;
+    color: var(--branco);
     font-size: 0.88rem;
   }
 
@@ -1910,7 +1910,7 @@ button.card:active:not(:disabled) {
     font-size: 0.72rem;
     padding: 3px 9px;
     border-radius: 99px;
-    background: rgba(255, 255, 255, 0.18);
+    background: rgb(var(--branco-rgb) / 0.18);
     white-space: nowrap;
   }
 
@@ -1924,11 +1924,11 @@ button.card:active:not(:disabled) {
     flex: 1;
     height: 6px;
     border-radius: 9px;
-    background: rgba(255, 255, 255, 0.25);
+    background: rgb(var(--branco-rgb) / 0.25);
   }
 
   .mBars i.barOn {
-    background: #fff;
+    background: var(--branco);
   }
 
   .formSide.formSide {

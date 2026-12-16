@@ -37,10 +37,10 @@
 .hero {
   padding: 1.6em 1.7em;
   border-radius: 1.3em;
-  color: #fff;
+  color: var(--branco);
   background:
-    radial-gradient(circle at 92% 0%, rgba(236, 72, 153, 0.38), transparent 50%),
-    linear-gradient(135deg, #4c1d95, #6d28d9 55%, #9333ea);
+    radial-gradient(circle at 92% 0%, rgb(var(--pink-500-rgb) / 0.38), transparent 50%),
+    linear-gradient(135deg, var(--violet-900), var(--violet-700) 55%, var(--purple-600));
 }
 
 .heroLabel {
@@ -71,7 +71,7 @@
   gap: 0.15em;
   padding: 0.8em 1em;
   border-radius: 1em;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgb(var(--branco-rgb) / 0.14);
 }
 
 .heroRow span {
@@ -108,7 +108,7 @@
   margin: 0;
   padding: 1em 1.1em 0.9em;
   border-radius: 1.1em;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgb(var(--branco-rgb) / 0.1);
 }
 
 .chartTitle {
@@ -154,7 +154,7 @@
   width: 100%;
   max-width: 3.4em;
   border-radius: 0.55em 0.55em 0.2em 0.2em;
-  background: rgba(255, 255, 255, 0.3);
+  background: rgb(var(--branco-rgb) / 0.3);
 }
 
 .chartCol em {
@@ -172,7 +172,7 @@
 }
 
 .chartNow i {
-  background: #fff;
+  background: var(--branco);
 }
 
 .chartNow em,
@@ -181,7 +181,7 @@
 }
 
 .chartCol i.chartNeg {
-  background: #fda4af;
+  background: var(--rose-300);
 }
 
 /* ---------- Comparação e onde mais gastou ---------- */
@@ -464,7 +464,7 @@
 
 .page button:focus-visible,
 .page a:focus-visible {
-  outline: 3px solid #8b5cf6;
+  outline: 3px solid var(--violet-500);
   outline-offset: 2px;
 }
 

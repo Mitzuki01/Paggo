@@ -45,9 +45,9 @@
 
 .btnPrimary {
   border: none;
-  color: #fff;
-  background: linear-gradient(135deg, #7c3aed, #a855f7);
-  box-shadow: 0 10px 24px rgba(124, 58, 237, 0.3);
+  color: var(--branco);
+  background: linear-gradient(135deg, var(--violet-600), var(--purple-500));
+  box-shadow: 0 10px 24px rgb(var(--violet-600-rgb) / 0.3);
 }
 
 .btnPrimary:hover {
@@ -61,7 +61,7 @@
 }
 
 .btnSecondary:hover {
-  border-color: #8b5cf6;
+  border-color: var(--violet-500);
 }
 
 .btnPrimary:active,
@@ -90,8 +90,8 @@
   gap: 0.5625em;
   padding: 0.6875em 1em;
   border-radius: 0.875em;
-  border: 1px solid #f59e0b66;
-  background: #f59e0b1a;
+  border: 1px solid rgb(var(--amber-500-rgb) / 0.4);
+  background: rgb(var(--amber-500-rgb) / 0.102);
   color: var(--text);
   font-size: 0.875em;
   cursor: pointer;
@@ -104,8 +104,8 @@
 }
 
 .alertCard.alertBad {
-  border-color: #ef444466;
-  background: #ef44441a;
+  border-color: rgb(var(--red-500-rgb) / 0.4);
+  background: rgb(var(--red-500-rgb) / 0.102);
 }
 
 .alertCard.alertBad svg {
@@ -121,7 +121,7 @@
 }
 
 .alertCard:focus-visible {
-  outline: 3px solid #f59e0b;
+  outline: 3px solid var(--amber-500);
   outline-offset: 0.125em;
 }
 
@@ -167,11 +167,11 @@
   min-height: 24.375em;
   padding: 1.625em;
   border-radius: 1.125em;
-  color: #fff;
+  color: var(--branco);
   background:
-    radial-gradient(circle at 92% 8%, rgba(236, 72, 153, 0.35), transparent 45%),
-    radial-gradient(circle at 5% 100%, rgba(99, 102, 241, 0.45), transparent 50%),
-    linear-gradient(140deg, #4c1d95 0%, #6d28d9 50%, #9333ea 100%);
+    radial-gradient(circle at 92% 8%, rgb(var(--pink-500-rgb) / 0.35), transparent 45%),
+    radial-gradient(circle at 5% 100%, rgb(var(--indigo-500-rgb) / 0.45), transparent 50%),
+    linear-gradient(140deg, var(--violet-900) 0%, var(--violet-700) 50%, var(--purple-600) 100%);
 }
 
 .balance > * {
@@ -265,7 +265,7 @@
 }
 
 .savingsLabel svg {
-  color: #7c3aed;
+  color: var(--violet-600);
 }
 
 .savingsText {
@@ -340,7 +340,7 @@
 }
 
 .insightNoteErr {
-  color: var(--text-bad, #dc2626);
+  color: var(--text-bad, var(--red-600));
 }
 
 /* Cards de lista */
@@ -385,7 +385,7 @@
 .btnSecondary:focus-visible,
 .link:focus-visible,
 .insightBtn:focus-visible {
-  outline: 3px solid #8b5cf6;
+  outline: 3px solid var(--violet-500);
   outline-offset: 0.125em;
 }
 
@@ -455,7 +455,7 @@
 }
 
 .rowButton:focus-visible {
-  outline: 3px solid #8b5cf6;
+  outline: 3px solid var(--violet-500);
   outline-offset: 0.125em;
   border-radius: 0.625em;
 }
@@ -778,13 +778,13 @@
 }
 
 .paidBtn:hover {
-  background: var(--bg-soft, rgba(23, 18, 43, 0.08));
+  background: var(--bg-soft, rgb(var(--paggo-tinta-rgb) / 0.08));
 }
 
 .paidBtnDone {
-  background: #7c3aed;
-  border-color: #7c3aed;
-  color: #fff;
+  background: var(--violet-600);
+  border-color: var(--violet-600);
+  color: var(--branco);
 }
 
 .verifyBanner {
@@ -792,8 +792,8 @@
   align-items: center;
   gap: 0.625em;
   flex-wrap: wrap;
-  background: rgba(240, 173, 78, 0.12);
-  border: 1px solid rgba(240, 173, 78, 0.35);
+  background: rgb(var(--paggo-laranja-aviso-rgb) / 0.12);
+  border: 1px solid rgb(var(--paggo-laranja-aviso-rgb) / 0.35);
   border-radius: 0.875em;
   padding: 0.625em 1em;
   margin-bottom: 0.875em;
@@ -803,8 +803,8 @@
 
 .verifyBtn {
   border: 0;
-  background: #7c3aed;
-  color: #fff;
+  background: var(--violet-600);
+  color: var(--branco);
   font: inherit;
   font-size: 0.8125em;
   font-weight: 700;
@@ -887,7 +887,7 @@
 }
 
 .subsFooter:focus-visible {
-  outline: 3px solid #8b5cf6;
+  outline: 3px solid var(--violet-500);
   outline-offset: 0.125em;
   border-radius: 0.5em;
 }
@@ -955,7 +955,7 @@
 .tipBox svg {
   flex: none;
   margin-top: 0.125em;
-  color: #eab308;
+  color: var(--yellow-500);
 }
 
 .tipBox b {

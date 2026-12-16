@@ -11,7 +11,7 @@
 }
 
 .planSub svg {
-  color: #7c3aed;
+  color: var(--violet-600);
 }
 
 .planLoading {
@@ -48,8 +48,8 @@
   place-items: center;
   font-size: 0.8125em;
   font-weight: 800;
-  color: #fff;
-  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: var(--branco);
+  background: linear-gradient(135deg, var(--violet-600), var(--purple-500));
 }
 
 .planText {
@@ -73,13 +73,13 @@
   border-radius: 6.1875em;
   font-size: 0.6875em;
   font-weight: 800;
-  color: #6d28d9;
-  background: #ede9fe;
+  color: var(--violet-700);
+  background: var(--violet-100);
 }
 
 .planTagWarn {
-  color: #b45309;
-  background: #fef3c7;
+  color: var(--amber-700);
+  background: var(--amber-100);
 }
 
 .planBlocked {
@@ -90,9 +90,9 @@
   padding: 1.375em 0.875em;
   border-radius: 0.875em;
   text-align: center;
-  color: #6d28d9;
-  background: linear-gradient(160deg, #f3edff, #ffffff);
-  border: 1px solid #ddd3fe;
+  color: var(--violet-700);
+  background: linear-gradient(160deg, var(--paggo-lavanda-1), var(--branco));
+  border: 1px solid var(--paggo-lavanda-borda);
 }
 
 .planBlocked p {
@@ -120,9 +120,9 @@
   border-radius: 1.125em;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: linear-gradient(135deg, #7c3aed, #a855f7);
-  box-shadow: 0 12px 28px rgba(124, 58, 237, 0.4);
+  color: var(--branco);
+  background: linear-gradient(135deg, var(--violet-600), var(--purple-500));
+  box-shadow: 0 12px 28px rgb(var(--violet-600-rgb) / 0.4);
   cursor: pointer;
   transition: transform 0.15s, filter 0.2s;
 }
@@ -133,7 +133,7 @@
 }
 
 .chatFab:focus-visible {
-  outline: 3px solid #8b5cf6;
+  outline: 3px solid var(--violet-500);
   outline-offset: 0.125em;
 }
 
@@ -149,7 +149,7 @@
   border-radius: 1.25em;
   border: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: var(--card-shadow, 0 18px 44px rgba(23, 18, 43, 0.22));
+  box-shadow: var(--card-shadow, 0 18px 44px rgb(var(--paggo-tinta-rgb) / 0.22));
   overflow: hidden;
 }
 
@@ -168,8 +168,8 @@
   border-radius: 0.75em;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: var(--branco);
+  background: linear-gradient(135deg, var(--violet-600), var(--purple-500));
 }
 
 .chatHead h2 {
@@ -210,8 +210,8 @@
   gap: 0.4375em;
   padding: 0.5625em 0.75em;
   border-radius: 0.75em;
-  border: 1px solid #7c3aed44;
-  background: #7c3aed0f;
+  border: 1px solid rgb(var(--violet-600-rgb) / 0.2667);
+  background: rgb(var(--violet-600-rgb) / 0.0588);
   color: var(--text);
   font-size: 0.8125em;
   font-weight: 600;
@@ -220,12 +220,12 @@
 }
 
 .quickBtn svg {
-  color: #7c3aed;
+  color: var(--violet-600);
   flex: none;
 }
 
 .quickBtn:hover {
-  background: #7c3aed1c;
+  background: rgb(var(--violet-600-rgb) / 0.1098);
 }
 
 .bubble {
@@ -241,8 +241,8 @@
 .bubbleUser {
   align-self: flex-end;
   border-radius: 0.9375em 0.9375em 0.3125em 0.9375em;
-  color: #fff;
-  background: linear-gradient(135deg, #7c3aed, #9333ea);
+  color: var(--branco);
+  background: linear-gradient(135deg, var(--violet-600), var(--purple-600));
 }
 
 .bubbleTyping {
@@ -273,7 +273,7 @@
 }
 
 .chatForm input:focus-visible {
-  outline: 2px solid #8b5cf6;
+  outline: 2px solid var(--violet-500);
 }
 
 .chatSend {
@@ -283,8 +283,8 @@
   border-radius: 0.75em;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: #7c3aed;
+  color: var(--branco);
+  background: var(--violet-600);
   cursor: pointer;
 }
 
@@ -315,8 +315,8 @@
   font-size: 0.8125em;
   font-weight: 700;
   border-radius: 62.4375em;
-  border: 1px solid var(--insight-border, rgba(124,58,237,.35));
-  background: var(--insight-bg, rgba(124,58,237,.08));
+  border: 1px solid var(--insight-border, rgb(var(--violet-600-rgb) / .35));
+  background: var(--insight-bg, rgb(var(--violet-600-rgb) / .08));
   color: inherit;
   cursor: pointer;
 }

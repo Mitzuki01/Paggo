@@ -4,37 +4,88 @@
   font-family: "Manrope Variable", system-ui, sans-serif;
 }
 
-/* Design system Paggo — paleta roxa (a mesma do login v5 e do onboarding).
-   Fonte única dos tokens; os módulos CSS consomem estas variáveis.
-   Os nomes (ink, forest, sage...) ficaram do rebranding, só os valores voltaram ao roxo. */
-@theme {
-  /* Paleta oficial */
-  --color-ink: #2e1065;
-  --color-forest: #7c3aed;
-  --color-forest-hover: #6d28d9;
-  --color-sage: #ede9fe;
-  --color-paper: #f6f4fc;
-  --color-white: #ffffff;
-  --color-muted: #6b6684;
-  --color-border: #e9e5f5;
-  --color-clay: #f59e0b;
-  --color-danger: #e11d48;
-
-  /* Tokens legados mapeados para a paleta roxa */
-  --color-primary: #7c3aed;
-  --color-secondary: #6d28d9;
-  --color-third: #4c1d95;
-  --color-white-bg: #f6f4fc;
-  --color-luminous: #ede9fe;
-  --color-soft: #ddd6fe;
-  --color-button-soft: #ede9fe;
-  --color-text-secondary: #2e1065;
-  --color-blue-soft-primary: rgba(124, 58, 237, 0.3);
-  --color-blue-soft-secondary: rgba(124, 58, 237, 0.25);
-  --color-blue-soft-profile: rgba(124, 58, 237, 0.15);
-
-  /* Sombras discretas */
-  --shadow-soft: 0 1px 2px rgba(23, 18, 43, 0.04), 0 8px 24px rgba(76, 29, 149, 0.05);
+/* Paleta do Paggo: a ÚNICA fonte das cores usadas pelos CSS Modules.
+   Use var(--nome) para a cor sólida e rgb(var(--nome-rgb) / 0.3) para a mesma cor transparente.
+   As cores do Tailwind levam o nome do Tailwind (violet-600 = #7c3aed); as próprias do app começam com paggo-.
+   O tema de cada tela (claro/escuro: --text, --muted, --border...) fica no módulo da própria tela. */
+:root {
+  --branco: #ffffff;
+  --branco-rgb: 255 255 255;
+  --preto: #000000;
+  --preto-rgb: 0 0 0;
+  --amber-100: #fef3c7;
+  --amber-200: #fde68a;
+  --amber-500: #f59e0b;
+  --amber-500-rgb: 245 158 11;
+  --amber-600: #d97706;
+  --amber-700: #b45309;
+  --amber-800: #92400e;
+  --blue-100: #dbeafe;
+  --blue-700: #1d4ed8;
+  --emerald-50: #ecfdf5;
+  --emerald-100: #d1fae5;
+  --emerald-700: #047857;
+  --fuchsia-500: #d946ef;
+  --fuchsia-600: #c026d3;
+  --green-100: #dcfce7;
+  --green-950: #052e16;
+  --indigo-500-rgb: 99 102 241;
+  --pink-100: #fce7f3;
+  --pink-500: #ec4899;
+  --pink-500-rgb: 236 72 153;
+  --pink-700: #be185d;
+  --purple-200: #e9d5ff;
+  --purple-400: #c084fc;
+  --purple-500: #a855f7;
+  --purple-600: #9333ea;
+  --red-50: #fef2f2;
+  --red-300: #fca5a5;
+  --red-400: #f87171;
+  --red-500-rgb: 239 68 68;
+  --red-600: #dc2626;
+  --red-700: #b91c1c;
+  --rose-300: #fda4af;
+  --rose-600: #e11d48;
+  --teal-100: #ccfbf1;
+  --teal-700: #0f766e;
+  --violet-100: #ede9fe;
+  --violet-200: #ddd6fe;
+  --violet-300: #c4b5fd;
+  --violet-400: #a78bfa;
+  --violet-500: #8b5cf6;
+  --violet-500-rgb: 139 92 246;
+  --violet-600: #7c3aed;
+  --violet-600-rgb: 124 58 237;
+  --violet-700: #6d28d9;
+  --violet-700-rgb: 109 40 217;
+  --violet-800: #5b21b6;
+  --violet-900: #4c1d95;
+  --violet-900-rgb: 76 29 149;
+  --violet-950-rgb: 46 16 101;
+  --yellow-500: #eab308;
+  --paggo-borda-clara: #e6e3f1;
+  --paggo-borda-escura: #2c2545;
+  --paggo-cinza: #5d5874;
+  --paggo-fundo-claro: #f7f6fc;
+  --paggo-fundo-escuro: #0f0b1d;
+  --paggo-fundo-escuro-rgb: 15 11 29;
+  --paggo-laranja-aviso-rgb: 240 173 78;
+  --paggo-lavanda-1: #f3edff;
+  --paggo-lavanda-2: #f3efff;
+  --paggo-lavanda-3: #f1ecff;
+  --paggo-lavanda-4: #ece8f7;
+  --paggo-lavanda-borda: #ddd3fe;
+  --paggo-lilas-brilho: #e9c8ff;
+  --paggo-lilas-brilho-rgb: 233 200 255;
+  --paggo-noite-rgb: 14 10 28;
+  --paggo-ouro: #e6b43c;
+  --paggo-ouro-rgb: 230 180 60;
+  --paggo-sombra-roxa-rgb: 40 10 90;
+  --paggo-sombra-roxa-escura-rgb: 20 10 50;
+  --paggo-tinta: #17122b;
+  --paggo-tinta-rgb: 23 18 43;
+  --paggo-vermelho-aviso-rgb: 224 82 82;
+  --paggo-vermelho-escuro: #c0392b;
 }
 
 /* Números financeiros alinhados em tabelas e valores */
