@@ -43,8 +43,8 @@ export interface SummaryCard {
   color: string;
 }
 
-export const LEGAL_UPDATED_AT = '25 de novembro de 2026';
-export const LEGAL_VERSION = '1.0';
+export const LEGAL_UPDATED_AT = '16 de dezembro de 2026';
+export const LEGAL_VERSION = '1.1';
 
 export const TERMS: LegalSection[] = [
   {
@@ -138,9 +138,32 @@ const DATA_ROWS: [string, string][] = [
   ['Renda mensal', 'Calcular saldo, limites e metas'],
   ['E-mail ou conta Google', 'Login e avisos importantes'],
   [
+    'Celular (WhatsApp), se você quiser',
+    'Mandar lembretes de boletos e metas. Só começa depois que você confirma o número com um código.',
+  ],
+  [
     'Senha',
     'Entrar na sua conta. Ela é guardada criptografada, então nem a equipe do Paggo consegue ver. Quem entra com o Google não cria senha no Paggo.',
   ],
+];
+
+/** Serviços de fora que recebem algum dado (conferido no código em 16/12/2026). */
+const SHARING_ROWS: [string, string][] = [
+  [
+    'Google Gemini (inteligência artificial)',
+    'Os números do seu mês, limites, metas, os nomes dos boletos e assinaturas e, no chat, a pergunta que você escreve. Serve para montar o plano do mês e responder o chat. Nunca recebe seu nome, CPF, e-mail ou data de nascimento.',
+  ],
+  [
+    'Firecrawl (busca na internet)',
+    'Só quando você pede para identificar onde foi um gasto: as palavras da descrição, sem números (por exemplo, “ifood”). Cotações, notícias e preços de assinaturas são buscados em sites públicos, sem nenhum dado seu.',
+  ],
+  [
+    'Nvoip (WhatsApp)',
+    'Só se você ligar os lembretes: seu celular, seu primeiro nome e o texto da mensagem, como o código de confirmação ou “Você tem 2 boletos pedindo atenção”. Nomes e valores dos boletos não vão na mensagem.',
+  ],
+  ['Google (login)', 'Só se você entrar com o Google: o Google confirma quem você é e nos envia seu nome e e-mail.'],
+  ['Serviço de e-mail', 'Seu e-mail, para mandar a confirmação do cadastro e o link para criar uma nova senha.'],
+  ['Vercel e Render (hospedagem)', 'Guardam o app, o servidor e o banco de dados onde ficam suas informações.'],
 ];
 
 export const PRIVACY: LegalSection[] = [
@@ -188,20 +211,27 @@ export const PRIVACY: LegalSection[] = [
     icon: LuTarget,
     body: (
       <p>
-        Usamos seus dados para criar e proteger sua conta, mostrar seus gráficos e metas, gerar seu plano de ação e
-        cumprir obrigações legais. <b>Nunca vendemos seus dados</b> e não usamos sua renda para oferecer crédito.
+        Usamos seus dados para criar e proteger sua conta, mostrar seus gráficos e metas, gerar seu plano de ação,
+        mandar os lembretes que você pedir e cumprir obrigações legais. <b>Nunca vendemos seus dados</b> e não usamos sua renda para oferecer crédito.
       </p>
     ),
   },
   {
     id: 'ia',
-    title: 'A IA não recebe seus dados pessoais',
+    title: 'A IA não sabe quem você é',
     icon: LuBot,
     body: (
-      <div className={styles.callout}>
-        <b>Fique tranquilo:</b> o assistente de IA só recebe números e categorias sem identificação, como “Mercado: R$
-        820”. Seu nome, CPF, e-mail e data de nascimento nunca são enviados para a IA.
-      </div>
+      <>
+        <div className={styles.callout}>
+          <b>Fique tranquilo:</b> seu nome, CPF, e-mail e data de nascimento nunca são enviados para a IA.
+        </div>
+        <p>
+          Para montar seu plano do mês e responder o chat, a IA (Google Gemini) recebe só os números do seu mês, como
+          “Mercado: R$ 820”, seus limites e metas, e os nomes que você deu aos boletos e assinaturas, como “Conta de
+          luz”. No chat, ela também lê a pergunta que você escreve. Por isso, <b>não escreva no chat</b> CPF, senha ou
+          outros dados pessoais.
+        </p>
+      </>
     ),
   },
   {
@@ -209,10 +239,26 @@ export const PRIVACY: LegalSection[] = [
     title: 'Com quem compartilhamos',
     icon: LuShare2,
     body: (
-      <p>
-        Só com serviços que fazem o app funcionar, como hospedagem segura e o login do Google, e sempre com contrato de
-        proteção de dados. Autoridades só recebem dados quando a lei exigir.
-      </p>
+      <>
+        <p>Só com os serviços que fazem o app funcionar. Cada um recebe apenas o necessário:</p>
+        <table className={styles.dataTable}>
+          <thead>
+            <tr>
+              <th scope="col">Serviço</th>
+              <th scope="col">O que recebe e para quê</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SHARING_ROWS.map(([service, what]) => (
+              <tr key={service}>
+                <th scope="row">{service}</th>
+                <td>{what}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>Não vendemos seus dados para ninguém. Autoridades só recebem dados quando a lei exigir.</p>
+      </>
     ),
   },
   {
@@ -234,12 +280,12 @@ export const PRIVACY: LegalSection[] = [
       <ol className={styles.steps}>
         <li>
           <span>
-            Abra <b>Configurações</b> e toque em <b>Minha conta</b>.
+            Toque no seu <b>perfil</b>, no alto da tela, e escolha <b>Excluir minha conta</b>.
           </span>
         </li>
         <li>
           <span>
-            Toque em <b>Excluir conta</b> e confirme com sua senha.
+            Confirme com sua <b>senha</b>. Se você entra com o Google, digite seu <b>e-mail</b>.
           </span>
         </li>
         <li>
@@ -310,7 +356,7 @@ export const SUMMARY: Record<LegalDoc, SummaryCard[]> = {
     {
       icon: LuFileText,
       title: 'O que coletamos',
-      text: 'Nome, CPF, nascimento, renda, e-mail e senha. Só o necessário.',
+      text: 'Nome, CPF, nascimento, renda, e-mail, senha e, se quiser, seu WhatsApp. Só o necessário.',
       tags: ['Nome', 'CPF', 'Renda'],
       color: '#7c3aed',
     },
@@ -324,14 +370,14 @@ export const SUMMARY: Record<LegalDoc, SummaryCard[]> = {
     {
       icon: LuBot,
       title: 'A IA não vê você',
-      text: 'A IA recebe só valores e categorias, nunca nome ou documentos.',
+      text: 'A IA recebe valores, categorias e nomes de contas. Nunca seu nome ou documentos.',
       tags: ['Anônimo'],
       color: '#047857',
     },
     {
       icon: LuTrash2,
       title: 'Você manda',
-      text: 'Baixe, corrija ou apague seus dados quando quiser, em Configurações.',
+      text: 'Baixe, corrija ou apague seus dados quando quiser. Para apagar, use o menu do seu perfil.',
       tags: ['LGPD art. 18'],
       color: '#be123c',
     },
