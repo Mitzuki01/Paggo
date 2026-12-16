@@ -63,7 +63,7 @@
 }
 
 .warn {
-  background: rgba(245, 158, 11, 0.16);
+  background: rgb(var(--amber-500-rgb) / 0.16);
   color: var(--warn);
 }
 
@@ -75,16 +75,16 @@
 /* Cartão roxo (Saldo do mês) */
 .hero {
   border: none;
-  color: #fff;
+  color: var(--branco);
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 92% 0%, rgba(236, 72, 153, 0.38), transparent 50%),
-    linear-gradient(135deg, #4c1d95, #6d28d9 55%, #9333ea);
+    radial-gradient(circle at 92% 0%, rgb(var(--pink-500-rgb) / 0.38), transparent 50%),
+    linear-gradient(135deg, var(--violet-900), var(--violet-700) 55%, var(--purple-600));
 }
 
 .hero .head {
-  color: rgba(255, 255, 255, 0.88);
+  color: rgb(var(--branco-rgb) / 0.88);
 }
 
 /* ---------- Selos (Pill / DeltaBadge) ---------- */
@@ -105,7 +105,7 @@
 }
 
 .pillWarn {
-  background: rgba(245, 158, 11, 0.16);
+  background: rgb(var(--amber-500-rgb) / 0.16);
   color: var(--warn);
 }
 
@@ -122,9 +122,9 @@
 
 /* Selo sobre fundo roxo (cartão de saldo) */
 .pillHero {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: #fff;
+  background: rgb(var(--branco-rgb) / 0.16);
+  border: 1px solid rgb(var(--branco-rgb) / 0.3);
+  color: var(--branco);
 }
 
 @media (max-width: 620px) {

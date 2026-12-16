@@ -55,9 +55,9 @@
 
 .btnMain {
   border: none;
-  color: #fff;
-  background: linear-gradient(135deg, #6d28d9, #9333ea);
-  box-shadow: 0 10px 24px rgba(124, 58, 237, 0.3);
+  color: var(--branco);
+  background: linear-gradient(135deg, var(--violet-700), var(--purple-600));
+  box-shadow: 0 10px 24px rgb(var(--violet-600-rgb) / 0.3);
 }
 
 .btnSoft {
@@ -71,7 +71,7 @@
 }
 
 .btnSoft:hover:not(:disabled) {
-  border-color: #8b5cf6;
+  border-color: var(--violet-500);
 }
 
 .btnMain:active,
@@ -86,7 +86,7 @@
 
 .page button:focus-visible,
 .form button:focus-visible {
-  outline: 3px solid #8b5cf6;
+  outline: 3px solid var(--violet-500);
   outline-offset: 2px;
 }
 
@@ -121,10 +121,10 @@
 .summary {
   padding: 1.5em 1.6em;
   border-radius: 1.3em;
-  color: #fff;
+  color: var(--branco);
   background:
-    radial-gradient(circle at 92% 0%, rgba(236, 72, 153, 0.38), transparent 50%),
-    linear-gradient(135deg, #4c1d95, #6d28d9 55%, #9333ea);
+    radial-gradient(circle at 92% 0%, rgb(var(--pink-500-rgb) / 0.38), transparent 50%),
+    linear-gradient(135deg, var(--violet-900), var(--violet-700) 55%, var(--purple-600));
 }
 
 .summaryBig {
@@ -149,7 +149,7 @@
   height: 0.9em;
   margin: 0.9em 0 0.8em;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.25);
+  background: rgb(var(--branco-rgb) / 0.25);
   overflow: hidden;
 }
 
@@ -157,7 +157,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #fff;
+  background: var(--branco);
 }
 
 .summaryTip {
@@ -263,7 +263,7 @@
   place-items: center;
   border-radius: 50%;
   font-size: 0.85em;
-  color: #fff;
+  color: var(--branco);
 }
 
 .ok {
@@ -361,7 +361,7 @@
 }
 
 .quick button[aria-pressed='true'] {
-  border-color: #7c3aed;
+  border-color: var(--violet-600);
   background: var(--soft);
   color: var(--link);
 }
