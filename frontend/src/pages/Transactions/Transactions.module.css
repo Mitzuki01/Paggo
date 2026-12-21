@@ -48,6 +48,69 @@
   gap: 0.6em;
 }
 
+/* Menu "⋮" de Transações (#48): só aparece no celular, onde os botões do topo somem */
+.txMenu {
+  display: none;
+  position: relative;
+}
+
+.txMenuBtn {
+  display: grid;
+  place-items: center;
+  width: 2.75em;
+  height: 2.75em;
+  border-radius: 0.8em;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.txMenuList {
+  position: absolute;
+  top: calc(100% + 0.5em);
+  right: 0;
+  z-index: 30;
+  /* Com A+ no máximo o menu não passa da tela: fica do tamanho dela e o texto quebra linha */
+  width: max-content;
+  min-width: min(17.5em, calc(100vw - 2 * var(--side, 20px)));
+  max-width: calc(100vw - 2 * var(--side, 20px));
+  padding: 0.375em;
+  border-radius: 0.875em;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 18px 44px rgb(var(--paggo-tinta-rgb) / 0.18);
+  display: flex;
+  flex-direction: column;
+}
+
+.txMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 2.9em;
+  padding: 0.45em 0.75em;
+  border: 0;
+  border-radius: 0.625em;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.95em;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.txMenuItem svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.txMenuItem:hover {
+  background: var(--soft);
+}
+
 .btnPrimary,
 .btnSecondary,
 .btnGhost,
@@ -1015,6 +1078,13 @@
 @media (max-width: 620px) {
   .head {
     margin-top: 0.3em;
+    align-items: center;
+  }
+
+  /* margin-left: auto mantém o ⋮ à direita mesmo se a letra grande o jogar para a linha de baixo */
+  .txMenu {
+    display: block;
+    margin-left: auto;
   }
 
   .title {
