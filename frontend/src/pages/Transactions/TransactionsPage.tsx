@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { motion } from 'motion/react';
-import { LuDownload, LuMinus, LuPlus, LuSearch, LuTrash2, LuUpload, LuZap } from 'react-icons/lu';
+import { LuDownload, LuEllipsisVertical, LuMinus, LuPlus, LuSearch, LuTrash2, LuUpload, LuZap } from 'react-icons/lu';
 import { FiChevronDown } from 'react-icons/fi';
 import { useTransactions } from '../../context/TransactionsContext';
 import { useFinance, useMonthFinance } from '../../context/FinanceContext';
 import { useFontStep } from '../../hooks/useFontStep';
 import { useToast } from '../../hooks/useToast';
+import { useDismiss } from '../../hooks/useDismiss';
 import type { PaletteId } from '../../types/prefs';
 import type { Transaction, TransactionInput, TransactionKind } from '../../types/transactions';
 import { brl, pct } from '../../utils/format';
@@ -57,6 +58,33 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
 
   // Importa extrato OFX/CSV do banco: o servidor converte e o refresh traz a lista nova
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Celular: os botões do topo somem; Exportar e Importar ficam no menu "⋮" ao lado do título (#48)
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const moreBtnRef = useRef<HTMLButtonElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  useDismiss(moreOpen, [moreRef], () => setMoreOpen(false), { escape: true });
+  // Ao abrir, o foco vai para a primeira opção (teclado e leitor de tela)
+  useEffect(() => {
+    if (moreOpen) moreMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+  }, [moreOpen]);
+  const closeMore = () => {
+    setMoreOpen(false);
+    moreBtnRef.current?.focus();
+  };
+  const onMoreKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const items = [...(moreMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'Escape' || e.key === 'Tab') {
+      if (e.key === 'Escape') e.preventDefault();
+      closeMore();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = (i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      items[next]?.focus();
+    }
+  };
   const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -145,6 +173,46 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
         <div>
           <h1 className={styles.title}>Transações</h1>
           <p className={styles.subtitle}>Tudo que entrou e saiu em {keys.name}, organizado por dia.</p>
+        </div>
+        <div className={styles.txMenu} ref={moreRef}>
+          <button
+            ref={moreBtnRef}
+            type="button"
+            className={styles.txMenuBtn}
+            onClick={() => setMoreOpen((open) => !open)}
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            aria-controls="transacoes-mais"
+            aria-label="Mais opções: baixar ou importar lançamentos"
+          >
+            <LuEllipsisVertical size={20} aria-hidden="true" />
+          </button>
+          {moreOpen && (
+            <div id="transacoes-mais" ref={moreMenuRef} className={styles.txMenuList} role="menu" aria-label="Mais opções" onKeyDown={onMoreKey}>
+              <button
+                type="button"
+                role="menuitem"
+                className={styles.txMenuItem}
+                onClick={() => {
+                  closeMore();
+                  exportCsv();
+                }}
+              >
+                <LuDownload size={18} aria-hidden="true" /> Baixar lançamentos do mês
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className={styles.txMenuItem}
+                onClick={() => {
+                  closeMore();
+                  fileRef.current?.click();
+                }}
+              >
+                <LuUpload size={18} aria-hidden="true" /> Importar extrato do banco
+              </button>
+            </div>
+          )}
         </div>
         <div className={styles.cta}>
           <button
