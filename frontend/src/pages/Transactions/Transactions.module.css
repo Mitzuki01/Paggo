@@ -1029,6 +1029,9 @@
   .kpis {
     display: flex;
     overflow-x: auto;
+    /* Prende aqui dentro os textos só para leitor de tela (sr-only) dos selos; sem isso eles
+       escapavam da rolagem e deixavam a página mais larga que o celular (#46) */
+    position: relative;
     scroll-snap-type: x mandatory;
     /* Sangra até a borda da tela: usa o mesmo recuo lateral da casca (--side = 20px aqui) */
     margin: 0 calc(-1 * var(--side)) 1em;
