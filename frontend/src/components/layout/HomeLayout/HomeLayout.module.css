@@ -210,3 +210,9 @@
   font: inherit;
   font-weight: 600;
 }
+
+/* Espaço da tela enquanto o código dela é baixado (só na primeira vez que ela abre, #37) */
+.pageLoading {
+  flex: 1;
+  min-height: 60vh;
+}
