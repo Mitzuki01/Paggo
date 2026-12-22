@@ -10,6 +10,7 @@ import { SelectMenu, type SelectOption } from '../../components/ui/SelectMenu';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { AmountField } from '../../components/ui/AmountField';
 import styles from './Transactions.module.css';
+import { Button } from '../../components/ui/Button';
 
 interface Props {
   /** Valores iniciais (edição) ou só o tipo (nova receita/despesa). */
@@ -302,14 +303,14 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
 
       <div className={styles.formActions}>
         {onCancel && (
-          <button type="button" className={styles.btnGhost} onClick={onCancel}>
+          <Button variant="ghost" onClick={onCancel}>
             Cancelar
-          </button>
+          </Button>
         )}
-        <button type="submit" className={`${styles.btnPrimary} ${styles.btnSave}`}>
+        <Button variant="primary" className={styles.btnSave} type="submit">
           <LuCheck size={19} />{' '}
           {variant === 'quick' ? `3 · Salvar ${kindLabel}` : editing ? 'Salvar alterações' : `Salvar ${kindLabel}`}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -111,64 +111,9 @@
   background: var(--soft);
 }
 
-.btnPrimary,
-.btnSecondary,
-.btnGhost,
-.btnDanger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5em;
-  min-height: 2.9em;
-  padding: 0 1.15em;
-  border-radius: 0.8em;
-  font-size: 0.9em;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    transform 0.1s,
-    filter 0.2s,
-    border-color 0.2s;
-}
-
-.btnPrimary {
-  border: none;
-  color: var(--branco);
-  background: linear-gradient(135deg, var(--violet-700), var(--purple-500));
-  box-shadow: 0 10px 24px rgb(var(--violet-600-rgb) / 0.3);
-}
-
-.btnSecondary,
-.btnGhost {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-}
-
+/* Botões: components/ui/Button (#20). Aqui ficam só os ajustes desta tela. */
 .btnIncome {
   color: var(--ok);
-}
-
-.btnDanger {
-  border: none;
-  color: var(--branco);
-  background: var(--rose-600);
-}
-
-.btnPrimary:hover,
-.btnDanger:hover {
-  filter: brightness(1.08);
-}
-
-.btnSecondary:hover,
-.btnGhost:hover {
-  border-color: var(--violet-500);
-}
-
-.btnPrimary:active,
-.btnSecondary:active,
-.btnDanger:active {
-  transform: scale(0.98);
 }
 
 .page button:focus-visible,

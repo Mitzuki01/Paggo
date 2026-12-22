@@ -7,6 +7,7 @@ import { SelectMenu } from '../../../../components/ui/SelectMenu';
 import { DayField } from './DayField';
 import txStyles from '../../Transactions.module.css';
 import styles from '../../Bills.module.css';
+import { Button } from '../../../../components/ui/Button';
 
 export interface BillFormProps {
   /** Sem boleto = cadastro novo. */
@@ -90,28 +91,28 @@ export function BillForm({ bill, onSave, onRemove, onCancel }: BillFormProps) {
             Remover <b>{bill?.title}</b>? Ele some da lista de todos os meses.
           </p>
           <div className={txStyles.formActions}>
-            <button type="button" className={txStyles.btnGhost} onClick={() => setConfirmRemove(false)}>
+            <Button variant="ghost" onClick={() => setConfirmRemove(false)}>
               Não, manter
-            </button>
-            <button type="button" className={txStyles.btnDanger} onClick={onRemove}>
+            </Button>
+            <Button variant="danger" onClick={onRemove}>
               <LuTrash2 size={17} /> Sim, remover
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className={txStyles.formActions}>
           {onRemove ? (
-            <button type="button" className={txStyles.btnGhost} onClick={() => setConfirmRemove(true)}>
+            <Button variant="ghost" onClick={() => setConfirmRemove(true)}>
               <LuTrash2 size={17} /> Remover
-            </button>
+            </Button>
           ) : (
-            <button type="button" className={txStyles.btnGhost} onClick={onCancel}>
+            <Button variant="ghost" onClick={onCancel}>
               Cancelar
-            </button>
+            </Button>
           )}
-          <button type="submit" className={txStyles.btnPrimary}>
+          <Button variant="primary" type="submit">
             <LuCheck size={18} /> {bill ? 'Salvar boleto' : 'Adicionar boleto'}
-          </button>
+          </Button>
         </div>
       )}
     </form>

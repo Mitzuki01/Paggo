@@ -9,6 +9,7 @@ import { NewGoalPicker } from './NewGoalPicker';
 import txStyles from '../../Transactions/Transactions.module.css';
 import limStyles from '../../Transactions/Limits.module.css';
 import styles from '../Goals.module.css';
+import { Button } from '../../../components/ui/Button';
 
 /** Prazos rápidos, em meses. */
 const MONTH_OPTIONS = [
@@ -124,12 +125,12 @@ export function NewGoalForm({ initialType = 'viagem', onSave, onCancel }: NewGoa
       )}
 
       <div className={txStyles.formActions}>
-        <button type="button" className={txStyles.btnSecondary} onClick={onCancel}>
+        <Button variant="secondary" onClick={onCancel}>
           Cancelar
-        </button>
-        <button type="submit" className={`${txStyles.btnPrimary} ${txStyles.btnSave}`}>
+        </Button>
+        <Button variant="primary" className={txStyles.btnSave} type="submit">
           <LuCheck size={18} /> Criar meta
-        </button>
+        </Button>
       </div>
     </form>
   );

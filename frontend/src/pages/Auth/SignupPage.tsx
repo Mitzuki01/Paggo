@@ -1,20 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  LuArrowLeft,
-  LuArrowRight,
-  LuCalendar,
-  LuCheck,
-  LuCircleAlert,
-  LuIdCard,
-  LuInfo,
-  LuLoader,
-  LuLock,
-  LuMail,
-  LuShield,
-  LuUser,
-  LuEye,
-  LuEyeOff,
-} from 'react-icons/lu';
+import { LuArrowLeft, LuArrowRight, LuCircleAlert, LuInfo, LuLoader, LuMail, LuShield } from 'react-icons/lu';
 import { useAuth } from '../../context/AuthContext';
 import { isGoogleConfigured, isGoogleMockEnabled, signInWithGoogle, type GoogleProfile } from './googleAuth';
 import { pageClassName } from './authPrefs';
@@ -23,28 +8,22 @@ import { isValidEmail } from '../../utils/validation';
 import type { Prefs } from '../../types/prefs';
 import { AccessibilityBar, GoogleIcon } from './AuthWidgets';
 import {
-  PASSWORD_RULES,
   isPasswordValid,
-  maskCpf,
-  maskDate,
   normalizeName,
   onlyDigits,
-  passwordStrength,
   birthDateToIso,
   validateBirthDate,
   validateCpf,
   validateFullName,
 } from './signupValidation';
-import logo from '../../assets/images/paggo-logo.png';
-import photo from '../../assets/images/login-cofrinho.jpg';
 import styles from './AuthPage.module.css';
 import s from './SignupPage.module.css';
 import { legalHref } from '../Legal/legalRoute';
+import { STEP_NAMES, type FieldName, type SignupFieldKit, type Step } from './components/signupTypes';
+import { SignupHero } from './components/SignupHero';
+import { PasswordFields } from './components/PasswordFields';
+import { AboutFields } from './components/AboutFields';
 
-type Step = 1 | 2;
-type FieldName = 'email' | 'password' | 'confirm' | 'name' | 'cpf' | 'birth' | 'terms';
-
-const STEP_NAMES: Record<Step, string> = { 1: 'Sua conta', 2: 'Sobre você' };
 
 interface SignupPageProps {
   prefs: Prefs;
@@ -224,8 +203,6 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
 
   /* ------------------------------- Render ------------------------------ */
 
-  const strength = passwordStrength(password);
-
   const renderError = (f: FieldName, extra?: React.ReactNode) =>
     showError(f) ? (
       <span id={`signup-${f}-msg`} className={s.err} role="alert">
@@ -238,6 +215,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
     ) : null;
 
   const describedBy = (f: FieldName) => `signup-${f}-msg`;
+  const kit: SignupFieldKit = { touch, showError, boxState, renderError, describedBy };
 
   return (
     <div
@@ -245,67 +223,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
       style={{ '--fs': FONT_STEPS[prefs.fontStep] } as React.CSSProperties}
     >
       {/* ------------------------- Painel da marca ------------------------- */}
-      <aside className={styles.hero}>
-        <div className={styles.heroTop}>
-          <img src={logo} alt="Paggo" className={styles.logo} />
-          <AccessibilityBar variant="hero" prefs={prefs} onChange={onPrefsChange} />
-        </div>
-
-        <div className={styles.heroCopy}>
-          <h1 className={styles.heroTitle}>
-            Sua conta em
-            <br />
-            <span className={styles.heroTitleAccent}>2 passos simples.</span>
-          </h1>
-          <p className={styles.heroText}>Leva só 1 minuto. Depois, o Paggo monta com você um plano para o seu dinheiro.</p>
-        </div>
-
-        <ol className={s.steps} aria-label="Etapas do cadastro">
-          {([1, 2] as Step[]).map((n) => {
-            const state = n < step ? 'done' : n === step ? 'current' : 'todo';
-            return (
-              <li
-                key={n}
-                className={state === 'done' ? s.stepDone : state === 'current' ? s.stepCurrent : ''}
-                aria-current={state === 'current' ? 'step' : undefined}
-              >
-                <b aria-hidden="true">{state === 'done' ? <LuCheck size={16} strokeWidth={3} /> : n}</b>
-                <span>
-                  {STEP_NAMES[n]}
-                  <span className="sr-only">{state === 'done' ? ' (concluído)' : state === 'current' ? ' (passo atual)' : ''}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-
-        <div className={`${styles.visual} ${s.visual}`} aria-hidden="true">
-          <div className={styles.photoFrame}>
-            <div className={`${styles.photo} ${s.photo}`}>
-              <img src={photo} alt="" className={styles.photoImg} />
-              <div className={`${styles.floatCard} ${s.cardDone}`}>
-                <span className={styles.cardLabel}>Conta criada</span>
-                <strong className={s.cardStrong}>
-                  <span className={s.cardCheck}>✓</span>Tudo certo!
-                </strong>
-              </div>
-              <div className={`${styles.floatCard} ${s.cardPlan}`}>
-                <span className={styles.cardLabel}>Seu plano</span>
-                <strong className={s.cardStrong}>Pronto em 1 min</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <ul className={styles.heroBadges}>
-          <li>
-            <span aria-hidden="true">🔒</span> <strong>Dados protegidos</strong> pela LGPD
-          </li>
-          <li>
-            <span aria-hidden="true">✅</span> <strong>Só maiores</strong> de 18 anos
-          </li>
-        </ul>
-      </aside>
+      <SignupHero step={step} prefs={prefs} onPrefsChange={onPrefsChange} />
 
       {/* ---------------------------- Formulário --------------------------- */}
       <main className={styles.formSide}>
@@ -398,102 +316,17 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
                   )}
                 </div>
 
-                {/* Senha */}
-                <div className={styles.field}>
-                  <label htmlFor="signup-password">Crie uma senha</label>
-                  <div className={`${styles.inputBox} ${boxState('password', password)}`}>
-                    <LuLock size={20} aria-hidden="true" />
-                    <input
-                      id="signup-password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      placeholder="Mínimo de 8 caracteres"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      onBlur={() => password && touch('password')}
-                      aria-invalid={!!showError('password')}
-                      aria-describedby="signup-password-rules signup-password-msg"
-                    />
-                    <button
-                      type="button"
-                      className={styles.eyeBtn}
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                      aria-pressed={showPassword}
-                    >
-                      {showPassword ? <LuEyeOff size={20} /> : <LuEye size={20} />}
-                    </button>
-                  </div>
-
-                  {password && (
-                    <>
-                      <div className={`${s.meter} ${s[`meter_${strength.tone}`]}`} aria-hidden="true">
-                        {[1, 2, 3, 4].map((i) => (
-                          <i key={i} className={i <= strength.level ? s.meterOn : ''} />
-                        ))}
-                      </div>
-                      <div className={s.meterLabel} aria-live="polite">
-                        <span>Força da senha</span>
-                        <b className={s[`tone_${strength.tone}`]}>{strength.label}</b>
-                      </div>
-                    </>
-                  )}
-
-                  <ul id="signup-password-rules" className={s.rules} aria-label="O que a senha precisa ter">
-                    {PASSWORD_RULES.map((rule) => {
-                      const ok = rule.test(password);
-                      return (
-                        <li key={rule.id} className={ok ? s.ruleOk : ''}>
-                          <span className={s.ruleDot} aria-hidden="true">
-                            {ok && <LuCheck size={11} strokeWidth={3.5} />}
-                          </span>
-                          {rule.label}
-                          <span className="sr-only">{ok ? ' (feito)' : ' (falta)'}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {renderError('password')}
-                </div>
-
-                {/* Repetir senha */}
-                <div className={styles.field}>
-                  <label htmlFor="signup-confirm">Repita a senha</label>
-                  <div className={`${styles.inputBox} ${boxState('confirm', confirm)}`}>
-                    <LuLock size={20} aria-hidden="true" />
-                    <input
-                      id="signup-confirm"
-                      type={showConfirm ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      placeholder="Digite a mesma senha"
-                      value={confirm}
-                      onChange={(e) => setConfirm(e.target.value)}
-                      onBlur={() => confirm && touch('confirm')}
-                      aria-invalid={!!showError('confirm')}
-                      aria-describedby={describedBy('confirm')}
-                    />
-                    <button
-                      type="button"
-                      className={styles.eyeBtn}
-                      onClick={() => setShowConfirm((v) => !v)}
-                      aria-label={showConfirm ? 'Ocultar senha repetida' : 'Mostrar senha repetida'}
-                      aria-pressed={showConfirm}
-                    >
-                      {showConfirm ? <LuEyeOff size={20} /> : <LuEye size={20} />}
-                    </button>
-                  </div>
-                  {renderError('confirm') ??
-                    (confirm && confirm === password ? (
-                      <span id={describedBy('confirm')} className={s.okMsg}>
-                        <LuCheck size={15} aria-hidden="true" /> As senhas são iguais.
-                      </span>
-                    ) : (
-                      <span id={describedBy('confirm')} className={s.hint}>
-                        <LuInfo size={15} aria-hidden="true" />
-                        Repetir a senha evita erro de digitação.
-                      </span>
-                    ))}
-                </div>
+                <PasswordFields
+                  password={password}
+                  setPassword={setPassword}
+                  confirm={confirm}
+                  setConfirm={setConfirm}
+                  showPassword={showPassword}
+                  setShowPassword={setShowPassword}
+                  showConfirm={showConfirm}
+                  setShowConfirm={setShowConfirm}
+                  kit={kit}
+                />
 
                 <button type="submit" className={styles.submitBtn} disabled={submitting}>
                   {submitting ? <LuLoader className={styles.spin} size={20} /> : null}
@@ -519,131 +352,20 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
                 </div>
               )}
 
-              {/* Nome completo */}
-              <div className={styles.field}>
-                <label htmlFor="signup-name">Nome completo</label>
-                <div className={`${styles.inputBox} ${boxState('name', name)}`}>
-                  <LuUser size={20} aria-hidden="true" />
-                  <input
-                    id="signup-name"
-                    type="text"
-                    autoComplete="name"
-                    autoCapitalize="words"
-                    placeholder="Como está no seu documento"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    onBlur={() => name && touch('name')}
-                    aria-invalid={!!showError('name')}
-                    aria-describedby={describedBy('name')}
-                  />
-                </div>
-                {renderError('name') ?? (
-                  <span id={describedBy('name')} className={s.hint}>
-                    <LuInfo size={15} aria-hidden="true" />
-                    Nome e sobrenome, como no documento. Vamos te chamar pelo primeiro nome.
-                  </span>
-                )}
-              </div>
-
-              <div className={s.row2}>
-                {/* CPF */}
-                <div className={styles.field}>
-                  <label htmlFor="signup-cpf">CPF</label>
-                  <div className={`${styles.inputBox} ${boxState('cpf', cpf)}`}>
-                    <LuIdCard size={20} aria-hidden="true" />
-                    <input
-                      id="signup-cpf"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      placeholder="000.000.000-00"
-                      maxLength={14}
-                      value={cpf}
-                      onChange={(e) => {
-                        setCpf(maskCpf(e.target.value));
-                        setServerError((se) => ({ ...se, cpf: undefined }));
-                      }}
-                      onBlur={() => cpf && touch('cpf')}
-                      aria-invalid={!!showError('cpf')}
-                      aria-describedby={describedBy('cpf')}
-                    />
-                  </div>
-                  {renderError(
-                    'cpf',
-                    serverError.cpf && (
-                      <>
-                        {' '}
-                        <button type="button" className={styles.linkBtn} onClick={() => onGoToLogin()}>
-                          Quer entrar?
-                        </button>
-                      </>
-                    ),
-                  ) ?? (
-                    <span id={describedBy('cpf')} className={s.hint}>
-                      <LuShield size={15} aria-hidden="true" />
-                      Confirma que a conta é sua. Fica guardado em segurança. Só você vê.
-                    </span>
-                  )}
-                </div>
-
-                {/* Data de nascimento */}
-                <div className={styles.field}>
-                  <label htmlFor="signup-birth">Data de nascimento</label>
-                  <div className={`${styles.inputBox} ${boxState('birth', birth)}`}>
-                    <LuCalendar size={20} aria-hidden="true" />
-                    <input
-                      id="signup-birth"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="bday"
-                      placeholder="dd/mm/aaaa"
-                      maxLength={10}
-                      value={birth}
-                      onChange={(e) => setBirth(maskDate(e.target.value))}
-                      onBlur={() => birth && touch('birth')}
-                      aria-invalid={!!showError('birth')}
-                      aria-describedby={describedBy('birth')}
-                    />
-                  </div>
-                  {renderError('birth') ?? (
-                    <span id={describedBy('birth')} className={s.hint}>
-                      <LuInfo size={15} aria-hidden="true" />O Paggo é só para maiores de 18 anos.
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Termos */}
-              <div className={styles.field}>
-                <label className={`${s.terms} ${showError('terms') ? s.termsBad : ''}`}>
-                  <input
-                    id="signup-terms"
-                    type="checkbox"
-                    checked={terms}
-                    onChange={(e) => {
-                      setTerms(e.target.checked);
-                      touch('terms');
-                    }}
-                    aria-invalid={!!showError('terms')}
-                    aria-describedby={describedBy('terms')}
-                  />
-                  <span className={s.termsBox} aria-hidden="true">
-                    <LuCheck size={16} strokeWidth={3} />
-                  </span>
-                  <span>
-                    Li e aceito os{' '}
-                    <a href={legalHref('termos')}>
-                      Termos de Uso
-                    </a>{' '}
-                    e a{' '}
-                    <a href={legalHref('privacidade')}>
-                      Política de Privacidade
-                    </a>{' '}
-                    do Paggo.
-                  </span>
-                </label>
-                {renderError('terms')}
-              </div>
+              <AboutFields
+                name={name}
+                setName={setName}
+                cpf={cpf}
+                setCpf={setCpf}
+                birth={birth}
+                setBirth={setBirth}
+                terms={terms}
+                setTerms={setTerms}
+                serverError={serverError}
+                clearServerError={(f) => setServerError((se) => ({ ...se, [f]: undefined }))}
+                onGoToLogin={() => onGoToLogin()}
+                kit={kit}
+              />
 
               <div className={s.buttons}>
                 <button type="button" className={s.backBtn} onClick={handleBack}>
