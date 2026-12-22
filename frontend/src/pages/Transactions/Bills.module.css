@@ -805,6 +805,9 @@
 
   .status {
     justify-self: start;
+    /* Com a letra no máximo e Aa, "Venceu há 2 dias" quebra em duas linhas em vez de passar da tela (#52) */
+    max-width: 100%;
+    white-space: normal;
   }
 
   .rowActions {
