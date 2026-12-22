@@ -5,7 +5,7 @@ import type { StoredTransaction, TransactionStore } from '../repositories/transa
 import type { UserStore } from '../repositories/userRepository.js';
 import type { StoredUserRecord } from '../types/domain.js';
 import { chat, generatePlan, type AiContext } from '../utils/ai.js';
-import { billStatus, currentMonthKey } from '../utils/dashboard.js';
+import { billStatus, currentMonthKey, isGoalDeposit } from '../utils/dashboard.js';
 import { getCurrencyQuotes, getSubscriptionPrices } from '../utils/firecrawl.js';
 
 const userIdOf = (req: AuthenticatedRequest) => req.auth?.sub;
@@ -42,8 +42,7 @@ function aiContext(user: StoredUserRecord, monthTx: StoredTransaction[]): AiCont
     if (t.kind === 'receita') income += t.amount;
     else {
       expense += t.amount;
-      // Depósito no cofrinho não é gasto da categoria (mesma regra do front em financeSummary.ts)
-      if (t.category === 'outros' && t.description.startsWith('Cofrinho: ')) continue;
+      if (isGoalDeposit(t)) continue;
       spent.set(t.category, (spent.get(t.category) ?? 0) + t.amount);
     }
   }
@@ -52,7 +51,7 @@ function aiContext(user: StoredUserRecord, monthTx: StoredTransaction[]): AiCont
   const daysLeftInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate();
   const catName = new Map(profile.categoryBudgets.map((b) => [b.id, b.name]));
   const topExpenses = monthTx
-    .filter((t) => t.kind === 'despesa')
+    .filter((t) => t.kind === 'despesa' && !isGoalDeposit(t))
     .map((t) => ({ category: catName.get(t.category) ?? t.category, amount: t.amount }))
     .sort((a, b) => b.amount - a.amount)
     .slice(0, 3);

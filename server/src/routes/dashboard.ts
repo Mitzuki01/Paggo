@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import type { TransactionStore } from '../repositories/transactionRepository.js';
 import type { UserStore } from '../repositories/userRepository.js';
-import { billStatus, buildLimitAlert, currentMonthKey, limitStatus } from '../utils/dashboard.js';
+import { billStatus, buildLimitAlert, currentMonthKey, isGoalDeposit, limitStatus } from '../utils/dashboard.js';
 
 const MONTHS_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
@@ -53,7 +53,10 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
       const { income, expense } = sums(monthTx);
       const prev = sums(prevTx);
       const byCategory = new Map<string, number>();
-      for (const t of expenses) byCategory.set(t.category, (byCategory.get(t.category) ?? 0) + t.amount);
+      for (const t of expenses) {
+        if (isGoalDeposit(t)) continue;
+        byCategory.set(t.category, (byCategory.get(t.category) ?? 0) + t.amount);
+      }
 
       const categories = user.profile.categoryBudgets
         .filter((b) => b.limit > 0)

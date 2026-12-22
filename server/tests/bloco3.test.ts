@@ -95,6 +95,7 @@ test('Bloco 3: cofrinho com aporte que deduz do saldo -> plano IA -> assistente'
       subscriptions: [{ id: 'n1', name: 'Netflix', price: 55.9, dueDay: 15, service: 'netflix' }],
       categoryBudgets: [
         { id: 'alimentacao', name: 'Alimentação', limit: 700, spent: 0, color: '#f97316', background: '#FFEDD5' },
+        { id: 'outros', name: 'Outros', limit: 500, spent: 0, color: '#64748b', background: '#F1F5F9' },
       ],
       piggyBanks: [
         { id: 1, title: 'Viagem em outubro', description: '', savedAmount: 450, goalAmount: 1500, progress: 30, progressColor: '#7c3aed', moves: [] },
@@ -115,17 +116,24 @@ test('Bloco 3: cofrinho com aporte que deduz do saldo -> plano IA -> assistente'
     assert.equal(dep.status, 200);
     const depBody = (await dep.json()) as {
       item: { savedAmount: number; progress: number; moves: { amount: number }[] };
-      transaction: { kind: string; category: string; amount: number };
+      transaction: { kind: string; category: string; amount: number; description: string; method: string };
     };
     assert.equal(depBody.item.savedAmount, 650);
     assert.equal(depBody.item.progress, 43);
     assert.equal(depBody.item.moves.length, 1);
     assert.equal(depBody.transaction.kind, 'despesa');
     assert.equal(depBody.transaction.amount, 200);
+    assert.equal(depBody.transaction.description, 'Cofrinho: Viagem em outubro');
+    assert.equal(depBody.transaction.method, 'deposito');
 
-    // O resumo do mês agora desconta o aporte do saldo
-    const summary = await (await fetch(`${srv.baseUrl}/dashboard/summary?month=${thisMonth()}`, { headers: auth })).json() as { expense: number };
+    // O resumo do mês agora desconta o aporte do saldo…
+    const summary = await (await fetch(`${srv.baseUrl}/dashboard/summary?month=${thisMonth()}`, { headers: auth })).json() as {
+      expense: number;
+      categories: { id: string; spent: number }[];
+    };
     assert.equal(summary.expense, 200);
+    // …mas o aporte não é gasto: não conta no limite da categoria "Outros".
+    assert.equal(summary.categories.find((c) => c.id === 'outros')?.spent, 0);
 
     // Nova meta no plano grátis e limite de 3 em andamento
     for (let i = 0; i < 2; i++) {
