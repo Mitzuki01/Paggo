@@ -1,0 +1,337 @@
+/* Configurações (#12): cores e cartões seguem o tema do HomeLayout (--surface, --border, --text…). */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 2em;
+}
+
+.head {
+  margin: 0.625em 0 1.375em;
+}
+
+.title {
+  font-size: 1.875em;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.subtitle {
+  margin-top: 0.25em;
+  color: var(--muted);
+}
+
+/* Aparência à esquerda; dinheiro, avisos, conta e privacidade à direita. No celular, um embaixo do outro. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26em), 1fr));
+  gap: 1.125em;
+  align-items: start;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125em;
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+  padding: 1.25em 1.4em;
+  border: 1px solid var(--border);
+  border-radius: 1.25em;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin-bottom: 0.2em;
+}
+
+.cardHead h2 {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.cardHead span {
+  font-size: 0.88em;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.cardIcon {
+  flex: none;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 0.75em;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--link);
+}
+
+/* Linha: nome e explicação à esquerda, controle à direita; o controle desce quando não cabe */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em 1.25em;
+  padding: 1em 0;
+  border-top: 1px solid var(--border);
+}
+
+.cardHead + .row {
+  border-top: none;
+}
+
+.rowText {
+  flex: 1 1 13em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  text-align: left;
+}
+
+.rowText strong {
+  color: var(--text);
+}
+
+.rowText span {
+  font-size: 0.88em;
+  color: var(--muted);
+}
+
+.rowControl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.75em;
+}
+
+.money {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Claro / Escuro */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: 0.25em;
+  gap: 0.15em;
+  border-radius: 0.8em;
+  background: var(--soft);
+}
+
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.6em;
+  padding: 0 1em;
+  border: none;
+  border-radius: 0.6em;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.92em;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.seg .segOn {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgb(var(--paggo-tinta-rgb) / 0.08);
+}
+
+/* A− Normal A+ */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.stepper b {
+  min-width: 6.5em;
+  text-align: center;
+  color: var(--text);
+}
+
+.stepBtn {
+  min-width: 2.9em;
+  padding: 0 0.6em;
+}
+
+/* Tipo de letra e cores: cartões de escolha */
+.block {
+  padding: 1em 0;
+  border-top: 1px solid var(--border);
+}
+
+.block > strong {
+  display: block;
+  color: var(--text);
+}
+
+.blockText {
+  font-size: 0.88em;
+  color: var(--muted);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-top: 0.6em;
+}
+
+.palettes {
+  display: grid;
+  /* duas colunas; vira uma só quando a letra grande não cabe (ex.: "Vermelho/verde") */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.5em, calc(50% - 0.3em))), 1fr));
+}
+
+.choice strong {
+  overflow-wrap: anywhere;
+}
+
+.choice {
+  flex: 1 1 10em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  padding: 0.8em 0.95em;
+  border: 1px solid var(--border);
+  border-radius: 0.9em;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice:hover {
+  border-color: var(--violet-500);
+}
+
+.choice span:last-child {
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+.choiceOn {
+  border: 2px solid var(--link);
+  background: var(--soft);
+  /* a borda mais grossa não empurra o conteúdo */
+  padding: calc(0.8em - 1px) calc(0.95em - 1px);
+}
+
+.lexend {
+  font-family: 'Lexend Variable', system-ui, sans-serif;
+}
+
+.swatch {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.swatch i {
+  width: 0.85em;
+  height: 0.85em;
+  border-radius: 50%;
+}
+
+/* Ligado / Desligado */
+.status {
+  padding: 0.3em 0.75em;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+.statusOn {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+/* Linhas que abrem uma janela ou página */
+.linkRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.95em 0.25em;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cardHead + .linkRow {
+  border-top: none;
+}
+
+.linkRow:hover strong {
+  text-decoration: underline;
+}
+
+.chevron {
+  flex: none;
+  color: var(--muted);
+}
+
+.danger.danger {
+  color: var(--bad);
+}
+
+.seg button:focus-visible,
+.choice:focus-visible,
+.linkRow:focus-visible {
+  outline: 3px solid var(--violet-500);
+  outline-offset: 2px;
+  border-radius: 0.6em;
+}
+
+@media (max-width: 620px) {
+  .card {
+    padding: 1.1em 1.1em;
+  }
+
+  /* A− nome A+ ocupa a linha: com a letra máxima o nome usa o espaço entre os botões */
+  .rowControl:has(.stepper) {
+    width: 100%;
+  }
+
+  .stepper {
+    width: 100%;
+  }
+
+  .stepper b {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .title {
+    font-size: 1.5em;
+  }
+}
