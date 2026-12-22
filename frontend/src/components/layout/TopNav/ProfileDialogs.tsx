@@ -6,6 +6,7 @@ import { deleteAccountRemote, forgotPasswordRemote, resetPasswordRemote } from '
 import { Modal } from '../../ui/Modal';
 import { AmountField } from '../../ui/AmountField';
 import txStyles from '../../../pages/Transactions/Transactions.module.css';
+import { Button } from '../../ui/Button';
 
 export type ProfileDialog = 'income' | 'password' | 'delete' | 'whatsapp' | null;
 
@@ -53,12 +54,12 @@ function IncomeDialog({ onClose }: { onClose: () => void }) {
           Transações.
         </p>
         <div className={txStyles.formActions}>
-          <button type="button" className={txStyles.btnGhost} onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Cancelar
-          </button>
-          <button type="submit" className={txStyles.btnPrimary}>
+          </Button>
+          <Button variant="primary" type="submit">
             <LuCheck size={18} /> Salvar renda
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>
@@ -115,13 +116,13 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
             </p>
           )}
           <div className={txStyles.formActions}>
-            <button type="button" className={txStyles.btnGhost} onClick={onClose}>
+            <Button variant="ghost" onClick={onClose}>
               {msg?.ok ? 'Fechar' : 'Cancelar'}
-            </button>
+            </Button>
             {!msg?.ok && (
-              <button type="submit" className={txStyles.btnPrimary} disabled={busy}>
+              <Button variant="primary" type="submit" disabled={busy}>
                 <LuCheck size={18} /> Trocar senha
-              </button>
+              </Button>
             )}
           </div>
         </form>
@@ -216,12 +217,12 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
             </p>
           )}
           <div className={txStyles.formActions}>
-            <button type="button" className={txStyles.btnGhost} onClick={() => setAwaitingCode(false)}>
+            <Button variant="ghost" onClick={() => setAwaitingCode(false)}>
               Voltar
-            </button>
-            <button type="submit" className={txStyles.btnPrimary} disabled={busy || code.trim().length < 6}>
+            </Button>
+            <Button variant="primary" type="submit" disabled={busy || code.trim().length < 6}>
               <LuCheck size={18} /> {busy ? 'Confirmando…' : 'Confirmar número'}
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
@@ -251,13 +252,13 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
             Usamos seu número só para enviar os lembretes que você pedir. Nada de propaganda.
           </p>
           <div className={txStyles.formActions}>
-            <button type="button" className={txStyles.btnGhost} onClick={onClose}>
+            <Button variant="ghost" onClick={onClose}>
               {msg?.ok ? 'Fechar' : 'Cancelar'}
-            </button>
+            </Button>
             {!msg?.ok && (
-              <button type="submit" className={txStyles.btnPrimary} disabled={busy}>
+              <Button variant="primary" type="submit" disabled={busy}>
                 <LuCheck size={18} /> {busy ? 'Salvando…' : 'Salvar WhatsApp'}
-              </button>
+              </Button>
             )}
           </div>
         </form>
@@ -315,12 +316,12 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
           </p>
         )}
         <div className={txStyles.formActions}>
-          <button type="button" className={txStyles.btnGhost} onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Não, manter
-          </button>
-          <button type="submit" className={txStyles.btnDanger} disabled={busy || !secret.trim()}>
+          </Button>
+          <Button variant="danger" type="submit" disabled={busy || !secret.trim()}>
             <LuTrash2 size={17} /> {busy ? 'Excluindo…' : 'Sim, excluir'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

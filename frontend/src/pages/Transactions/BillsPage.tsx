@@ -27,6 +27,7 @@ import { GROUPS, billTotals, billView, currentMonthKey, isOpen, newId, priceChec
 import txStyles from './Transactions.module.css';
 import limitStyles from './Limits.module.css';
 import styles from './Bills.module.css';
+import { Button } from '../../components/ui/Button';
 
 const FADE = 0.3;
 const fadeIn = (i: number) => fade(i, FADE);
@@ -216,12 +217,12 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
           <p className={txStyles.subtitle}>As contas que chegam todo mês e o que é cobrado direto no cartão.</p>
         </div>
         <div className={txStyles.cta}>
-          <button type="button" className={txStyles.btnGhost} onClick={newSub}>
+          <Button variant="ghost" onClick={newSub}>
             <LuRepeat size={18} /> Nova assinatura
-          </button>
-          <button type="button" className={txStyles.btnPrimary} onClick={() => setDialog({ kind: 'bill' })}>
+          </Button>
+          <Button variant="primary" onClick={() => setDialog({ kind: 'bill' })}>
             <LuPlus size={18} /> Novo boleto
-          </button>
+          </Button>
         </div>
       </motion.section>
 
@@ -376,9 +377,9 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
               )}
             </p>
           </div>
-          <button type="button" className={txStyles.btnGhost} onClick={newSub}>
+          <Button variant="ghost" onClick={newSub}>
             <LuPlus size={18} /> Nova assinatura
-          </button>
+          </Button>
         </header>
         <ul className={styles.subGrid}>
           {subscriptions.map((s) => (

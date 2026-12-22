@@ -13,6 +13,7 @@ import { MONTHS_LOWER, monthLabel, toIsoDate } from '../../utils/dates';
 import { fade } from '../../components/animations/fade';
 import styles from './Dashboard.module.css';
 import w from './WelcomeCard.module.css';
+import { Button } from '../../components/ui/Button';
 
 /** O que a pessoa já respondeu no cartão, por conta (fica só neste navegador). */
 interface WelcomeState {
@@ -136,9 +137,14 @@ export function WelcomeCard({
           </h2>
           <p className={w.lead}>O saldo só conta o que você confirmar. Nada é lançado sozinho.</p>
         </div>
-        <button type="button" className={`${styles.btnSecondary} ${w.later}`} onClick={() => remember({ hiddenMonth: monthKey })}>
+        <Button
+          variant="secondary"
+          size="sm"
+          className={`${styles.ctaBtn} ${w.later}`}
+          onClick={() => remember({ hiddenMonth: monthKey })}
+        >
           Fazer depois
-        </button>
+        </Button>
       </div>
 
       <ul className={w.steps}>
@@ -154,17 +160,24 @@ export function WelcomeCard({
               <span>{payday ? `Você disse que recebe no dia ${payday}. Já caiu na conta?` : 'Já caiu na conta este mês?'}</span>
             </div>
             <div className={w.actions}>
-              <button type="button" className={styles.btnPrimary} onClick={confirmSalary} aria-label={`Recebi o salário de ${monthLower}`}>
+              <Button
+                variant="primary"
+                size="sm"
+                className={styles.ctaBtn}
+                onClick={confirmSalary}
+                aria-label={`Recebi o salário de ${monthLower}`}
+              >
                 <LuCheck size={17} aria-hidden="true" /> Recebi
-              </button>
-              <button
-                type="button"
-                className={styles.btnSecondary}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                className={styles.ctaBtn}
                 onClick={() => remember({ salaryLaterMonth: monthKey })}
                 aria-label="Ainda não recebi o salário"
               >
                 Ainda não
-              </button>
+              </Button>
             </div>
           </li>
         )}
@@ -181,13 +194,25 @@ export function WelcomeCard({
               <span>{dueText}</span>
             </div>
             <div className={w.actions}>
-              <button type="button" className={styles.btnPrimary} onClick={confirmBills} aria-label={`Já paguei ${joinNames(dueNames)}`}>
+              <Button
+                variant="primary"
+                size="sm"
+                className={styles.ctaBtn}
+                onClick={confirmBills}
+                aria-label={`Já paguei ${joinNames(dueNames)}`}
+              >
                 <LuCheck size={17} aria-hidden="true" /> Já paguei
-              </button>
+              </Button>
               {dueNames.length > 1 && onOpenBills && (
-                <button type="button" className={styles.btnSecondary} onClick={onOpenBills} aria-label="Ver as contas uma por uma">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className={styles.ctaBtn}
+                  onClick={onOpenBills}
+                  aria-label="Ver as contas uma por uma"
+                >
                   Ver uma por uma
-                </button>
+                </Button>
               )}
             </div>
           </li>
@@ -204,9 +229,9 @@ export function WelcomeCard({
             </div>
             {onNewTransaction && (
               <div className={w.actions}>
-                <button type="button" className={styles.btnSecondary} onClick={onNewTransaction}>
+                <Button variant="secondary" size="sm" className={styles.ctaBtn} onClick={onNewTransaction}>
                   + Nova transação
-                </button>
+                </Button>
               </div>
             )}
           </li>

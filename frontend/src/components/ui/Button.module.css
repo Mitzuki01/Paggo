@@ -1,0 +1,67 @@
+/* Botão único do Paggo (#20).
+   Fica na camada "paggo-ui" (declarada no index.css, logo depois das do Tailwind): o CSS das telas
+   não tem camada e por isso sempre vence. Regras de contexto ("no celular, ocupa a linha toda")
+   funcionam em qualquer ordem de carregamento dos arquivos. */
+@layer paggo-ui {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-height: 2.9em;
+    padding: 0 1.15em;
+    border-radius: 0.8em;
+    font-size: 0.9em;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      transform 0.1s,
+      filter 0.2s,
+      border-color 0.2s;
+  }
+
+  .primary {
+    border: none;
+    color: var(--branco);
+    background: linear-gradient(135deg, var(--violet-700), var(--purple-500));
+    box-shadow: 0 10px 24px rgb(var(--violet-600-rgb) / 0.3);
+  }
+
+  .secondary,
+  .ghost {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .danger {
+    border: none;
+    color: var(--branco);
+    background: var(--rose-600);
+  }
+
+  .primary:hover,
+  .danger:hover {
+    filter: brightness(1.08);
+  }
+
+  .secondary:hover,
+  .ghost:hover {
+    border-color: var(--violet-500);
+  }
+
+  .primary:active,
+  .secondary:active,
+  .danger:active {
+    transform: scale(0.98);
+  }
+
+  /* Compacto: topo e cartões do Início */
+  .sm {
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 0.75em 1.125em;
+    border-radius: 0.75em;
+    font-size: 0.875em;
+  }
+}

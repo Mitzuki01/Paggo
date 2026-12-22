@@ -3,6 +3,7 @@ import { Modal } from '../../../components/ui/Modal';
 import type { Transaction } from '../../../types/transactions';
 import { brl } from '../../../utils/format';
 import styles from '../Transactions.module.css';
+import { Button } from '../../../components/ui/Button';
 
 export interface DeleteConfirmProps {
   transaction: Transaction;
@@ -23,12 +24,12 @@ export function DeleteConfirm({ transaction: t, onConfirm, onCancel }: DeleteCon
         </div>
         <p className={styles.muted}>O saldo e os gráficos do mês vão ser atualizados.</p>
         <div className={styles.formActions}>
-          <button type="button" className={styles.btnGhost} onClick={onCancel} data-autofocus>
+          <Button variant="ghost" onClick={onCancel} data-autofocus>
             Cancelar
-          </button>
-          <button type="button" className={styles.btnDanger} onClick={onConfirm}>
+          </Button>
+          <Button variant="danger" onClick={onConfirm}>
             <LuTrash2 size={17} /> Excluir
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

@@ -32,6 +32,7 @@ import {
 } from './limitUtils';
 import txStyles from './Transactions.module.css';
 import styles from './Limits.module.css';
+import { Button } from '../../components/ui/Button';
 
 const FADE = 0.3;
 const fadeIn = (i: number) => fade(i, FADE);
@@ -162,9 +163,9 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
           <p className={txStyles.subtitle}>Quanto você combinou gastar em cada coisa em {keys.name}, e quanto já foi.</p>
         </div>
         <div className={txStyles.cta}>
-          <button type="button" className={txStyles.btnPrimary} onClick={newLimit}>
+          <Button variant="primary" onClick={newLimit}>
             <LuPlus size={18} /> Novo limite
-          </button>
+          </Button>
         </div>
       </motion.section>
 

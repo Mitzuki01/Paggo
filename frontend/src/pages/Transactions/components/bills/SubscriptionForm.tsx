@@ -7,6 +7,7 @@ import { SERVICE_COLOR, SERVICE_LABEL, officialPlans, type OfficialPrices } from
 import { DayField } from './DayField';
 import txStyles from '../../Transactions.module.css';
 import styles from '../../Bills.module.css';
+import { Button } from '../../../../components/ui/Button';
 
 export interface SubscriptionFormProps {
   sub?: SubscriptionItem;
@@ -130,28 +131,28 @@ export function SubscriptionForm({ sub, prices, onSave, onRemove, onCancel }: Su
             Remover <b>{sub?.name}</b> da lista? Isso não cancela a assinatura no serviço, só tira do Paggo.
           </p>
           <div className={txStyles.formActions}>
-            <button type="button" className={txStyles.btnGhost} onClick={() => setConfirmRemove(false)}>
+            <Button variant="ghost" onClick={() => setConfirmRemove(false)}>
               Não, manter
-            </button>
-            <button type="button" className={txStyles.btnDanger} onClick={onRemove}>
+            </Button>
+            <Button variant="danger" onClick={onRemove}>
               <LuTrash2 size={17} /> Sim, remover
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className={txStyles.formActions}>
           {onRemove ? (
-            <button type="button" className={txStyles.btnGhost} onClick={() => setConfirmRemove(true)}>
+            <Button variant="ghost" onClick={() => setConfirmRemove(true)}>
               <LuTrash2 size={17} /> Remover
-            </button>
+            </Button>
           ) : (
-            <button type="button" className={txStyles.btnGhost} onClick={onCancel}>
+            <Button variant="ghost" onClick={onCancel}>
               Cancelar
-            </button>
+            </Button>
           )}
-          <button type="submit" className={txStyles.btnPrimary}>
+          <Button variant="primary" type="submit">
             <LuCheck size={18} /> {sub ? 'Salvar assinatura' : 'Adicionar assinatura'}
-          </button>
+          </Button>
         </div>
       )}
     </form>

@@ -8,6 +8,7 @@ import { catColor } from '../../transactionUtils';
 import { quickValues, suggestedLimit } from '../../limitUtils';
 import txStyles from '../../Transactions.module.css';
 import styles from '../../Limits.module.css';
+import { Button } from '../../../../components/ui/Button';
 
 export interface LimitEditorProps {
   categoryId: string;
@@ -125,19 +126,19 @@ export function LimitEditor({ categoryId, limit, spent, average, palette, dark, 
 
       <div className={txStyles.formActions}>
         {onRemove ? (
-          <button type="button" className={`${txStyles.btnSecondary} ${styles.btnRemove}`} onClick={onRemove}>
+          <Button variant="secondary" className={styles.btnRemove} onClick={onRemove}>
             <LuTrash2 size={17} /> Remover
-          </button>
+          </Button>
         ) : (
           onCancel && (
-            <button type="button" className={txStyles.btnSecondary} onClick={onCancel}>
+            <Button variant="secondary" onClick={onCancel}>
               Cancelar
-            </button>
+            </Button>
           )
         )}
-        <button type="submit" className={`${txStyles.btnPrimary} ${txStyles.btnSave}`}>
+        <Button variant="primary" className={txStyles.btnSave} type="submit">
           <LuCheck size={18} /> {limit ? 'Salvar limite' : 'Criar limite'}
-        </button>
+        </Button>
       </div>
     </form>
   );

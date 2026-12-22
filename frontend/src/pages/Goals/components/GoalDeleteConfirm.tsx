@@ -3,6 +3,7 @@ import { Modal } from '../../../components/ui/Modal';
 import type { GoalView } from '../../../data/goalSummary';
 import { brlInt } from '../../../utils/format';
 import txStyles from '../../Transactions/Transactions.module.css';
+import { Button } from '../../../components/ui/Button';
 
 export interface GoalDeleteConfirmProps {
   goal: GoalView;
@@ -21,12 +22,12 @@ export function GoalDeleteConfirm({ goal, onConfirm, onCancel }: GoalDeleteConfi
         </div>
         <p className={txStyles.muted}>O cofrinho e o histórico de depósitos desta meta vão ser apagados.</p>
         <div className={txStyles.formActions}>
-          <button type="button" className={txStyles.btnGhost} onClick={onCancel} data-autofocus>
+          <Button variant="ghost" onClick={onCancel} data-autofocus>
             Cancelar
-          </button>
-          <button type="button" className={txStyles.btnDanger} onClick={onConfirm}>
+          </Button>
+          <Button variant="danger" onClick={onConfirm}>
             <LuTrash2 size={17} /> Excluir
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Camada dos componentes do Paggo (Button…): fica acima das do Tailwind e abaixo do CSS das telas,
+   que não tem camada. Assim um ajuste de contexto numa tela sempre vence o estilo base do componente. */
+@layer paggo-ui;
+
 * {
   font-family: "Manrope Variable", system-ui, sans-serif;
 }

@@ -27,6 +27,7 @@ import { ViewTabs, type TransactionsView } from './components/ViewTabs';
 import { useTransactionFilters } from './hooks/useTransactionFilters';
 import { closestLimit, dayLabel, impulseComparison, topCategories } from './transactionUtils';
 import styles from './Transactions.module.css';
+import { Button } from '../../components/ui/Button';
 
 type FormState = { mode: 'new'; kind: TransactionKind } | { mode: 'edit'; tx: Transaction } | null;
 type Toast = { text: string; undo?: Transaction };
@@ -215,22 +216,26 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
           )}
         </div>
         <div className={styles.cta}>
-          <button
-            type="button"
-            className={`${styles.btnSecondary} ${styles.btnIncome}`}
+          <Button
+            variant="secondary"
+            className={styles.btnIncome}
             onClick={() => setForm({ mode: 'new', kind: 'receita' })}
           >
             <LuPlus size={18} /> Nova receita
-          </button>
-          <button type="button" className={styles.btnPrimary} onClick={() => setForm({ mode: 'new', kind: 'despesa' })}>
+          </Button>
+          <Button variant="primary" onClick={() => setForm({ mode: 'new', kind: 'despesa' })}>
             <LuMinus size={18} /> Nova despesa
-          </button>
-          <button type="button" className={styles.btnSecondary} onClick={exportCsv} title="Baixar CSV das transações">
+          </Button>
+          <Button variant="secondary" onClick={exportCsv} title="Baixar CSV das transações">
             <LuDownload size={17} /> Exportar
-          </button>
-          <button type="button" className={styles.btnSecondary} onClick={() => fileRef.current?.click()} title="Importar extrato OFX ou CSV do banco">
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => fileRef.current?.click()}
+            title="Importar extrato OFX ou CSV do banco"
+          >
             <LuUpload size={17} /> Importar
-          </button>
+          </Button>
           <input ref={fileRef} type="file" accept=".ofx,.csv,text/csv" hidden onChange={importFile} aria-label="Arquivo de extrato" />
         </div>
       </motion.section>

@@ -32,6 +32,7 @@ import { WelcomeCard } from './WelcomeCard';
 import { seriesColor } from '../../utils/palette';
 import type { PaletteId } from '../../types/prefs';
 import styles from './Dashboard.module.css';
+import { Button } from '../../components/ui/Button';
 
 
 function greeting() {
@@ -283,12 +284,12 @@ export function Dashboard({
           </div>
         )}
         <div className={styles.cta}>
-          <button type="button" className={styles.btnSecondary} onClick={onNewTransaction}>
+          <Button variant="secondary" size="sm" className={styles.ctaBtn} onClick={onNewTransaction}>
             <LuPlus size={17} /> Nova transação
-          </button>
-          <button type="button" className={styles.btnPrimary} onClick={askPlan}>
+          </Button>
+          <Button variant="primary" size="sm" className={styles.ctaBtn} onClick={askPlan}>
             <LuSparkles size={17} /> Pedir plano à IA
-          </button>
+          </Button>
         </div>
       </motion.section>
 
