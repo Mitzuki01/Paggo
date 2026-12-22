@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { LuCheck, LuPencil, LuSparkles, LuZap } from 'react-icons/lu';
+import { LuCheck, LuLandmark, LuPencil, LuPiggyBank, LuSparkles, LuWallet, LuZap } from 'react-icons/lu';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, suggestCategory } from '../../data/transactionCategories';
 import { toIsoDate } from '../../utils/dates';
 import type { PaletteId } from '../../types/prefs';
 import type { PaymentMethod, TransactionInput, TransactionKind } from '../../types/transactions';
 import { catColor } from './transactionUtils';
 import { apiRequest } from '../../services/apiClient';
-import { SelectMenu } from '../../components/ui/SelectMenu';
+import { SelectMenu, type SelectOption } from '../../components/ui/SelectMenu';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { AmountField } from '../../components/ui/AmountField';
 import styles from './Transactions.module.css';
@@ -59,10 +59,19 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
   const [impulse, setImpulse] = useState(initial?.impulse ?? false);
   const [recurring, setRecurring] = useState(initial?.recurring ?? false);
   const [accountId, setAccountId] = useState(initial?.accountId ?? '');
-  const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
+  // Contas do usuário: a 1ª é a principal (o servidor usa ela quando nenhuma é escolhida)
+  const [accounts, setAccounts] = useState<SelectOption<string>[]>([]);
   useEffect(() => {
-    apiRequest<{ items: { id: string; name: string }[] }>('/accounts')
-      .then((r) => setAccounts(r.items ?? []))
+    apiRequest<{ items: { id: string; name: string; type?: string }[] }>('/accounts')
+      .then((r) =>
+        setAccounts(
+          (r.items ?? []).map((a) => ({
+            id: a.id,
+            label: a.name,
+            icon: a.type === 'savings' ? LuPiggyBank : a.type === 'wallet' ? LuWallet : LuLandmark,
+          })),
+        ),
+      )
       .catch(() => {});
   }, []);
   const [tried, setTried] = useState(false);
@@ -258,14 +267,14 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
         />
       )}
 
-      {accounts.length > 0 && (
-        <div className={styles.field}>
-          <label htmlFor={`${uid}-account`}>Conta</label>
-          <select id={`${uid}-account`} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-            <option value="">Conta principal</option>
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
-        </div>
+      {/* Só pergunta a conta quando há mais de uma para escolher (#47) */}
+      {variant === 'full' && accounts.length > 1 && (
+        <SelectMenu
+          label="Em qual conta?"
+          value={accounts.some((a) => a.id === accountId) ? accountId : accounts[0].id}
+          options={accounts}
+          onChange={setAccountId}
+        />
       )}
 
       <label className={styles.impulseBox}>
