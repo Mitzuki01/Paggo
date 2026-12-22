@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { MdBarChart, MdSwapHoriz, MdLightbulbOutline, MdOutlineDarkMode } from 'react-icons/md';
-import { LuPiggyBank, LuLogOut, LuChevronLeft, LuChevronRight, LuEllipsis, LuX } from 'react-icons/lu';
+import { LuPiggyBank, LuLogOut, LuEllipsis, LuX } from 'react-icons/lu';
 import { IoMdNotificationsOutline } from 'react-icons/io';
 import { GoGear } from 'react-icons/go';
 import { FaCalendar } from 'react-icons/fa';
@@ -17,6 +17,7 @@ import { usePrefs } from '../../../hooks/usePrefs';
 import { CHART_PALETTES, FONT_STEPS } from '../../../constants/palettes';
 import type { PaletteId } from '../../../types/prefs';
 import { MONTH_NAMES, MONTHS_SHORT, parseMonthLabel } from '../../../utils/dates';
+import { MonthGrid } from '../../ui/MonthGrid';
 import logoLight from '../../../assets/images/paggo-logo.png';
 import logoDark from '../../../assets/images/paggo-logo-escura.png';
 import styles from './TopNav.module.css';
@@ -76,7 +77,6 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
   const now = new Date();
   const thisYear = now.getFullYear();
   const { y: selYear, m: selMonth } = parseMonthLabel(month);
-  const [pickerYear, setPickerYear] = useState(selYear);
   const displayName = user?.name || 'Visitante';
 
   // Fecha o seletor de meses ao clicar fora ou apertar Esc
@@ -99,9 +99,10 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
   // A conta demo é compartilhada com a banca: não troca senha nem é excluída
   const demo = isDemoSession();
 
-  const openPicker = () => {
-    setPickerYear(selYear);
-    setMonthOpen((o) => !o);
+  const monthBtnRef = useRef<HTMLButtonElement>(null);
+  const closePicker = () => {
+    setMonthOpen(false);
+    monthBtnRef.current?.focus();
   };
 
   return (
@@ -140,9 +141,10 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
         <div id="topnav-actions" className={`${styles.actions} ${actionsOpen ? styles.actionsOpen : ''}`}>
           <div className={styles.monthWrap} ref={monthRef}>
             <button
+              ref={monthBtnRef}
               type="button"
               className={styles.iconBtn}
-              onClick={openPicker}
+              onClick={() => setMonthOpen((o) => !o)}
               aria-haspopup="dialog"
               aria-expanded={monthOpen}
             >
@@ -156,48 +158,27 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
 
             {monthOpen && (
               <div className={styles.picker} role="dialog" aria-label="Escolher mês">
-                <div className={styles.pickerHead}>
-                  <button
-                    type="button"
-                    className={styles.pickerNav}
-                    onClick={() => setPickerYear((y) => y - 1)}
-                    aria-label="Ano anterior"
-                  >
-                    <LuChevronLeft size={18} />
-                  </button>
-                  <b>{pickerYear}</b>
-                  <button
-                    type="button"
-                    className={styles.pickerNav}
-                    onClick={() => setPickerYear((y) => y + 1)}
-                    disabled={pickerYear >= thisYear}
-                    aria-label="Próximo ano"
-                  >
-                    <LuChevronRight size={18} />
-                  </button>
-                </div>
-                <div className={styles.pickerGrid}>
-                  {MONTH_NAMES.map((name, i) => {
-                    const future = pickerYear > thisYear || (pickerYear === thisYear && i > now.getMonth());
-                    const selected = i === selMonth && pickerYear === selYear;
-                    const isNow = pickerYear === thisYear && i === now.getMonth();
-                    return (
-                      <button
-                        key={name}
-                        type="button"
-                        disabled={future}
-                        aria-pressed={selected}
-                        className={`${styles.pickerMonth} ${selected ? styles.pickerSelected : ''} ${isNow && !selected ? styles.pickerNow : ''}`}
-                        onClick={() => {
-                          onMonthChange(`${name} ${pickerYear}`);
-                          setMonthOpen(false);
-                        }}
-                      >
-                        {MONTHS_SHORT[i]}
-                      </button>
-                    );
-                  })}
-                </div>
+                {/* Mês que a tela mostra: até o mês atual (o futuro ainda não tem lançamentos) */}
+                <MonthGrid
+                  value={{ y: selYear, m: selMonth }}
+                  max={{ y: thisYear, m: now.getMonth() }}
+                  today={{ y: thisYear, m: now.getMonth() }}
+                  labels={MONTHS_SHORT}
+                  classes={{
+                    head: styles.pickerHead,
+                    nav: styles.pickerNav,
+                    year: styles.pickerYear,
+                    grid: styles.pickerGrid,
+                    month: styles.pickerMonth,
+                    on: styles.pickerSelected,
+                    now: styles.pickerNow,
+                  }}
+                  onPick={(y, m) => {
+                    onMonthChange(`${MONTH_NAMES[m]} ${y}`);
+                    closePicker();
+                  }}
+                  onClose={closePicker}
+                />
               </div>
             )}
           </div>
