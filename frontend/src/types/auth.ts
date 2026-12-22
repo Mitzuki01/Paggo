@@ -112,9 +112,7 @@ export interface AuthUser {
   email: string;
   isConfigured: boolean;
   profile: UserFinancialProfile;
-  /** Preenchido pela tela de cadastro (contas antigas e a demo não têm). */
-  cpf?: string;
-  birthDate?: string;
+  // CPF e data de nascimento NÃO ficam aqui: vão só para o servidor no cadastro e ele nunca os devolve (#36).
   termsAcceptedAt?: string;
   provider?: 'email' | 'google';
   /** E-mail confirmado pelo link de verificação (contas Google nascem true). */
