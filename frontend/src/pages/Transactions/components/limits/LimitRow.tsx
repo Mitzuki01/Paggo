@@ -63,17 +63,20 @@ export function LimitRow({ row, days, selected, palette, dark, onEdit }: LimitRo
         <span className={styles.limitIcon} style={{ background: `${color}22`, color }} aria-hidden="true">
           <Icon size={19} />
         </span>
-        <span className={styles.limitName}>
-          <b>{row.label}</b>
-          <span>
-            <strong>{brl(row.spent)}</strong> de {brlInt(row.limit)}
+        {/* Nome e selo dividem a linha; com a letra grande o selo desce em vez de cobrir o valor (#57) */}
+        <span className={styles.limitTop}>
+          <span className={styles.limitName}>
+            <b>{row.label}</b>
+            <span>
+              <strong>{brl(row.spent)}</strong> de <span className={styles.amount}>{brlInt(row.limit)}</span>
+            </span>
           </span>
-        </span>
-        <span className={styles.limitPct}>
-          <Pill tone={PILL_TONE[row.status]}>
-            <span aria-hidden="true">{STATUS_SYMBOL[row.status]}</span> {STATUS_LABEL[row.status]}
-          </Pill>
-          {percent}%
+          <span className={styles.limitPct}>
+            <Pill tone={PILL_TONE[row.status]}>
+              <span aria-hidden="true">{STATUS_SYMBOL[row.status]}</span> {STATUS_LABEL[row.status]}
+            </Pill>
+            {percent}%
+          </span>
         </span>
         <span className={styles.track} aria-hidden="true">
           <span className={`${styles.fill} ${FILL[row.status]}`} style={{ width: `${Math.min(100, row.used * 100)}%` }} />
