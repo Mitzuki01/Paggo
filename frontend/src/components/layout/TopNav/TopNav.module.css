@@ -349,132 +349,7 @@
   }
 }
 
-/* ---------- Menu de acessibilidade (engrenagem, Slide 7) ---------- */
-.a11y {
-  left: auto;
-  right: 0;
-  width: 15em;
-}
-
-/* No celular o perfil e a acessibilidade continuam visíveis (os botões só quebram de linha);
-   o menu da engrenagem abre centralizado no botão para não sair da tela pela esquerda. */
-@media (max-width: 620px) {
-  .a11y {
-    right: auto;
-    left: 50%;
-    translate: -50% 0;
-    max-width: calc(100vw - 2em);
-  }
-}
-
-.a11yRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.625em;
-  font-size: 0.8125em;
-  font-weight: 700;
-}
-
-.a11yBtns {
-  display: flex;
-  gap: 0.375em;
-}
-
-.a11yBtns button {
-  min-width: 2.5em;
-  padding: 0.4375em 0.625em;
-  border-radius: 0.625em;
-  border: 1px solid var(--border);
-  background: var(--soft);
-  color: var(--text);
-  font-size: 0.875em;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.a11yBtns button:hover:not(:disabled) {
-  border-color: var(--violet-500);
-}
-
-.a11yBtns button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.a11yToggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.5625em;
-  padding: 0.5625em 0.6875em;
-  margin-bottom: 0.75em;
-  border-radius: 0.6875em;
-  border: 1px solid var(--border);
-  background: var(--soft);
-  color: var(--text);
-  font-size: 0.8125em;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.a11yToggle b {
-  font-family: 'Lexend Variable', 'Manrope Variable', sans-serif;
-  font-size: 0.9375em;
-  color: var(--violet-600);
-}
-
-.a11yToggle small {
-  margin-left: auto;
-  color: var(--muted);
-}
-
-.a11yOn {
-  border-color: var(--violet-500);
-  background: rgb(var(--violet-600-rgb) / 0.0784);
-}
-
-.a11yPals {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.375em;
-}
-
-.a11yPal {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.3125em;
-  padding: 0.5em 0.5625em;
-  border-radius: 0.625em;
-  border: 1px solid var(--border);
-  background: var(--soft);
-  color: var(--text);
-  font-size: 0.6875em;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.a11yPal:hover {
-  border-color: var(--violet-500);
-}
-
-.a11yPalSel {
-  border-color: var(--violet-600);
-  box-shadow: inset 0 0 0 1px var(--violet-600);
-}
-
-.a11ySwatch {
-  display: flex;
-  gap: 0.1875em;
-}
-
-.a11ySwatch i {
-  width: 0.875em;
-  height: 0.875em;
-  border-radius: 0.25em;
-}
+/* O menu de acessibilidade da engrenagem virou a tela de Configurações (pages/Settings, #12). */
 
 /* Menu do perfil (LGPD: sair/excluir conta) */
 .monthMenu {
@@ -582,8 +457,7 @@
   }
 
   .actions .picker,
-  .actions .monthMenu,
-  .actions .a11y {
+  .actions .monthMenu {
     left: 0;
     right: 0;
     translate: none;

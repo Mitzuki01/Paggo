@@ -33,3 +33,14 @@ export const SERIES_PALETTES: Record<PaletteId, { light: string[]; dark: string[
     dark: ['#ffffff', '#bbbbbb', '#888888', '#dddddd', '#aaaaaa', '#777777', '#eeeeee', '#999999'],
   },
 };
+
+/** Paletas dos gráficos, com o nome e para quem servem (tela de Configurações, #12). */
+export const PALETTE_OPTIONS: { id: PaletteId; name: string; hint: string }[] = [
+  { id: 'padrao', name: 'Padrão', hint: 'As cores do Paggo.' },
+  { id: 'protan', name: 'Vermelho/verde', hint: 'Para quem confunde vermelho e verde.' },
+  { id: 'tritan', name: 'Azul/amarelo', hint: 'Para quem confunde azul e amarelo.' },
+  { id: 'contraste', name: 'Alto contraste', hint: 'Preto e cinza, bem marcado.' },
+];
+
+/** Nome de cada tamanho de letra (posição em FONT_STEPS). */
+export const FONT_STEP_NAMES = ['Pequena', 'Normal', 'Grande', 'Muito grande', 'Máxima'];

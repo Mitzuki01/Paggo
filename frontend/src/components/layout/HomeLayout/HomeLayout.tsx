@@ -21,15 +21,17 @@ const loadLimits = () => import('../../../pages/Transactions/LimitsPage');
 const loadBills = () => import('../../../pages/Transactions/BillsPage');
 const loadGoals = () => import('../../../pages/Goals/GoalsPage');
 const loadInsights = () => import('../../../pages/Insights/InsightsPage');
+const loadSettings = () => import('../../../pages/Settings/SettingsPage');
 const Dashboard = lazy(() => loadDashboard().then((m) => ({ default: m.Dashboard })));
 const TransactionsPage = lazy(() => loadTransactions().then((m) => ({ default: m.TransactionsPage })));
 const LimitsPage = lazy(() => loadLimits().then((m) => ({ default: m.LimitsPage })));
 const BillsPage = lazy(() => loadBills().then((m) => ({ default: m.BillsPage })));
 const GoalsPage = lazy(() => loadGoals().then((m) => ({ default: m.GoalsPage })));
 const InsightsPage = lazy(() => loadInsights().then((m) => ({ default: m.InsightsPage })));
+const SettingsPage = lazy(() => loadSettings().then((m) => ({ default: m.SettingsPage })));
 
 /** Todas as abas do menu têm tela. */
-const READY_PAGES = ['Dashboard', 'Transações', 'Metas', 'Insights'] as const satisfies readonly PageId[];
+const READY_PAGES = ['Dashboard', 'Transações', 'Metas', 'Insights', 'Configurações'] as const satisfies readonly PageId[];
 const TX_VIEWS = ['lancamentos', 'limites', 'boletos'] as const satisfies readonly TransactionsView[];
 
 /**
@@ -47,7 +49,7 @@ export function HomeLayout() {
   // Com o painel aberto, baixa as outras telas em segundo plano: trocar de aba continua instantâneo
   useEffect(() => {
     const id = window.setTimeout(() => {
-      for (const load of [loadDashboard, loadTransactions, loadLimits, loadBills, loadGoals, loadInsights]) {
+      for (const load of [loadDashboard, loadTransactions, loadLimits, loadBills, loadGoals, loadInsights, loadSettings]) {
         load().catch(() => {
           /* sem internet agora: a tela é baixada quando a pessoa abrir */
         });
@@ -122,7 +124,9 @@ export function HomeLayout() {
             </div>
           }
         >
-          {page === 'Metas' ? (
+          {page === 'Configurações' ? (
+            <SettingsPage dark={dark} onToggleTheme={toggleTheme} />
+          ) : page === 'Metas' ? (
             <GoalsPage month={month} />
           ) : page === 'Insights' ? (
             <InsightsPage month={month} />

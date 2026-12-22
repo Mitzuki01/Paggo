@@ -13,9 +13,6 @@ import { useFinance } from '../../../context/FinanceContext';
 import { REMIND_DAYS, billView, currentMonthKey, stateLabel } from '../../../utils/billUtils';
 import { brl } from '../../../utils/format';
 import { useDismiss } from '../../../hooks/useDismiss';
-import { usePrefs } from '../../../hooks/usePrefs';
-import { CHART_PALETTES, FONT_STEPS } from '../../../constants/palettes';
-import type { PaletteId } from '../../../types/prefs';
 import { MONTH_NAMES, MONTHS_SHORT, parseMonthLabel } from '../../../utils/dates';
 import { MonthGrid } from '../../ui/MonthGrid';
 import logoLight from '../../../assets/images/paggo-logo.png';
@@ -23,7 +20,8 @@ import logoDark from '../../../assets/images/paggo-logo-escura.png';
 import styles from './TopNav.module.css';
 
 /** Abas do menu principal. Só Dashboard e Transações têm tela por enquanto. */
-export type PageId = 'Dashboard' | 'Transações' | 'Metas' | 'Insights';
+/** Abas do topo + Configurações (abre pela engrenagem e pelo menu do perfil, sem aba própria, #12). */
+export type PageId = 'Dashboard' | 'Transações' | 'Metas' | 'Insights' | 'Configurações';
 
 const TABS: { label: PageId; icon: typeof MdBarChart }[] = [
   { label: 'Dashboard', icon: MdBarChart },
@@ -33,12 +31,6 @@ const TABS: { label: PageId; icon: typeof MdBarChart }[] = [
 ];
 
 /** Paletas de acessibilidade (Slide 7): cores para daltônicos e alto contraste. */
-const PALETTE_OPTIONS: { id: PaletteId; name: string }[] = [
-  { id: 'padrao', name: 'Padrão' },
-  { id: 'protan', name: 'Vermelho/verde' },
-  { id: 'tritan', name: 'Azul/amarelo' },
-  { id: 'contraste', name: 'Alto contraste' },
-];
 
 interface TopNavProps {
   dark: boolean;
@@ -56,10 +48,6 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
   // Menu do perfil: sair e excluir a conta (LGPD)
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
-  // Acessibilidade (Slide 7): menu da engrenagem com letra A±, fonte de leitura e cores
-  const [a11yOpen, setA11yOpen] = useState(false);
-  const a11yRef = useRef<HTMLDivElement>(null);
-  const { prefs, updatePrefs } = usePrefs();
   // Sino: boletos vencidos ou vencendo em 3 dias. Calculado dos boletos do perfil (mesma regra do
   // GET /reminders), então "Já paguei" tira o aviso na hora, sem recarregar a página.
   const [bellOpen, setBellOpen] = useState(false);
@@ -81,7 +69,6 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
 
   // Fecha o seletor de meses ao clicar fora ou apertar Esc
   useDismiss(monthOpen, [monthRef], () => setMonthOpen(false), { escape: true });
-  useDismiss(a11yOpen, [a11yRef], () => setA11yOpen(false), { escape: true });
   useDismiss(profileOpen, [profileRef], () => setProfileOpen(false), { escape: true });
   useDismiss(bellOpen, [bellRef], () => setBellOpen(false), { escape: true });
   // Celular: os ícones do topo (mês, sino, acessibilidade, tema, perfil, sair) ficam num balão
@@ -133,7 +120,7 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
           onClick={() => setActionsOpen((o) => !o)}
           aria-expanded={actionsOpen}
           aria-controls="topnav-actions"
-          aria-label={actionsOpen ? 'Fechar opções' : 'Abrir opções: mês, avisos, acessibilidade, tema e perfil'}
+          aria-label={actionsOpen ? 'Fechar opções' : 'Abrir opções: mês, avisos, configurações, tema e perfil'}
         >
           {actionsOpen ? <LuX size={20} /> : <LuEllipsis size={20} />}
           {!actionsOpen && reminders.length > 0 && <span className={styles.dot} />}
@@ -210,75 +197,20 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
               </div>
             )}
           </div>
-          <div className={styles.monthWrap} ref={a11yRef}>
-            <button
-              type="button"
-              className={styles.iconBtn}
-              title="Acessibilidade"
-              aria-label="Acessibilidade"
-              aria-haspopup="dialog"
-              aria-expanded={a11yOpen}
-              onClick={() => setA11yOpen((o) => !o)}
-            >
-              <GoGear size={19} />
-            </button>
-            {a11yOpen && (
-              <div className={`${styles.picker} ${styles.a11y}`} role="dialog" aria-label="Acessibilidade">
-                <div className={styles.a11yRow}>
-                  <span>Tamanho da letra</span>
-                  <div className={styles.a11yBtns}>
-                    <button
-                      type="button"
-                      disabled={prefs.fontStep <= 0}
-                      onClick={() => updatePrefs({ fontStep: Math.max(0, prefs.fontStep - 1) })}
-                      aria-label="Diminuir letra"
-                    >
-                      A−
-                    </button>
-                    <button
-                      type="button"
-                      disabled={prefs.fontStep >= FONT_STEPS.length - 1}
-                      onClick={() => updatePrefs({ fontStep: Math.min(FONT_STEPS.length - 1, prefs.fontStep + 1) })}
-                      aria-label="Aumentar letra"
-                    >
-                      A+
-                    </button>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className={`${styles.a11yToggle} ${prefs.readable ? styles.a11yOn : ''}`}
-                  aria-pressed={prefs.readable}
-                  onClick={() => updatePrefs({ readable: !prefs.readable })}
-                >
-                  <b>Aa</b> Letra para dislexia
-                  <small>{prefs.readable ? 'Ligada' : 'Desligada'}</small>
-                </button>
-                <div className={styles.a11yRow}>
-                  <span>Cores</span>
-                </div>
-                <div className={styles.a11yPals}>
-                  {PALETTE_OPTIONS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className={`${styles.a11yPal} ${prefs.palette === p.id ? styles.a11yPalSel : ''}`}
-                      aria-pressed={prefs.palette === p.id}
-                      title={p.name}
-                      onClick={() => updatePrefs({ palette: p.id })}
-                    >
-                      <span className={styles.a11ySwatch} aria-hidden="true">
-                        {CHART_PALETTES[p.id].light.slice(0, 3).map((c) => (
-                          <i key={c} style={{ background: c }} />
-                        ))}
-                      </span>
-                      {p.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+          {/* Configurações: tema, letra, cores, renda, avisos e conta numa página só (#12) */}
+          <button
+            type="button"
+            className={`${styles.iconBtn} ${active === 'Configurações' ? styles.iconBtnOn : ''}`}
+            title="Configurações"
+            aria-label="Configurações"
+            aria-current={active === 'Configurações' ? 'page' : undefined}
+            onClick={() => {
+              setActionsOpen(false);
+              onNavigate('Configurações');
+            }}
+          >
+            <GoGear size={19} />
+          </button>
           <button
             type="button"
             className={`${styles.iconBtn} ${dark ? styles.iconBtnOn : ''}`}
@@ -303,6 +235,18 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
             </button>
             {profileOpen && (
               <div className={styles.monthMenu} role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={styles.profileMenuItem}
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setActionsOpen(false);
+                    onNavigate('Configurações');
+                  }}
+                >
+                  Configurações
+                </button>
                 <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('income')}>
                   Minha renda por mês
                 </button>
