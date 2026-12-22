@@ -28,6 +28,7 @@ import { MONTHS_LOWER, parseIsoMonth } from '../../utils/dates';
 import { Pill } from '../../components/finance/Pill';
 import { BalanceDelta, ExpenseCard, IncomeCard } from '../../components/finance/MonthCards';
 import { fade } from '../../components/animations/fade';
+import { WelcomeCard } from './WelcomeCard';
 import { seriesColor } from '../../utils/palette';
 import type { PaletteId } from '../../types/prefs';
 import styles from './Dashboard.module.css';
@@ -290,6 +291,9 @@ export function Dashboard({
           </button>
         </div>
       </motion.section>
+
+      {/* Conta nova: confirmar salário, contas e o primeiro gasto (nada é lançado sozinho, #29) */}
+      <WelcomeCard month={month} onNewTransaction={onNewTransaction} onOpenBills={onOpenBills} />
 
       <section className={styles.bento}>
         {/* Saldo + evolução */}

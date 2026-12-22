@@ -315,7 +315,7 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
                   <span>
                     {showingOtherMonth
                       ? 'Escolha outro mês no topo ou registre a primeira.'
-                      : 'Registre a primeira no botão "Nova despesa".'}
+                      : 'Quando você anotar um gasto ou uma receita, ele aparece aqui. Nada é lançado sozinho.'}
                   </span>
                 </>
               )}
