@@ -372,14 +372,10 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
         </button>
       </div>
 
-      {/* Celular e tablet: o registro rápido abre por este botão */}
-      <button
-        type="button"
-        className={styles.fab}
-        onClick={() => setForm({ mode: 'new', kind: 'despesa' })}
-        aria-label="Nova transação"
-      >
-        <LuPlus size={28} />
+      {/* Celular e tablet: o registro rápido abre por este botão (com nome, à esquerda do assistente, #53) */}
+      <button type="button" className={styles.fab} onClick={() => setForm({ mode: 'new', kind: 'despesa' })}>
+        <LuPlus size={24} aria-hidden="true" />
+        Novo lançamento
       </button>
 
       {form && (
