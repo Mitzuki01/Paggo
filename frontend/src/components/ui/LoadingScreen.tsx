@@ -13,8 +13,9 @@ export function LoadingScreen({ message = 'Carregando Paggo...' }: LoadingScreen
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#090d16',
-        color: '#38bdf8',
+        // Cores da paleta do app (antes era azul sobre preto, fora da paleta roxa)
+        background: 'var(--paggo-fundo-claro)',
+        color: 'var(--violet-700)',
         fontSize: '1.1rem',
         fontWeight: 600,
       }}

@@ -1,11 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { TopNav, type PageId } from '../TopNav/TopNav';
-import { Dashboard } from '../../../pages/Dashboard/Dashboard';
-import { TransactionsPage } from '../../../pages/Transactions/TransactionsPage';
-import { LimitsPage } from '../../../pages/Transactions/LimitsPage';
-import { BillsPage } from '../../../pages/Transactions/BillsPage';
-import { GoalsPage } from '../../../pages/Goals/GoalsPage';
-import { InsightsPage } from '../../../pages/Insights/InsightsPage';
 import type { TransactionsView } from '../../../pages/Transactions/components/ViewTabs';
 import { usePrefs } from '../../../hooks/usePrefs';
 import { useThemePreference } from '../../../hooks/useThemePreference';
@@ -19,6 +13,20 @@ import { monthLabel } from '../../../utils/dates';
 import { useTransactions } from '../../../context/TransactionsContext';
 import { useAuth } from '../../../context/AuthContext';
 import styles from './HomeLayout.module.css';
+
+// Cada tela interna vem num arquivo próprio: os gráficos (Recharts) só baixam com o Início (#37)
+const loadDashboard = () => import('../../../pages/Dashboard/Dashboard');
+const loadTransactions = () => import('../../../pages/Transactions/TransactionsPage');
+const loadLimits = () => import('../../../pages/Transactions/LimitsPage');
+const loadBills = () => import('../../../pages/Transactions/BillsPage');
+const loadGoals = () => import('../../../pages/Goals/GoalsPage');
+const loadInsights = () => import('../../../pages/Insights/InsightsPage');
+const Dashboard = lazy(() => loadDashboard().then((m) => ({ default: m.Dashboard })));
+const TransactionsPage = lazy(() => loadTransactions().then((m) => ({ default: m.TransactionsPage })));
+const LimitsPage = lazy(() => loadLimits().then((m) => ({ default: m.LimitsPage })));
+const BillsPage = lazy(() => loadBills().then((m) => ({ default: m.BillsPage })));
+const GoalsPage = lazy(() => loadGoals().then((m) => ({ default: m.GoalsPage })));
+const InsightsPage = lazy(() => loadInsights().then((m) => ({ default: m.InsightsPage })));
 
 /** Todas as abas do menu têm tela. */
 const READY_PAGES = ['Dashboard', 'Transações', 'Metas', 'Insights'] as const satisfies readonly PageId[];
@@ -35,6 +43,18 @@ export function HomeLayout() {
   const palette = prefs.palette ?? 'padrao';
   const fontScale = FONT_STEPS[Math.min(FONT_STEPS.length - 1, Math.max(0, prefs.fontStep))];
   const [month, setMonth] = useState(() => monthLabel());
+
+  // Com o painel aberto, baixa as outras telas em segundo plano: trocar de aba continua instantâneo
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      for (const load of [loadDashboard, loadTransactions, loadLimits, loadBills, loadGoals, loadInsights]) {
+        load().catch(() => {
+          /* sem internet agora: a tela é baixada quando a pessoa abrir */
+        });
+      }
+    }, 2500);
+    return () => window.clearTimeout(id);
+  }, []);
   const [page, navigate] = useStoredPage(READY_PAGES, 'Dashboard');
   // Dentro de Transações: "Lançamentos" ou "Limites do mês" (também fica salvo para o F5)
   const [txView, changeTxView] = useStoredPage(TX_VIEWS, 'lancamentos', 'transactionsView');
@@ -95,29 +115,37 @@ export function HomeLayout() {
           active={page}
           onNavigate={navigate}
         />
-        {page === 'Metas' ? (
-          <GoalsPage month={month} />
-        ) : page === 'Insights' ? (
-          <InsightsPage month={month} />
-        ) : page === 'Transações' ? (
-          txView === 'limites' ? (
-            <LimitsPage month={month} palette={palette} dark={dark} onViewChange={changeTxView} />
-          ) : txView === 'boletos' ? (
-            <BillsPage month={month} palette={palette} dark={dark} onViewChange={changeTxView} />
+        <Suspense
+          fallback={
+            <div className={styles.pageLoading} role="status">
+              <span className="sr-only">Carregando...</span>
+            </div>
+          }
+        >
+          {page === 'Metas' ? (
+            <GoalsPage month={month} />
+          ) : page === 'Insights' ? (
+            <InsightsPage month={month} />
+          ) : page === 'Transações' ? (
+            txView === 'limites' ? (
+              <LimitsPage month={month} palette={palette} dark={dark} onViewChange={changeTxView} />
+            ) : txView === 'boletos' ? (
+              <BillsPage month={month} palette={palette} dark={dark} onViewChange={changeTxView} />
+            ) : (
+              <TransactionsPage month={month} palette={palette} dark={dark} onViewChange={changeTxView} />
+            )
           ) : (
-            <TransactionsPage month={month} palette={palette} dark={dark} onViewChange={changeTxView} />
-          )
-        ) : (
-          <Dashboard
-            month={month}
-            palette={palette}
-            dark={dark}
-            onNewTransaction={() => openTransactions('lancamentos')}
-            onOpenLimits={() => openTransactions('limites')}
-            onOpenBills={() => openTransactions('boletos')}
-            onOpenGoals={() => navigate('Metas')}
-          />
-        )}
+            <Dashboard
+              month={month}
+              palette={palette}
+              dark={dark}
+              onNewTransaction={() => openTransactions('lancamentos')}
+              onOpenLimits={() => openTransactions('limites')}
+              onOpenBills={() => openTransactions('boletos')}
+              onOpenGoals={() => navigate('Metas')}
+            />
+          )}
+        </Suspense>
       </div>
       <AssistantChat
         ui={chatUi}

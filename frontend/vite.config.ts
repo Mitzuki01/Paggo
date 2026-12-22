@@ -7,9 +7,12 @@ export default defineConfig({
   build: {
     // Rolldown (vite 8): separa os vendors pesados em chunks paralelos —
     // o navegador baixa react/recharts/icons em paralelo com o código do app.
+    // Os gráficos (charts) só são pedidos quando o Início abre: as telas internas são carregadas
+    // sob demanda (React.lazy no App e no HomeLayout, #37). `codeSplitting` substitui o antigo
+    // `advancedChunks`, que o Rolldown marcou como obsoleto.
     rolldownOptions: {
       output: {
-        advancedChunks: {
+        codeSplitting: {
           groups: [
             { name: 'react-vendor', test: /node_modules[/](react|react-dom|scheduler|react-router[^/]*)[/]/ },
             { name: 'charts', test: /node_modules[/](recharts|d3-[^/]*)[/]/ },

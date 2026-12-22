@@ -1,14 +1,19 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { WelcomePage } from './pages/Welcome/WelcomePage';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { FinanceProvider } from './context/FinanceContext';
 import { TransactionsProvider } from './context/TransactionsContext';
-import { HomeLayout } from './components/layout/HomeLayout/HomeLayout';
 import { AuthPage } from './pages/Auth/AuthPage';
-import { OnboardingPage } from './pages/Onboarding/OnboardingPage';
-import { LegalPage } from './pages/Legal/LegalPage';
 import { useLegalRoute } from './pages/Legal/legalRoute';
 import { LoadingScreen } from './components/ui/LoadingScreen';
+
+// Só a apresentação e o login vêm no primeiro download. O resto (onboarding, painel com gráficos,
+// Termos e Privacidade) é baixado quando a pessoa chega lá (#37).
+const OnboardingPage = lazy(() => import('./pages/Onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
+const HomeLayout = lazy(() =>
+  import('./components/layout/HomeLayout/HomeLayout').then((m) => ({ default: m.HomeLayout })),
+);
+const LegalPage = lazy(() => import('./pages/Legal/LegalPage').then((m) => ({ default: m.LegalPage })));
 
 /** Já passou pela apresentação nesta aba? (depois de sair da conta, volta direto para o login) */
 const WELCOME_SEEN_KEY = 'paggo_welcome_seen';
@@ -69,14 +74,21 @@ function AppContent() {
   }
 
   if (!user.isConfigured) {
-    return <OnboardingPage />;
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <OnboardingPage />
+      </Suspense>
+    );
   }
 
   // Fonte única dos dados do painel: transações (entradas e saídas) + perfil (boletos, limites, metas).
+  // Os dados começam a carregar enquanto o código do painel ainda está sendo baixado.
   return (
     <TransactionsProvider>
       <FinanceProvider>
-        <HomeLayout />
+        <Suspense fallback={<LoadingScreen />}>
+          <HomeLayout />
+        </Suspense>
       </FinanceProvider>
     </TransactionsProvider>
   );
@@ -92,9 +104,16 @@ export function App() {
       <div style={{ display: legal.route ? 'none' : 'contents' }}>
         <AppContent />
       </div>
-      {legal.route && <LegalPage
-          key={`${legal.route.doc}-${legal.route.section ?? ''}`}
-          route={legal.route} onSwitchDoc={legal.switchDoc} onClose={legal.close} />}
+      {legal.route && (
+        <Suspense fallback={<LoadingScreen message="Abrindo..." />}>
+          <LegalPage
+            key={`${legal.route.doc}-${legal.route.section ?? ''}`}
+            route={legal.route}
+            onSwitchDoc={legal.switchDoc}
+            onClose={legal.close}
+          />
+        </Suspense>
+      )}
     </AuthProvider>
   );
 }
