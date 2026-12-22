@@ -1,0 +1,49 @@
+/* Usa a cor e o tamanho do rodapé onde está (login, cadastro, apresentação) */
+.wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+}
+
+.icon {
+  flex: none;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.wrap button {
+  padding: 0.15em 0.1em;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Idioma atual: destacado, como os links do rodapé */
+.wrap .on {
+  color: var(--link);
+  font-weight: 700;
+}
+
+/* O outro idioma: sublinhado, para ficar claro que dá para clicar */
+.wrap .link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.wrap .link:hover {
+  color: var(--link);
+}
+
+.wrap button:focus-visible {
+  outline: 3px solid var(--focus, #7c3aed);
+  outline-offset: 2px;
+}

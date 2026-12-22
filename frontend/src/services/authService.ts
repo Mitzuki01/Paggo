@@ -10,6 +10,8 @@ import {
   writeAuthToken,
 } from './apiClient';
 import { STORAGE_KEYS, clearSensitiveLocalData, readJson, removeItem, writeJson } from './storage';
+import { tr } from '../i18n';
+import { systemMsg } from '../i18n/messages/system';
 
 /**
  * Camada de autenticação e perfil do Paggo.
@@ -19,7 +21,8 @@ import { STORAGE_KEYS, clearSensitiveLocalData, readJson, removeItem, writeJson 
  */
 
 /** Mensagem de login/cadastro quando o servidor não responde. */
-export const OFFLINE_MESSAGE = 'Sem conexão. Tente de novo em instantes.';
+/** "Sem conexão…" no idioma atual (calculado na hora, para acompanhar a troca de idioma). */
+const offlineMessage = () => tr(systemMsg.offline);
 
 const sameEmail = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -120,7 +123,7 @@ export async function loginRemote(email: string, password: string): Promise<Auth
       return null;
     }
     // Sem servidor não há como conferir a senha: não entra (antes entrava só com o e-mail, #30).
-    if (err instanceof ApiUnavailableError) throw new ApiUnavailableError(OFFLINE_MESSAGE);
+    if (err instanceof ApiUnavailableError) throw new ApiUnavailableError(offlineMessage());
     throw err;
   }
 }
@@ -169,7 +172,7 @@ export async function registerRemote(
     return res.user;
   } catch (err) {
     // Sem servidor não cria conta: antes ela era criada só no navegador, com o CPF em texto puro (#30, #36).
-    if (err instanceof ApiUnavailableError) throw new ApiUnavailableError(OFFLINE_MESSAGE);
+    if (err instanceof ApiUnavailableError) throw new ApiUnavailableError(offlineMessage());
     throw err;
   }
 }
@@ -300,7 +303,7 @@ export async function savePhoneRemote(phone: string): Promise<SavePhoneResult> {
     },
   );
   const active = readActiveUser();
-  if (!res.user || !active) throw new ApiError(500, 'Resposta inesperada do servidor.');
+  if (!res.user || !active) throw new ApiError(500, tr(systemMsg.unexpected));
   const merged: AuthUser = { ...active, hasPhone: res.user.hasPhone, phoneMasked: res.user.phoneMasked };
   writeActiveUser(merged);
   cacheAccount(merged);
@@ -314,7 +317,7 @@ export async function verifyPhoneRemote(code: string): Promise<AuthUser> {
     body: JSON.stringify({ code }),
   });
   const active = readActiveUser();
-  if (!res.user || !active) throw new ApiError(500, 'Resposta inesperada do servidor.');
+  if (!res.user || !active) throw new ApiError(500, tr(systemMsg.unexpected));
   const merged: AuthUser = { ...active, hasPhone: res.user.hasPhone, phoneMasked: res.user.phoneMasked };
   writeActiveUser(merged);
   cacheAccount(merged);

@@ -17,6 +17,8 @@ export const STORAGE_KEYS = {
   authToken: 'paggo_auth_token',
   prefs: 'paggo_login_prefs',
   rememberEmail: 'paggo_remember_email',
+  /** Idioma escolhido: "pt" ou "en" (#17). */
+  lang: 'paggo_lang',
   dashboardTheme: 'paggo_theme',
   activePage: 'paggo_page',
   /** Dentro de Transações: "lancamentos" ou "limites". */

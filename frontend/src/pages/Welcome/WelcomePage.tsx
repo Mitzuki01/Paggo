@@ -36,6 +36,18 @@ import { legalHref } from '../Legal/legalRoute';
 import logoLight from '../../assets/images/paggo-logo.png';
 import logoDark from '../../assets/images/paggo-logo-escura.png';
 import photo from '../../assets/images/login-cofrinho.jpg';
+import { useT } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
+import { LanguageLinks } from '../../components/ui/LanguageLinks';
+import { commonMsg as c } from '../../i18n/messages/common';
+import {
+  welcomeA11y,
+  welcomeFeatures,
+  welcomeMsg as m,
+  welcomeSecurity,
+  welcomeSteps,
+  type FeatureText,
+} from '../../i18n/messages/welcome';
 import styles from './Welcome.module.css';
 
 export interface WelcomePageProps {
@@ -47,89 +59,39 @@ export interface WelcomePageProps {
 
 interface Feature {
   icon: IconType;
-  title: string;
-  text: string;
-  points: string[];
-  tone: string;
+  msg: FeatureText;
+  tone?: string;
 }
 
-/** O que o Paggo faz, aba por aba (os mesmos nomes do menu do app). */
+/** O que o Paggo faz, aba por aba (os mesmos nomes do menu do app). Textos em i18n/messages/welcome.ts. */
 const FEATURES: Feature[] = [
-  {
-    icon: LuLayoutDashboard,
-    title: 'Painel do mês',
-    text: 'Abra o app e veja na hora quanto entrou, quanto saiu e quanto sobrou.',
-    points: ['Saldo do mês comparado com o anterior', 'Quanto da renda você está guardando', 'Contas a vencer na mesma tela'],
-    tone: 'purple',
-  },
-  {
-    icon: LuArrowLeftRight,
-    title: 'Lançamentos',
-    text: 'Anote um gasto em poucos toques. O Paggo já sugere a categoria pelo nome.',
-    points: ['Registro rápido de entradas e saídas', 'Importa o extrato do banco (OFX ou CSV)', 'Busca e filtros por mês e categoria'],
-    tone: 'blue',
-  },
-  {
-    icon: LuWallet,
-    title: 'Limites por categoria',
-    text: 'Combine quanto quer gastar com comida, lazer, transporte… e acompanhe pela barra.',
-    points: ['Aviso quando chega em 80% do limite', 'Quanto ainda dá para gastar por dia', 'Dica para mover sobra de uma categoria para outra'],
-    tone: 'green',
-  },
-  {
-    icon: LuReceipt,
-    title: 'Boletos e assinaturas',
-    text: 'Luz, água, aluguel, streaming: tudo que chega todo mês, num só lugar.',
-    points: ['Calendário com os dias de vencimento', 'Lembrete no sino 3 dias antes', 'Avisa quando há plano oficial mais barato'],
-    tone: 'amber',
-  },
-  {
-    icon: LuPiggyBank,
-    title: 'Metas e cofrinhos',
-    text: 'Junte dinheiro para a viagem, a reserva de emergência ou o carro novo.',
-    points: ['Quanto guardar por mês para chegar no prazo', 'Depósitos e retiradas com histórico', 'Metas concluídas ficam guardadas'],
-    tone: 'pink',
-  },
-  {
-    icon: LuLightbulb,
-    title: 'Insights',
-    text: 'Um resumo do mês em palavras simples, sem gráfico difícil de entender.',
-    points: ['O que merece atenção agora', 'Onde você mais gastou', 'Comparação com o mês passado'],
-    tone: 'teal',
-  },
-  {
-    icon: LuSparkles,
-    title: 'Assistente com IA',
-    text: 'Pergunte do seu jeito, como "dá para guardar R$ 200 este mês?", e receba uma resposta clara.',
-    points: ['Plano do mês com 3 ações práticas', 'Conversa em português simples', 'Usa os seus números, não exemplos genéricos'],
-    tone: 'purple',
-  },
-  {
-    icon: LuTrendingUp,
-    title: 'Mercado hoje',
-    text: 'Dólar, euro e notícias de economia no painel, para decidir com informação.',
-    points: ['Cotações atualizadas durante o dia', 'Dicas de finanças para o dia a dia', 'Tudo sem sair do app'],
-    tone: 'blue',
-  },
+  { icon: LuLayoutDashboard, msg: welcomeFeatures.dashboard, tone: 'purple' },
+  { icon: LuArrowLeftRight, msg: welcomeFeatures.transactions, tone: 'blue' },
+  { icon: LuWallet, msg: welcomeFeatures.limits, tone: 'green' },
+  { icon: LuReceipt, msg: welcomeFeatures.bills, tone: 'amber' },
+  { icon: LuPiggyBank, msg: welcomeFeatures.goals, tone: 'pink' },
+  { icon: LuLightbulb, msg: welcomeFeatures.insights, tone: 'teal' },
+  { icon: LuSparkles, msg: welcomeFeatures.assistant, tone: 'purple' },
+  { icon: LuTrendingUp, msg: welcomeFeatures.market, tone: 'blue' },
 ];
 
-const STEPS: { icon: IconType; title: string; text: string }[] = [
-  { icon: LuUserPlus, title: 'Crie sua conta', text: 'Leva cerca de 1 minuto: e-mail, senha e alguns dados básicos.' },
-  { icon: LuListChecks, title: 'Conte sobre o seu mês', text: 'Renda, contas fixas, limites e uma meta. Pode pular o que quiser.' },
-  { icon: LuChartLine, title: 'Acompanhe e receba o plano', text: 'O painel se monta sozinho e a IA sugere os próximos passos.' },
+const STEPS: Feature[] = [
+  { icon: LuUserPlus, msg: welcomeSteps.account },
+  { icon: LuListChecks, msg: welcomeSteps.month },
+  { icon: LuChartLine, msg: welcomeSteps.plan },
 ];
 
-const ACCESSIBILITY: { icon: IconType; title: string; text: string }[] = [
-  { icon: LuType, title: 'Letra maior', text: 'Botões A− e A+ em todas as telas.' },
-  { icon: LuContrast, title: 'Alto contraste', text: 'Cores fortes para quem enxerga pouco.' },
-  { icon: LuEye, title: 'Cores para daltonismo', text: 'Paletas para vermelho/verde e azul/amarelo.' },
-  { icon: LuMoon, title: 'Modo escuro', text: 'Mais conforto para os olhos à noite.' },
+const ACCESSIBILITY: Feature[] = [
+  { icon: LuType, msg: welcomeA11y.bigText },
+  { icon: LuContrast, msg: welcomeA11y.contrast },
+  { icon: LuEye, msg: welcomeA11y.colorBlind },
+  { icon: LuMoon, msg: welcomeA11y.dark },
 ];
 
-const SECURITY: { icon: IconType; title: string; text: string }[] = [
-  { icon: LuLock, title: 'CPF e nascimento criptografados', text: 'Ficam guardados embaralhados no banco, nunca em texto aberto.' },
-  { icon: LuShieldCheck, title: 'Sessão protegida', text: 'O acesso à sua conta fica num cookie seguro, fora do alcance de outros sites.' },
-  { icon: LuTrash2, title: 'Seus dados, sua decisão', text: 'Você pode excluir a conta e tudo o que guardou, quando quiser (LGPD).' },
+const SECURITY: Feature[] = [
+  { icon: LuLock, msg: welcomeSecurity.encrypted },
+  { icon: LuShieldCheck, msg: welcomeSecurity.session },
+  { icon: LuTrash2, msg: welcomeSecurity.yourData },
 ];
 
 /**
@@ -139,6 +101,7 @@ const SECURITY: { icon: IconType; title: string; text: string }[] = [
  */
 export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
   const { loginAsDemo } = useAuth();
+  const t = useT();
   const { prefs, updatePrefs } = usePrefs();
   const [demoLoading, setDemoLoading] = useState(false);
   const [demoError, setDemoError] = useState('');
@@ -149,7 +112,7 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
     try {
       await loginAsDemo();
     } catch {
-      setDemoError('A demonstração não está disponível agora. Crie sua conta grátis para conhecer o app.');
+      setDemoError(t(m.demoUnavailable));
     } finally {
       setDemoLoading(false);
     }
@@ -189,40 +152,40 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
   const demoButton = (className: string = styles.btnGhost) => (
     <button type="button" className={className} onClick={openDemo} disabled={demoLoading} aria-busy={demoLoading}>
       {demoLoading ? <LuLoader className={styles.spin} size={18} aria-hidden="true" /> : <LuPlay size={18} aria-hidden="true" />}
-      Ver demonstração
+      {t(m.demo)}
     </button>
   );
 
   return (
     <div className={pageClass} style={{ '--fs': FONT_STEPS[prefs.fontStep] } as React.CSSProperties}>
       <a className={styles.skip} href="#conteudo" onClick={scrollToSection}>
-        Pular para o conteúdo
+        {t(m.skip)}
       </a>
 
       {/* ---------- Topo ---------- */}
       <header className={styles.top}>
         <img src={prefs.dark ? logoLight : logoDark} alt="Paggo" className={styles.logo} />
-        <nav className={styles.nav} aria-label="Seções da página">
+        <nav className={styles.nav} aria-label={t(m.navLabel)}>
           <a href="#funcionalidades" onClick={scrollToSection}>
-            O que faz
+            {t(m.navFeatures)}
           </a>
           <a href="#como-funciona" onClick={scrollToSection}>
-            Como funciona
+            {t(m.navHow)}
           </a>
           <a href="#seguranca" onClick={scrollToSection}>
-            Segurança
+            {t(m.navSecurity)}
           </a>
           <a href="#planos" onClick={scrollToSection}>
-            Planos
+            {t(m.navPlans)}
           </a>
         </nav>
         <div className={styles.topActions}>
           <AccessibilityBar variant="inline" prefs={prefs} onChange={updatePrefs} />
           <button type="button" className={styles.btnLogin} onClick={onLogin}>
-            Entrar
+            {t(m.login)}
           </button>
           <button type="button" className={`${styles.btnPrimary} ${styles.btnTop}`} onClick={onSignup}>
-            Criar conta
+            {t(m.signup)}
           </button>
         </div>
       </header>
@@ -231,19 +194,18 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
         {/* ---------- Abertura ---------- */}
         <section className={styles.hero} aria-labelledby="hero-title">
           <div className={styles.heroCopy}>
-            <span className={styles.eyebrow}>App de finanças pessoais · grátis para começar</span>
+            <span className={styles.eyebrow}>{t(m.eyebrow)}</span>
             <h1 id="hero-title" className={styles.heroTitle}>
-              Seu dinheiro, <span>simples de ver</span> e fácil de planejar.
+              <Rich msg={m.heroTitle} tags={{ accent: (x) => <span>{x}</span> }} />
             </h1>
             <p className={styles.heroText}>
-              O Paggo mostra para onde vai cada real, avisa antes das contas vencerem e ajuda você a guardar para os seus
-              planos. Tudo em português simples, com letra grande e sem planilha.
+              {t(m.heroText)}
             </p>
             {/* Criar conta e Entrar ficam só no topo; aqui, o convite é conhecer o app por dentro */}
             <div className={styles.heroCta}>
               {demoButton(styles.btnPrimary)}
               <a className={styles.btnGhost} href="#funcionalidades" onClick={scrollToSection}>
-                Ver o que o Paggo faz <LuArrowRight size={19} aria-hidden="true" />
+                {t(m.seeFeatures)} <LuArrowRight size={19} aria-hidden="true" />
               </a>
             </div>
             {demoError && (
@@ -252,7 +214,7 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
               </p>
             )}
             <p className={styles.heroNote}>
-              A demonstração abre uma conta de exemplo, sem cadastro.
+              {t(m.heroNote)}
             </p>
           </div>
 
@@ -261,21 +223,21 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
               <img src={photo} alt="" />
             </div>
             <div className={`${styles.float} ${styles.floatBalance}`}>
-              <small>Sobrou em novembro</small>
-              <strong>R$ 1.240,00</strong>
-              <span className={styles.badgeOk}>▲ R$ 180 a mais que outubro</span>
+              <small>{t(m.floatBalance)}</small>
+              <strong>{t(m.floatBalanceValue)}</strong>
+              <span className={styles.badgeOk}>{t(m.floatBalanceBadge)}</span>
             </div>
             <div className={`${styles.float} ${styles.floatBill}`}>
               <span className={styles.floatIcon}>
                 <LuBell size={18} />
               </span>
               <div>
-                <small>Conta de luz vence em 3 dias</small>
-                <strong>R$ 189,40</strong>
+                <small>{t(m.floatBill)}</small>
+                <strong>{t(m.floatBillValue)}</strong>
               </div>
             </div>
             <div className={`${styles.float} ${styles.floatGoal}`}>
-              <small>Meta: Viagem</small>
+              <small>{t(m.floatGoal)}</small>
               <strong>68%</strong>
               <span className={styles.bar}>
                 <span style={{ width: '68%' }} />
@@ -286,21 +248,19 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
 
         {/* ---------- Objetivo ---------- */}
         <section className={styles.mission} aria-labelledby="mission-title">
-          <h2 id="mission-title">Para que serve o Paggo</h2>
+          <h2 id="mission-title">{t(m.missionTitle)}</h2>
           <p>
-            Muita gente chega no fim do mês sem saber para onde foi o dinheiro. O Paggo nasceu para mudar isso: juntar
-            entradas, gastos, contas e metas num só lugar e explicar tudo de um jeito que qualquer pessoa entende, dos
-            18 aos 80 anos.
+            {t(m.missionText)}
           </p>
           <ul className={styles.missionPoints}>
             <li>
-              <LuCheck aria-hidden="true" /> Entender o próprio dinheiro
+              <LuCheck aria-hidden="true" /> {t(m.missionPoint1)}
             </li>
             <li>
-              <LuCheck aria-hidden="true" /> Não esquecer nenhuma conta
+              <LuCheck aria-hidden="true" /> {t(m.missionPoint2)}
             </li>
             <li>
-              <LuCheck aria-hidden="true" /> Guardar para o que importa
+              <LuCheck aria-hidden="true" /> {t(m.missionPoint3)}
             </li>
           </ul>
         </section>
@@ -308,24 +268,24 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
         {/* ---------- Funcionalidades ---------- */}
         <section id="funcionalidades" className={styles.section} aria-labelledby="features-title">
           <header className={styles.sectionHead}>
-            <span className={styles.eyebrow}>O que o Paggo faz</span>
-            <h2 id="features-title">Tudo o que você precisa para cuidar do mês</h2>
-            <p>As mesmas abas que você vai encontrar no app, uma por uma.</p>
+            <span className={styles.eyebrow}>{t(m.featuresEyebrow)}</span>
+            <h2 id="features-title">{t(m.featuresTitle)}</h2>
+            <p>{t(m.featuresText)}</p>
           </header>
           <ul className={styles.features}>
             {FEATURES.map((f) => {
               const Icon = f.icon;
               return (
-                <li key={f.title} className={styles.feature}>
-                  <span className={`${styles.featureIcon} ${styles[`tone_${f.tone}`]}`} aria-hidden="true">
+                <li key={f.msg.title.pt} className={styles.feature}>
+                  <span className={`${styles.featureIcon} ${styles[`tone_${f.tone ?? 'purple'}`]}`} aria-hidden="true">
                     <Icon size={22} />
                   </span>
-                  <h3>{f.title}</h3>
-                  <p>{f.text}</p>
+                  <h3>{t(f.msg.title)}</h3>
+                  <p>{t(f.msg.text)}</p>
                   <ul>
-                    {f.points.map((p) => (
-                      <li key={p}>
-                        <LuCheck size={15} aria-hidden="true" /> {p}
+                    {f.msg.points?.map((p) => (
+                      <li key={p.pt}>
+                        <LuCheck size={15} aria-hidden="true" /> {t(p)}
                       </li>
                     ))}
                   </ul>
@@ -338,37 +298,36 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
         {/* ---------- Como funciona ---------- */}
         <section id="como-funciona" className={styles.section} aria-labelledby="how-title">
           <header className={styles.sectionHead}>
-            <span className={styles.eyebrow}>Como funciona</span>
-            <h2 id="how-title">Em 3 passos você já está usando</h2>
+            <span className={styles.eyebrow}>{t(m.howEyebrow)}</span>
+            <h2 id="how-title">{t(m.howTitle)}</h2>
           </header>
           <ol className={styles.steps}>
             {STEPS.map((s, i) => {
               const Icon = s.icon;
               return (
-                <li key={s.title} className={styles.step}>
+                <li key={s.msg.title.pt} className={styles.step}>
                   <span className={styles.stepNum} aria-hidden="true">
                     {i + 1}
                   </span>
                   <Icon size={24} className={styles.stepIcon} aria-hidden="true" />
-                  <h3>{s.title}</h3>
-                  <p>{s.text}</p>
+                  <h3>{t(s.msg.title)}</h3>
+                  <p>{t(s.msg.text)}</p>
                 </li>
               );
             })}
           </ol>
           <p className={styles.importNote}>
-            <LuFileUp size={18} aria-hidden="true" /> Já anota seus gastos no banco? Importe o extrato e o Paggo organiza para você.
+            <LuFileUp size={18} aria-hidden="true" /> {t(m.importNote)}
           </p>
         </section>
 
         {/* ---------- Acessibilidade ---------- */}
         <section className={`${styles.section} ${styles.split}`} aria-labelledby="a11y-title">
           <div>
-            <span className={styles.eyebrow}>Para todo mundo</span>
-            <h2 id="a11y-title">Feito para ler com calma</h2>
+            <span className={styles.eyebrow}>{t(m.a11yEyebrow)}</span>
+            <h2 id="a11y-title">{t(m.a11yTitle)}</h2>
             <p className={styles.splitText}>
-              Palavras simples, botões grandes e nada de termo técnico. Experimente agora: estes botões já mudam esta
-              página.
+              {t(m.a11yText)}
             </p>
             <div className={styles.tryA11y}>
               <AccessibilityBar variant="inline" prefs={prefs} onChange={updatePrefs} />
@@ -378,10 +337,10 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
             {ACCESSIBILITY.map((a) => {
               const Icon = a.icon;
               return (
-                <li key={a.title}>
+                <li key={a.msg.title.pt}>
                   <Icon size={22} aria-hidden="true" />
-                  <b>{a.title}</b>
-                  <small>{a.text}</small>
+                  <b>{t(a.msg.title)}</b>
+                  <small>{t(a.msg.text)}</small>
                 </li>
               );
             })}
@@ -391,23 +350,23 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
         {/* ---------- Segurança ---------- */}
         <section id="seguranca" className={`${styles.section} ${styles.split}`} aria-labelledby="security-title">
           <div>
-            <span className={styles.eyebrow}>Segurança e LGPD</span>
-            <h2 id="security-title">Seus dados ficam protegidos</h2>
+            <span className={styles.eyebrow}>{t(m.securityEyebrow)}</span>
+            <h2 id="security-title">{t(m.securityTitle)}</h2>
             <p className={styles.splitText}>
-              O Paggo não pede senha de banco e não movimenta o seu dinheiro. Ele só organiza o que você anota ou importa.
+              {t(m.securityText)}
             </p>
           </div>
           <ul className={styles.securityList}>
             {SECURITY.map((s) => {
               const Icon = s.icon;
               return (
-                <li key={s.title}>
+                <li key={s.msg.title.pt}>
                   <span aria-hidden="true">
                     <Icon size={20} />
                   </span>
                   <div>
-                    <b>{s.title}</b>
-                    <small>{s.text}</small>
+                    <b>{t(s.msg.title)}</b>
+                    <small>{t(s.msg.text)}</small>
                   </div>
                 </li>
               );
@@ -418,47 +377,48 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
         {/* ---------- Planos ---------- */}
         <section id="planos" className={styles.section} aria-labelledby="plans-title">
           <header className={styles.sectionHead}>
-            <span className={styles.eyebrow}>Planos</span>
-            <h2 id="plans-title">Comece grátis, sem cartão</h2>
+            <span className={styles.eyebrow}>{t(m.plansEyebrow)}</span>
+            <h2 id="plans-title">{t(m.plansTitle)}</h2>
           </header>
           <div className={styles.plans}>
             <article className={styles.plan}>
-              <h3>Grátis</h3>
-              <p className={styles.price}>R$ 0</p>
+              <h3>{t(m.planFree)}</h3>
+              <p className={styles.price}>{t(m.planFreePrice)}</p>
               <ul>
                 <li>
-                  <LuCheck aria-hidden="true" /> Painel, lançamentos e insights
+                  <LuCheck aria-hidden="true" /> {t(m.free1)}
                 </li>
                 <li>
-                  <LuCheck aria-hidden="true" /> Boletos, assinaturas e lembretes
+                  <LuCheck aria-hidden="true" /> {t(m.free2)}
                 </li>
                 <li>
-                  <LuCheck aria-hidden="true" /> Até {FREE_GOALS} metas, {FREE_CATEGORY_LIMITS} limites e {FREE_SUBSCRIPTIONS} assinaturas
+                  <LuCheck aria-hidden="true" />{' '}
+                  {t(m.free3, { goals: FREE_GOALS, limits: FREE_CATEGORY_LIMITS, subs: FREE_SUBSCRIPTIONS })}
                 </li>
                 <li>
-                  <LuCheck aria-hidden="true" /> Plano da IA uma vez por mês
+                  <LuCheck aria-hidden="true" /> {t(m.free4)}
                 </li>
               </ul>
             </article>
             <article className={`${styles.plan} ${styles.planPremium}`}>
               <h3>
-                Premium <span className={styles.soon}>em breve</span>
+                Premium <span className={styles.soon}>{t(m.soon)}</span>
               </h3>
               <p className={styles.price}>
-                {PREMIUM_PRICE} <small>por mês</small>
+                {t({ pt: PREMIUM_PRICE, en: PREMIUM_PRICE.replace(',', '.') })} <small>{t(m.perMonth)}</small>
               </p>
               <ul>
                 <li>
-                  <LuCheck aria-hidden="true" /> Tudo o que o plano grátis tem
+                  <LuCheck aria-hidden="true" /> {t(m.premium1)}
                 </li>
                 <li>
-                  <LuCheck aria-hidden="true" /> Gráfico do ano inteiro
+                  <LuCheck aria-hidden="true" /> {t(m.premium2)}
                 </li>
                 <li>
-                  <LuCheck aria-hidden="true" /> Metas, limites e assinaturas sem teto
+                  <LuCheck aria-hidden="true" /> {t(m.premium3)}
                 </li>
                 <li>
-                  <LuMessageCircle aria-hidden="true" /> Mais planos e conversas com a IA
+                  <LuMessageCircle aria-hidden="true" /> {t(m.premium4)}
                 </li>
               </ul>
             </article>
@@ -467,23 +427,24 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
 
         {/* ---------- Chamada final ---------- */}
         <section className={styles.final} aria-labelledby="final-title">
-          <h2 id="final-title">Pronto para ver o seu dinheiro com outros olhos?</h2>
-          <p>Veja o Paggo funcionando com uma conta de exemplo. Para criar a sua, use o botão lá em cima. É grátis.</p>
+          <h2 id="final-title">{t(m.finalTitle)}</h2>
+          <p>{t(m.finalText)}</p>
           <div className={styles.heroCta}>
             {demoButton(styles.btnWhite)}
             <a className={styles.btnOnDark} href="#conteudo" onClick={scrollToSection}>
-              Voltar ao início
+              {t(m.backToTop)}
             </a>
           </div>
         </section>
       </main>
 
       <footer className={styles.footer}>
-        <span>Paggo · Somente maiores de 18 anos</span>
+        <span>{t(m.footer)}</span>
         <span className={styles.footerLinks}>
-          <a href={legalHref('termos')}>Termos de Uso</a>
-          <a href={legalHref('privacidade')}>Política de Privacidade</a>
+          <a href={legalHref('termos')}>{t(c.termsOfUse)}</a>
+          <a href={legalHref('privacidade')}>{t(c.privacyPolicy)}</a>
         </span>
+        <LanguageLinks />
       </footer>
     </div>
   );

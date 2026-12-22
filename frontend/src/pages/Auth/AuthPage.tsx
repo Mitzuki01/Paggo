@@ -28,6 +28,11 @@ import { ApiError, readAuthToken } from '../../services/apiClient';
 import { forgotPasswordRemote, resetPasswordRemote, verifyEmailRemote } from '../../services/authService';
 import styles from './AuthPage.module.css';
 import { legalHref } from '../Legal/legalRoute';
+import { tr, useT } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
+import { LanguageLinks } from '../../components/ui/LanguageLinks';
+import { commonMsg as c } from '../../i18n/messages/common';
+import { loginMsg as m } from '../../i18n/messages/auth';
 
 export interface AuthPageProps {
   /** Tela que abre primeiro: login (padrão) ou cadastro ("Criar conta grátis" da apresentação). */
@@ -38,6 +43,7 @@ export interface AuthPageProps {
 
 export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onShowWelcome }) => {
   const { login, loginWithGoogle, loginAsDemo } = useAuth();
+  const t = useT();
 
   // Preferências de acessibilidade: salvas no navegador e sincronizadas com Termos e Privacidade
   const { prefs, updatePrefs } = usePrefs();
@@ -72,25 +78,25 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
     // Assíncrono: setState fora do caminho síncrono do efeito (regra react-hooks).
     queueMicrotask(() => {
     if (reset) {
-      const newPassword = window.prompt('Digite sua nova senha (mínimo 8 caracteres):') ?? '';
+      const newPassword = window.prompt(tr(m.newPasswordPrompt)) ?? '';
       if (newPassword.length < 8) {
-        setError('A senha precisa ter pelo menos 8 caracteres.');
+        setError(tr(m.passwordTooShort));
         return;
       }
       resetPasswordRemote(reset, newPassword)
-        .then(() => setInfo('Senha redefinida! Faça login com a nova senha.'))
-        .catch((err) => setError(err instanceof Error ? err.message : 'Link de redefinição inválido ou expirado.'));
+        .then(() => setInfo(tr(m.passwordReset)))
+        .catch((err) => setError(err instanceof Error ? err.message : tr(m.resetLinkInvalid)));
       return;
     }
     // Verify: se já está logado confirma na hora; senão guarda para o Dashboard concluir.
     if (verify) {
       if (readAuthToken()) {
         verifyEmailRemote(verify)
-          .then(() => setInfo('E-mail confirmado! Obrigado.'))
-          .catch(() => setError('Link de confirmação inválido ou expirado.'));
+          .then(() => setInfo(tr(m.emailConfirmed)))
+          .catch(() => setError(tr(m.verifyLinkInvalid)));
       } else {
         sessionStorage.setItem('paggo:pending-verify', verify);
-        setInfo('Faça login para concluir a confirmação do seu e-mail.');
+        setInfo(tr(m.verifyAfterLogin));
       }
     }
     });
@@ -146,7 +152,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
       if (e instanceof ApiError && e.status === 404) {
         setDemoHidden(true);
       } else {
-        setError(e instanceof Error ? e.message : 'Não foi possível abrir o Modo Demonstração.');
+        setError(e instanceof Error ? e.message : t(m.demoFailed));
       }
     } finally {
       setDemoLoading(false);
@@ -159,11 +165,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
     const cleanEmail = email.trim().toLowerCase();
 
     if (!cleanEmail || !password) {
-      setError('Informe seu e-mail e sua senha.');
+      setError(t(m.fillBoth));
       return;
     }
     if (!isValidEmail(cleanEmail)) {
-      setError('Digite um e-mail válido, por exemplo: nome@email.com.');
+      setError(t(m.invalidEmail));
       return;
     }
 
@@ -174,9 +180,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
         return;
       }
 
-      setError('E-mail ou senha incorretos. Confira os dados e tente de novo.');
+      setError(t(m.wrongLogin));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível fazer login agora.');
+      setError(err instanceof Error ? err.message : t(m.loginFailed));
     } finally {
       setSubmitting(false);
     }
@@ -186,7 +192,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
     resetMessages();
     const cleanEmail = email.trim().toLowerCase();
     if (!isValidEmail(cleanEmail)) {
-      setError('Digite o e-mail da sua conta no campo acima para redefinir a senha.');
+      setError(t(m.forgotNeedsEmail));
       return;
     }
     setSubmitting(true);
@@ -195,19 +201,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
       // (apenas em dev/teste) e o usuário define a nova senha aqui mesmo.
       const token = await forgotPasswordRemote(cleanEmail);
       if (!token) {
-        setInfo('Se este e-mail existir, enviaremos um link de redefinição.');
+        setInfo(t(m.forgotSent));
         return;
       }
-      const newPassword = window.prompt('Digite sua nova senha (mínimo 8 caracteres):') ?? '';
+      const newPassword = window.prompt(t(m.newPasswordPrompt)) ?? '';
       if (newPassword.length < 8) {
-        setError('A senha precisa ter pelo menos 8 caracteres.');
+        setError(t(m.passwordTooShort));
         return;
       }
       await resetPasswordRemote(token, newPassword);
-      setInfo('Senha redefinida! Faça login com a nova senha.');
+      setInfo(t(m.passwordReset));
       setPassword('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível redefinir a senha agora.');
+      setError(err instanceof Error ? err.message : t(m.resetFailed));
     } finally {
       setSubmitting(false);
     }
@@ -242,13 +248,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
 
         <div className={styles.heroCopy}>
           <h1 className={styles.heroTitle}>
-            Seu dinheiro,
+            {t(m.heroLine1)}
             <br />
-            <span className={styles.heroTitleAccent}>do seu jeito.</span>
+            <span className={styles.heroTitleAccent}>{t(m.heroLine2)}</span>
           </h1>
           <p className={styles.heroText}>
-            Veja para onde vai cada real, crie metas para os seus sonhos e receba um plano de ação com IA, tudo em
-            linguagem simples.
+            {t(m.heroText)}
           </p>
         </div>
 
@@ -258,8 +263,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
               <img src={photo} alt="" className={styles.photoImg} />
 
               <div className={`${styles.floatCard} ${styles.cardSaldo}`}>
-                <span className={styles.cardLabel}>Saldo do mês</span>
-                <strong className={styles.cardValue}>R$ 4.280,90</strong>
+                <span className={styles.cardLabel}>{t(m.cardBalance)}</span>
+                <strong className={styles.cardValue}>{t(m.cardBalanceValue)}</strong>
                 <span className={styles.cardBadge}>▲ 12%</span>
                 <svg className={styles.sparkline} viewBox="0 0 200 50" preserveAspectRatio="none">
                   <defs>
@@ -283,7 +288,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
               <div className={`${styles.floatCard} ${styles.cardMeta}`}>
                 <div className={styles.cardMetaHead}>
                   <div>
-                    <span className={styles.cardLabel}>Meta: Viagem</span>
+                    <span className={styles.cardLabel}>{t(m.cardGoal)}</span>
                     <strong className={styles.cardValue}>68%</strong>
                   </div>
                   <span className={styles.cardMetaIcon}>✈️</span>
@@ -296,8 +301,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
               <div className={`${styles.floatCard} ${styles.cardCofrinho}`}>
                 <span className={styles.coin}>R$</span>
                 <div>
-                  <span className={styles.cardLabel}>Cofrinho</span>
-                  <strong className={styles.cardValueSm}>+ R$ 150,00 hoje</strong>
+                  <span className={styles.cardLabel}>{t(m.cardPiggy)}</span>
+                  <strong className={styles.cardValueSm}>{t(m.cardPiggyValue)}</strong>
                 </div>
               </div>
             </div>
@@ -306,10 +311,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
 
         <ul className={styles.heroBadges}>
           <li>
-            <span aria-hidden="true">🔒</span> <strong>Dados protegidos</strong> pela LGPD
+            <span aria-hidden="true">🔒</span> <Rich msg={m.badgeData} tags={{ b: (x) => <strong>{x}</strong> }} />
           </li>
           <li>
-            <span aria-hidden="true">⭐</span> <strong>Grátis</strong> para começar
+            <span aria-hidden="true">⭐</span> <Rich msg={m.badgeFree} tags={{ b: (x) => <strong>{x}</strong> }} />
           </li>
         </ul>
       </aside>
@@ -320,10 +325,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
 
         <div className={styles.formWrap}>
           <h2 className={styles.title}>
-            Bem-vindo de volta <span aria-hidden="true">👋</span>
+            {t(m.title)} <span aria-hidden="true">👋</span>
           </h2>
           <p className={styles.subtitle}>
-            Entre para ver seus gastos, metas e o plano que a IA preparou para você.
+            {t(m.subtitle)}
           </p>
 
           <button
@@ -334,11 +339,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
             aria-busy={googleLoading}
           >
             {googleLoading ? <LuLoader className={styles.spin} size={20} /> : <GoogleIcon />}
-            Entrar com Google
+            {t(m.google)}
           </button>
 
           <div className={styles.divider}>
-            <span>ou entre com seu e-mail</span>
+            <span>{t(m.orEmail)}</span>
           </div>
 
           {error && (
@@ -356,7 +361,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
 
           <form onSubmit={handleLogin} noValidate className={styles.form}>
             <div className={styles.field}>
-              <label htmlFor="auth-email">E-mail</label>
+              <label htmlFor="auth-email">{t(m.email)}</label>
               <div className={styles.inputBox}>
                 <LuMail size={20} aria-hidden="true" />
                 <input
@@ -364,7 +369,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
                   type="email"
                   inputMode="email"
                   autoComplete="email"
-                  placeholder="seu.nome@email.com"
+                  placeholder={t(m.emailPlaceholder)}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   aria-invalid={!!error && !email.trim()}
@@ -373,14 +378,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
             </div>
 
             <div className={styles.field}>
-              <label htmlFor="auth-password">Senha</label>
+              <label htmlFor="auth-password">{t(m.password)}</label>
               <div className={styles.inputBox}>
                 <LuLock size={20} aria-hidden="true" />
                 <input
                   id="auth-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  placeholder="Sua senha"
+                  placeholder={t(m.passwordPlaceholder)}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   aria-invalid={!!error && !password}
@@ -389,7 +394,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
                   type="button"
                   className={styles.eyeBtn}
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  aria-label={t(showPassword ? c.hidePassword : c.showPassword)}
                   aria-pressed={showPassword}
                 >
                   {showPassword ? <LuEyeOff size={20} /> : <LuEye size={20} />}
@@ -403,16 +408,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
                 <span className={styles.checkboxBox} aria-hidden="true">
                   <LuCheck size={14} strokeWidth={3} />
                 </span>
-                Lembrar de mim
+                {t(m.remember)}
               </label>
               <button type="button" className={styles.linkBtn} onClick={handleForgot}>
-                Esqueci minha senha
+                {t(m.forgot)}
               </button>
             </div>
 
             <button type="submit" className={styles.submitBtn} disabled={submitting}>
               {submitting ? <LuLoader className={styles.spin} size={20} /> : null}
-              Entrar <LuArrowRight size={20} aria-hidden="true" />
+              {t(m.submit)} <LuArrowRight size={20} aria-hidden="true" />
             </button>
           </form>
 
@@ -425,20 +430,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
               aria-busy={demoLoading}
             >
               {demoLoading ? <LuLoader className={styles.spin} size={18} /> : <LuSparkles size={18} aria-hidden="true" />}
-              Entrar no Modo Demonstração (1 clique)
+              {t(m.demo)}
             </button>
           )}
 
           <p className={styles.switchText}>
-            Ainda não tem conta?{' '}
+            {t(m.noAccount)}{' '}
             <button type="button" className={styles.linkBtn} onClick={() => switchMode('register')}>
-              Criar conta grátis
+              {t(m.createFree)}
             </button>
           </p>
           {onShowWelcome && (
             <p className={styles.switchText}>
               <button type="button" className={styles.linkBtn} onClick={onShowWelcome}>
-                Conhecer o Paggo: o que o app faz
+                {t(m.showWelcome)}
               </button>
             </p>
           )}
@@ -446,12 +451,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login', onSho
 
         <footer className={styles.footer}>
           <LuShield size={15} aria-hidden="true" />
-          <span>Conexão segura</span>
-          <span className={styles.footerAdult}>· Somente maiores de 18 anos</span>
+          <span>{t(c.secure)}</span>
+          <span className={styles.footerAdult}>· {t(c.adultsOnly)}</span>
           <span aria-hidden="true">·</span>
-          <a href={legalHref('termos')}>Termos</a>
+          <a href={legalHref('termos')}>{t(c.terms)}</a>
           <span aria-hidden="true">·</span>
-          <a href={legalHref('privacidade')}>Privacidade</a>
+          <a href={legalHref('privacidade')}>{t(c.privacy)}</a>
+          <LanguageLinks className={styles.footerLang} />
         </footer>
       </main>
     </div>

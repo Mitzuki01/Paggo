@@ -1,15 +1,19 @@
 /**
  * Regras de validação da tela de cadastro.
  * Ficam separadas da tela para o back-end (Node.js) poder usar as mesmas regras depois.
+ * As mensagens saem no idioma escolhido (#17).
  */
+
+import { tr, type Msg } from '../../i18n';
+import { validationMsg as v } from '../../i18n/messages/auth';
 
 /* ------------------------------ Senha ------------------------------ */
 
-export const PASSWORD_RULES = [
-  { id: 'length', label: '8 caracteres ou mais', test: (p: string) => p.length >= 8 },
-  { id: 'letter', label: 'Uma letra', test: (p: string) => /[A-Za-zÀ-ÿ]/.test(p) },
-  { id: 'number', label: 'Um número', test: (p: string) => /\d/.test(p) },
-] as const;
+export const PASSWORD_RULES: readonly { id: string; label: Msg; test: (p: string) => boolean }[] = [
+  { id: 'length', label: v.ruleLength, test: (p: string) => p.length >= 8 },
+  { id: 'letter', label: v.ruleLetter, test: (p: string) => /[A-Za-zÀ-ÿ]/.test(p) },
+  { id: 'number', label: v.ruleNumber, test: (p: string) => /\d/.test(p) },
+];
 
 export const isPasswordValid = (password: string) => PASSWORD_RULES.every((r) => r.test(password));
 
@@ -31,9 +35,9 @@ export function passwordStrength(password: string): PasswordStrength {
   const bonus = /[^A-Za-zÀ-ÿ0-9]/.test(password) || password.length >= 12 ? 1 : 0;
   const level = Math.min(4, required + (required === 3 ? bonus : 0)) as StrengthLevel;
 
-  if (level <= 2) return { level: Math.max(1, level) as StrengthLevel, label: 'Fraca: siga as dicas abaixo', tone: 'weak' };
-  if (level === 3) return { level, label: 'Média: coloque um símbolo para ficar forte', tone: 'medium' };
-  return { level, label: 'Forte: ótima senha!', tone: 'strong' };
+  if (level <= 2) return { level: Math.max(1, level) as StrengthLevel, label: tr(v.strengthWeak), tone: 'weak' };
+  if (level === 3) return { level, label: tr(v.strengthMedium), tone: 'medium' };
+  return { level, label: tr(v.strengthStrong), tone: 'strong' };
 }
 
 /* ------------------------------- Nome ------------------------------ */
@@ -42,11 +46,11 @@ export const normalizeName = (value: string) => value.replace(/\s+/g, ' ').trim(
 
 export function validateFullName(value: string): string | null {
   const name = normalizeName(value);
-  if (!name) return 'Digite seu nome completo.';
-  if (!/^[A-Za-zÀ-ÿ' -]+$/.test(name)) return 'Use só letras no nome.';
+  if (!name) return tr(v.nameEmpty);
+  if (!/^[A-Za-zÀ-ÿ' -]+$/.test(name)) return tr(v.nameLetters);
   const parts = name.split(' ').filter((p) => p.length > 0);
   if (parts.length < 2 || name.length < 5) {
-    return 'Digite nome e sobrenome, como no seu documento.';
+    return tr(v.nameShort);
   }
   return null;
 }
@@ -79,9 +83,9 @@ export function isValidCpf(value: string): boolean {
 
 export function validateCpf(value: string): string | null {
   const digits = onlyDigits(value);
-  if (!digits) return 'Digite seu CPF.';
-  if (digits.length < 11) return 'O CPF tem 11 números. Confere se faltou algum?';
-  if (!isValidCpf(digits)) return 'Esse CPF não parece certo. Confere os números?';
+  if (!digits) return tr(v.cpfEmpty);
+  if (digits.length < 11) return tr(v.cpfShort);
+  if (!isValidCpf(digits)) return tr(v.cpfInvalid);
   return null;
 }
 
@@ -115,14 +119,14 @@ export function ageOn(birth: Date, today = new Date()): number {
 }
 
 export function validateBirthDate(value: string, today = new Date()): string | null {
-  if (!value) return 'Digite sua data de nascimento.';
-  if (onlyDigits(value).length < 8) return 'Use o formato dia/mês/ano, por exemplo 14/03/1990.';
+  if (!value) return tr(v.birthEmpty);
+  if (onlyDigits(value).length < 8) return tr(v.birthFormat);
   const date = parseBirthDate(value);
-  if (!date) return 'Essa data não existe. Confere o dia e o mês?';
-  if (date > today) return 'A data de nascimento não pode ser no futuro.';
+  if (!date) return tr(v.birthNotReal);
+  if (date > today) return tr(v.birthFuture);
   const age = ageOn(date, today);
-  if (age < MIN_AGE) return 'O app é para maiores de 18 anos.';
-  if (age > 120) return 'Confere o ano de nascimento?';
+  if (age < MIN_AGE) return tr(v.birthMinor);
+  if (age > 120) return tr(v.birthTooOld);
   return null;
 }
 

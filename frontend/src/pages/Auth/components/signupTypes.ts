@@ -1,9 +1,11 @@
 import type React from 'react';
+import type { Msg } from '../../../i18n';
+import { signupMsg } from '../../../i18n/messages/auth';
 
 export type Step = 1 | 2;
 export type FieldName = 'email' | 'password' | 'confirm' | 'name' | 'cpf' | 'birth' | 'terms';
 
-export const STEP_NAMES: Record<Step, string> = { 1: 'Sua conta', 2: 'Sobre você' };
+export const STEP_NAMES: Record<Step, Msg> = { 1: signupMsg.step1, 2: signupMsg.step2 };
 
 /**
  * Funções de erro e de estado dos campos do cadastro, criadas no SignupPage (que guarda a validação)

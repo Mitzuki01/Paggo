@@ -16,6 +16,8 @@ interface Props<T extends string> {
   value: T;
   options: SelectOption<T>[];
   onChange: (value: T) => void;
+  /** Esconde o nome de dentro da caixa quando a tela já mostra o nome ao lado (o leitor de tela continua lendo). */
+  hideLabel?: boolean;
 }
 
 /** Altura máxima da lista aberta (em px), usada para decidir se abre para cima ou para baixo. */
@@ -25,7 +27,7 @@ const MENU_MAX = 300;
  * Lista suspensa no visual do Paggo (troca o <select> nativo, que abre branco com azul do sistema).
  * Teclado: Enter/Espaço/↓ abre, ↑↓ Home End andam, Enter escolhe, Esc fecha, letra pula para a opção.
  */
-export function SelectMenu<T extends string>({ label, value, options, onChange }: Props<T>) {
+export function SelectMenu<T extends string>({ label, value, options, onChange, hideLabel = false }: Props<T>) {
   const uid = useId();
   const btnRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -124,7 +126,7 @@ export function SelectMenu<T extends string>({ label, value, options, onChange }
 
   return (
     <div className={styles.selectWrap}>
-      <span className={styles.metaLabel} id={`${uid}-label`}>
+      <span className={hideLabel ? 'sr-only' : styles.metaLabel} id={`${uid}-label`}>
         {label}
       </span>
       <button
