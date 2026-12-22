@@ -4,17 +4,18 @@ import type { Transaction } from '../types/transactions';
 import type { AuthUser, UserFinancialProfile } from '../types/auth';
 
 /**
- * Transações iniciais (seed) de cada conta: dados de exemplo para a tela não começar vazia.
+ * Transações iniciais (seed): dados de exemplo SÓ da conta de demonstração.
+ * Conta de verdade começa vazia: salário, boletos e assinaturas do cadastro só viram lançamento
+ * quando a pessoa confirma ("Recebi", "Já paguei"), pelo cartão de boas-vindas do Início (#29).
  * Só cálculo, sem salvar nada: quem grava é services/transactionsService.ts.
  */
 
 /**
- * Meses de histórico criados no começo: a conta demo ganha 12 (o gráfico do ano todo, no Premium);
- * as outras, o mês atual e o anterior. Fator = quanto o dia a dia da demo custou naquele mês
- * (posição 0 = mês atual, 1 = mês anterior…).
+ * A demonstração ganha 12 meses de histórico (o gráfico do ano todo, no Premium).
+ * Fator = quanto o dia a dia da demo custou naquele mês (posição 0 = mês atual, 1 = mês anterior…).
  */
 const DEMO_FACTORS = [1, 1.08, 0.96, 1.03, 0.92, 1.1, 0.98, 1.05, 0.9, 1.12, 0.95, 1.02];
-const historyMonths = (user: AuthUser) => (user.id === DEMO_USER_ID ? DEMO_FACTORS.length : 2);
+const historyMonths = (user: AuthUser) => (user.id === DEMO_USER_ID ? DEMO_FACTORS.length : 0);
 
 /** Id único de transação (no back-end, o banco gera). */
 export const newId = () => `tx_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -40,10 +41,12 @@ const DEMO_DAILY: Array<[number, string, string, Transaction['method'], number, 
 ];
 
 /**
- * Primeiras transações da conta, montadas a partir do que a pessoa contou no onboarding
- * (renda, boletos e assinaturas) no mês atual e no anterior. Só entram datas até hoje.
+ * Lançamentos de exemplo da demonstração (renda, boletos, assinaturas e o dia a dia da Júlia).
+ * Só entram datas até hoje. Para qualquer outra conta devolve uma lista vazia: antes as contas
+ * novas ganhavam salário e contas "pagas" que a pessoa nunca registrou, gravados no servidor (#29).
  */
 export function buildSeed(user: AuthUser, profile: UserFinancialProfile, months = historyMonths(user)): Transaction[] {
+  if (user.id !== DEMO_USER_ID) return [];
   const today = new Date();
   const todayIso = toIsoDate(today);
   const items: Transaction[] = [];

@@ -22,6 +22,8 @@ export const STORAGE_KEYS = {
   /** Dentro de Transações: "lancamentos" ou "limites". */
   transactionsView: 'paggo_transactions_view',
   onboardingDraft: (userId: string) => `paggo_onboarding_draft_${userId}`,
+  /** Respostas do cartão "Seu primeiro mês no Paggo" do Início ("Fazer depois", "Ainda não"). */
+  welcome: (userId: string) => `paggo_welcome_${userId}`,
   transactions: (userId: string) => `paggo_transactions_${userId}`,
 } as const;
 

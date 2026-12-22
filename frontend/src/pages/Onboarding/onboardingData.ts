@@ -351,10 +351,7 @@ export function toFinancialProfile(s: OnboardingState, plan: AiPlanAction[]): Us
   const dueDay = s.payday ?? 10;
   const allBills = [...HOUSE_BILLS];
 
-  // Conta que vence num dia que já passou neste mês: quem está se cadastrando hoje já pagou.
-  // Marca como paga (o lançamento do mês entra em "Saiu") em vez de abrir o app com "vencido há 25 dias".
-  const today = new Date();
-  const thisMonth = toIsoMonth(today.getFullYear(), today.getMonth());
+  // Nenhuma conta nasce "paga": quem decide é a pessoa, no cartão de boas-vindas do Início (#29).
   const fixedBills: FixedBillItem[] = s.bills.map((b, i) => ({
     id: `bill_${i + 1}`,
     title: b.label,
@@ -362,7 +359,6 @@ export function toFinancialProfile(s: OnboardingState, plan: AiPlanAction[]): Us
     dueDay,
     category: allBills.find((c) => c.id === b.id)?.category ?? 'outros',
     status: 'Pendente',
-    ...(dueDay < today.getDate() ? { paidMonth: thisMonth } : {}),
   }));
 
   const subscriptions: SubscriptionItem[] = s.subscriptions.map((sub, i) => {
