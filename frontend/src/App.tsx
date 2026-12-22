@@ -6,6 +6,7 @@ import { TransactionsProvider } from './context/TransactionsContext';
 import { AuthPage } from './pages/Auth/AuthPage';
 import { useLegalRoute } from './pages/Legal/legalRoute';
 import { LoadingScreen } from './components/ui/LoadingScreen';
+import { commonMsg } from './i18n/messages/common';
 
 // Só a apresentação e o login vêm no primeiro download. O resto (onboarding, painel com gráficos,
 // Termos e Privacidade) é baixado quando a pessoa chega lá (#37).
@@ -105,7 +106,7 @@ export function App() {
         <AppContent />
       </div>
       {legal.route && (
-        <Suspense fallback={<LoadingScreen message="Abrindo..." />}>
+        <Suspense fallback={<LoadingScreen message={commonMsg.opening} />}>
           <LegalPage
             key={`${legal.route.doc}-${legal.route.section ?? ''}`}
             route={legal.route}

@@ -4,6 +4,9 @@ import { PASSWORD_RULES, passwordStrength } from '../signupValidation';
 import styles from '../AuthPage.module.css';
 import s from '../SignupPage.module.css';
 import type { SignupFieldKit } from './signupTypes';
+import { useT } from '../../../i18n';
+import { commonMsg as c } from '../../../i18n/messages/common';
+import { signupMsg as m } from '../../../i18n/messages/auth';
 
 /** Passo 1 do cadastro: "Crie uma senha" (com a força e as regras) e "Repita a senha". */
 export function PasswordFields({
@@ -29,19 +32,20 @@ export function PasswordFields({
   kit: SignupFieldKit;
 }) {
   const { touch, showError, boxState, renderError, describedBy } = kit;
+  const t = useT();
   const strength = passwordStrength(password);
   return (
     <>
       {/* Senha */}
       <div className={styles.field}>
-        <label htmlFor="signup-password">Crie uma senha</label>
+        <label htmlFor="signup-password">{t(m.passwordLabel)}</label>
         <div className={`${styles.inputBox} ${boxState('password', password)}`}>
           <LuLock size={20} aria-hidden="true" />
           <input
             id="signup-password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
-            placeholder="Mínimo de 8 caracteres"
+            placeholder={t(m.passwordPlaceholder)}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             onBlur={() => password && touch('password')}
@@ -52,7 +56,7 @@ export function PasswordFields({
             type="button"
             className={styles.eyeBtn}
             onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+            aria-label={t(showPassword ? c.hidePassword : c.showPassword)}
             aria-pressed={showPassword}
           >
             {showPassword ? <LuEyeOff size={20} /> : <LuEye size={20} />}
@@ -67,13 +71,13 @@ export function PasswordFields({
               ))}
             </div>
             <div className={s.meterLabel} aria-live="polite">
-              <span>Força da senha</span>
+              <span>{t(m.strength)}</span>
               <b className={s[`tone_${strength.tone}`]}>{strength.label}</b>
             </div>
           </>
         )}
 
-        <ul id="signup-password-rules" className={s.rules} aria-label="O que a senha precisa ter">
+        <ul id="signup-password-rules" className={s.rules} aria-label={t(m.rulesLabel)}>
           {PASSWORD_RULES.map((rule) => {
             const ok = rule.test(password);
             return (
@@ -81,8 +85,8 @@ export function PasswordFields({
                 <span className={s.ruleDot} aria-hidden="true">
                   {ok && <LuCheck size={11} strokeWidth={3.5} />}
                 </span>
-                {rule.label}
-                <span className="sr-only">{ok ? ' (feito)' : ' (falta)'}</span>
+                {t(rule.label)}
+                <span className="sr-only">{t(ok ? m.ruleDone : m.ruleMissing)}</span>
               </li>
             );
           })}
@@ -92,14 +96,14 @@ export function PasswordFields({
 
       {/* Repetir senha */}
       <div className={styles.field}>
-        <label htmlFor="signup-confirm">Repita a senha</label>
+        <label htmlFor="signup-confirm">{t(m.confirmLabel)}</label>
         <div className={`${styles.inputBox} ${boxState('confirm', confirm)}`}>
           <LuLock size={20} aria-hidden="true" />
           <input
             id="signup-confirm"
             type={showConfirm ? 'text' : 'password'}
             autoComplete="new-password"
-            placeholder="Digite a mesma senha"
+            placeholder={t(m.confirmPlaceholder)}
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             onBlur={() => confirm && touch('confirm')}
@@ -110,7 +114,7 @@ export function PasswordFields({
             type="button"
             className={styles.eyeBtn}
             onClick={() => setShowConfirm((v) => !v)}
-            aria-label={showConfirm ? 'Ocultar senha repetida' : 'Mostrar senha repetida'}
+            aria-label={t(showConfirm ? m.hideConfirm : m.showConfirm)}
             aria-pressed={showConfirm}
           >
             {showConfirm ? <LuEyeOff size={20} /> : <LuEye size={20} />}
@@ -119,12 +123,12 @@ export function PasswordFields({
         {renderError('confirm') ??
           (confirm && confirm === password ? (
             <span id={describedBy('confirm')} className={s.okMsg}>
-              <LuCheck size={15} aria-hidden="true" /> As senhas são iguais.
+              <LuCheck size={15} aria-hidden="true" /> {t(m.confirmOk)}
             </span>
           ) : (
             <span id={describedBy('confirm')} className={s.hint}>
               <LuInfo size={15} aria-hidden="true" />
-              Repetir a senha evita erro de digitação.
+              {t(m.confirmHint)}
             </span>
           ))}
       </div>

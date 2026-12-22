@@ -10,6 +10,10 @@ import { legalHref } from '../Legal/legalRoute';
 import { Button } from '../../components/ui/Button';
 import { fade } from '../../components/animations/fade';
 import { ProfileDialogs, type ProfileDialog } from '../../components/layout/TopNav/ProfileDialogs';
+import { SelectMenu } from '../../components/ui/SelectMenu';
+import { LANGUAGES, setLang, useLang, useT } from '../../i18n';
+import { settingsMsg as m } from '../../i18n/messages/settings';
+import { commonMsg } from '../../i18n/messages/common';
 import st from './Settings.module.css';
 
 /** Título de cada cartão: ícone, nome e uma linha explicando para que serve. */
@@ -92,20 +96,22 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
   const demo = isDemoSession();
   const maxStep = FONT_STEPS.length - 1;
   const profile = user?.profile;
+  const t = useT();
+  const lang = useLang();
 
   return (
     <main className={st.page}>
       <motion.section {...fade(0)} className={st.head}>
-        <h1 className={st.title}>Configurações</h1>
-        <p className={st.subtitle}>O que muda como o Paggo aparece e funciona para você.</p>
+        <h1 className={st.title}>{t(m.title)}</h1>
+        <p className={st.subtitle}>{t(m.subtitle)}</p>
       </motion.section>
 
       <div className={st.grid}>
         {/* Aparência e leitura */}
         <motion.section {...fade(1)} className={st.card} aria-labelledby="cfg-aparencia">
-          <CardHead id="cfg-aparencia" icon={<LuEye size={18} />} title="Aparência e leitura" text="Grátis para todos." />
+          <CardHead id="cfg-aparencia" icon={<LuEye size={18} />} title={t(m.look)} text={t(m.lookText)} />
 
-          <Row label="Tema" text="Escuro cansa menos a vista à noite." labelId="cfg-tema">
+          <Row label={t(m.theme)} text={t(m.themeText)} labelId="cfg-tema">
             <div className={st.seg} role="radiogroup" aria-labelledby="cfg-tema" onKeyDown={onRadioKeys}>
               {[false, true].map((isDark) => (
                 <button
@@ -118,30 +124,30 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
                   onClick={() => dark !== isDark && onToggleTheme()}
                 >
                   {isDark ? <LuMoon size={16} aria-hidden="true" /> : <LuSun size={16} aria-hidden="true" />}
-                  {isDark ? 'Escuro' : 'Claro'}
+                  {t(isDark ? m.dark : m.light)}
                 </button>
               ))}
             </div>
           </Row>
 
-          <Row label="Tamanho da letra" text="Vale para todas as telas." labelId="cfg-letra">
+          <Row label={t(m.fontSize)} text={t(m.fontSizeText)} labelId="cfg-letra">
             <div className={st.stepper} role="group" aria-labelledby="cfg-letra">
               <Button
                 variant="secondary"
                 className={st.stepBtn}
                 disabled={prefs.fontStep <= 0}
                 onClick={() => updatePrefs({ fontStep: Math.max(0, prefs.fontStep - 1) })}
-                aria-label="Diminuir letra"
+                aria-label={t(m.fontDown)}
               >
                 A−
               </Button>
-              <b aria-live="polite">{FONT_STEP_NAMES[prefs.fontStep] ?? 'Normal'}</b>
+              <b aria-live="polite">{t(FONT_STEP_NAMES[prefs.fontStep] ?? FONT_STEP_NAMES[1])}</b>
               <Button
                 variant="secondary"
                 className={st.stepBtn}
                 disabled={prefs.fontStep >= maxStep}
                 onClick={() => updatePrefs({ fontStep: Math.min(maxStep, prefs.fontStep + 1) })}
-                aria-label="Aumentar letra"
+                aria-label={t(m.fontUp)}
               >
                 A+
               </Button>
@@ -149,7 +155,7 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
           </Row>
 
           <div className={st.block}>
-            <strong id="cfg-tipo">Tipo de letra</strong>
+            <strong id="cfg-tipo">{t(m.fontType)}</strong>
             <div className={st.choices} role="radiogroup" aria-labelledby="cfg-tipo" onKeyDown={onRadioKeys}>
               {[false, true].map((readable) => (
                 <button
@@ -161,16 +167,16 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
                   className={`${st.choice} ${prefs.readable === readable ? st.choiceOn : ''}`}
                   onClick={() => updatePrefs({ readable })}
                 >
-                  <strong className={readable ? st.lexend : ''}>{readable ? 'Aa Mais fácil de ler' : 'Padrão'}</strong>
-                  <span>{readable ? 'Letras mais abertas (Lexend). Ajuda quem tem dislexia.' : 'Manrope, a letra do Paggo.'}</span>
+                  <strong className={readable ? st.lexend : ''}>{t(readable ? m.fontReadable : m.fontDefault)}</strong>
+                  <span>{t(readable ? m.fontReadableText : m.fontDefaultText)}</span>
                 </button>
               ))}
             </div>
           </div>
 
           <div className={st.block}>
-            <strong id="cfg-cores">Cores dos gráficos</strong>
-            <span className={st.blockText}>Para quem tem dificuldade de ver algumas cores.</span>
+            <strong id="cfg-cores">{t(m.colors)}</strong>
+            <span className={st.blockText}>{t(m.colorsText)}</span>
             <div className={`${st.choices} ${st.palettes}`} role="radiogroup" aria-labelledby="cfg-cores" onKeyDown={onRadioKeys}>
               {PALETTE_OPTIONS.map((p) => (
                 <button
@@ -187,12 +193,22 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
                       <i key={c} style={{ background: c }} />
                     ))}
                   </span>
-                  <strong>{p.name}</strong>
-                  <span>{p.hint}</span>
+                  <strong>{t(p.name)}</strong>
+                  <span>{t(p.hint)}</span>
                 </button>
               ))}
             </div>
           </div>
+
+          <Row label={t(m.language)} text={lang === 'en' ? t(m.languageText) : undefined} labelId="cfg-idioma">
+            <SelectMenu
+              label={t(m.language)}
+              hideLabel
+              value={lang}
+              options={LANGUAGES.map((l) => ({ id: l.id, label: l.name }))}
+              onChange={setLang}
+            />
+          </Row>
         </motion.section>
 
         <div className={st.column}>
@@ -201,19 +217,19 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
             <CardHead
               id="cfg-dinheiro"
               icon={<LuWallet size={18} />}
-              title="Meu dinheiro"
-              text="Usado no saldo, nos limites e no plano da IA."
+              title={t(m.money)}
+              text={t(m.moneyText)}
             />
-            <Row label="Renda principal" text="Salário, aposentadoria ou pensão.">
+            <Row label={t(m.salary)} text={t(m.salaryText)}>
               <b className={st.money}>{brl(profile?.salary ?? 0)}</b>
-              <Button variant="secondary" onClick={() => setDialog('income')} aria-label="Alterar a renda principal">
-                Alterar
+              <Button variant="secondary" onClick={() => setDialog('income')} aria-label={t(m.changeSalary)}>
+                {t(m.change)}
               </Button>
             </Row>
-            <Row label="Extras" text="Bicos e outras entradas.">
+            <Row label={t(m.extra)} text={t(m.extraText)}>
               <b className={st.money}>{brl(profile?.extraIncome ?? 0)}</b>
-              <Button variant="secondary" onClick={() => setDialog('income')} aria-label="Alterar os extras">
-                Alterar
+              <Button variant="secondary" onClick={() => setDialog('income')} aria-label={t(m.changeExtra)}>
+                {t(m.change)}
               </Button>
             </Row>
           </motion.section>
@@ -221,14 +237,14 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
           {/* Avisos */}
           {!demo && (
             <motion.section {...fade(3)} className={st.card} aria-labelledby="cfg-avisos">
-              <CardHead id="cfg-avisos" icon={<LuBell size={18} />} title="Avisos" text="Para não esquecer nenhum boleto." />
+              <CardHead id="cfg-avisos" icon={<LuBell size={18} />} title={t(m.alerts)} text={t(m.alertsText)} />
               <Row
-                label="Lembretes no WhatsApp"
-                text={user?.hasPhone ? `Ligados no número ${user.phoneMasked ?? ''}.` : 'Um dia antes de cada vencimento.'}
+                label={t(m.whatsapp)}
+                text={user?.hasPhone ? t(m.whatsappOnText, { phone: user.phoneMasked ?? '' }) : t(m.whatsappOffText)}
               >
-                <span className={`${st.status} ${user?.hasPhone ? st.statusOn : ''}`}>{user?.hasPhone ? 'Ligado' : 'Desligado'}</span>
+                <span className={`${st.status} ${user?.hasPhone ? st.statusOn : ''}`}>{t(user?.hasPhone ? m.on : m.off)}</span>
                 <Button variant="secondary" onClick={() => setDialog('whatsapp')}>
-                  {user?.hasPhone ? 'Trocar' : 'Ligar'}
+                  {t(user?.hasPhone ? m.swap : m.turnOn)}
                 </Button>
               </Row>
             </motion.section>
@@ -236,19 +252,19 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
 
           {/* Conta e segurança */}
           <motion.section {...fade(4)} className={st.card} aria-labelledby="cfg-conta">
-            <CardHead id="cfg-conta" icon={<LuLock size={18} />} title="Conta e segurança" text={user?.email ?? ''} />
-            {!demo && <LinkRow label="Trocar senha" onClick={() => setDialog('password')} />}
-            <LinkRow label="Sair da conta" onClick={logout} />
+            <CardHead id="cfg-conta" icon={<LuLock size={18} />} title={t(m.account)} text={user?.email ?? ''} />
+            {!demo && <LinkRow label={t(m.changePassword)} onClick={() => setDialog('password')} />}
+            <LinkRow label={t(m.logout)} onClick={logout} />
             {!demo && (
-              <LinkRow label="Excluir minha conta" text="Apaga seus dados para sempre." danger onClick={() => setDialog('delete')} />
+              <LinkRow label={t(m.deleteAccount)} text={t(m.deleteAccountText)} danger onClick={() => setDialog('delete')} />
             )}
           </motion.section>
 
           {/* Privacidade */}
           <motion.section {...fade(5)} className={st.card} aria-labelledby="cfg-privacidade">
-            <CardHead id="cfg-privacidade" icon={<LuShield size={18} />} title="Privacidade" text="Seus dados são seus (LGPD)." />
-            <LinkRow label="Termos de Uso" href={legalHref('termos')} />
-            <LinkRow label="Política de Privacidade" href={legalHref('privacidade')} />
+            <CardHead id="cfg-privacidade" icon={<LuShield size={18} />} title={t(m.privacy)} text={t(m.privacyText)} />
+            <LinkRow label={t(commonMsg.termsOfUse)} href={legalHref('termos')} />
+            <LinkRow label={t(commonMsg.privacyPolicy)} href={legalHref('privacidade')} />
           </motion.section>
         </div>
       </div>

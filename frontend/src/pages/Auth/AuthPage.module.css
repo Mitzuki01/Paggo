@@ -815,6 +815,11 @@
   text-decoration: underline;
 }
 
+/* Idioma (#17): linha própria, abaixo de Termos e Privacidade */
+.footerLang {
+  flex-basis: 100%;
+}
+
 /* Desktop: o painel roxo tem a altura da janela e fica parado
    na tela, mesmo quando o texto do formulário aumenta */
 @media (min-width: 901px) {

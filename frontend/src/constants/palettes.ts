@@ -1,4 +1,5 @@
 import type { PaletteId } from '../types/prefs';
+import type { Msg } from '../i18n';
 
 /** Tamanhos de letra (multiplicador de 16px), do menor ao maior. */
 export const FONT_STEPS = [0.875, 1, 1.125, 1.25, 1.375];
@@ -35,12 +36,34 @@ export const SERIES_PALETTES: Record<PaletteId, { light: string[]; dark: string[
 };
 
 /** Paletas dos gráficos, com o nome e para quem servem (tela de Configurações, #12). */
-export const PALETTE_OPTIONS: { id: PaletteId; name: string; hint: string }[] = [
-  { id: 'padrao', name: 'Padrão', hint: 'As cores do Paggo.' },
-  { id: 'protan', name: 'Vermelho/verde', hint: 'Para quem confunde vermelho e verde.' },
-  { id: 'tritan', name: 'Azul/amarelo', hint: 'Para quem confunde azul e amarelo.' },
-  { id: 'contraste', name: 'Alto contraste', hint: 'Preto e cinza, bem marcado.' },
+export const PALETTE_OPTIONS: { id: PaletteId; name: Msg; hint: Msg }[] = [
+  {
+    id: 'padrao',
+    name: { pt: 'Padrão', en: 'Default' },
+    hint: { pt: 'As cores do Paggo.', en: "Paggo's colors." },
+  },
+  {
+    id: 'protan',
+    name: { pt: 'Vermelho/verde', en: 'Red/green' },
+    hint: { pt: 'Para quem confunde vermelho e verde.', en: 'For people who mix up red and green.' },
+  },
+  {
+    id: 'tritan',
+    name: { pt: 'Azul/amarelo', en: 'Blue/yellow' },
+    hint: { pt: 'Para quem confunde azul e amarelo.', en: 'For people who mix up blue and yellow.' },
+  },
+  {
+    id: 'contraste',
+    name: { pt: 'Alto contraste', en: 'High contrast' },
+    hint: { pt: 'Preto e cinza, bem marcado.', en: 'Black and gray, clearly marked.' },
+  },
 ];
 
 /** Nome de cada tamanho de letra (posição em FONT_STEPS). */
-export const FONT_STEP_NAMES = ['Pequena', 'Normal', 'Grande', 'Muito grande', 'Máxima'];
+export const FONT_STEP_NAMES: Msg[] = [
+  { pt: 'Pequena', en: 'Small' },
+  { pt: 'Normal', en: 'Normal' },
+  { pt: 'Grande', en: 'Large' },
+  { pt: 'Muito grande', en: 'Very large' },
+  { pt: 'Máxima', en: 'Largest' },
+];

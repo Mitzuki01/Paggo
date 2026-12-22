@@ -5,11 +5,14 @@ import '@fontsource-variable/lexend'
 import './index.css'
 import { App } from './App.tsx'
 import { removeLegacyKeys, removeStoredPersonalData } from './services/storage'
+import { initLang } from './i18n'
 
 // Apaga as chaves com o nome antigo (consumiq_*) que ficaram no navegador de quem testou antes.
 removeLegacyKeys()
 // Apaga CPF e data de nascimento que versões antigas guardavam no navegador (#36).
 removeStoredPersonalData()
+// Marca o idioma escolhido no <html lang> (#17).
+initLang()
 
 // As telas internas são baixadas sob demanda (#37). Depois de um deploy novo, os arquivos da versão
 // antiga deixam de existir: quem estava com o app aberto recarrega UMA vez para pegar a versão nova,

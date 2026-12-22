@@ -6,6 +6,9 @@ import photo from '../../../assets/images/login-cofrinho.jpg';
 import styles from '../AuthPage.module.css';
 import s from '../SignupPage.module.css';
 import { STEP_NAMES, type Step } from './signupTypes';
+import { useT } from '../../../i18n';
+import { Rich } from '../../../i18n/Rich';
+import { loginMsg, signupMsg as m } from '../../../i18n/messages/auth';
 
 /** Painel roxo da esquerda do cadastro: título, etapas (1 e 2), foto do cofrinho e selos. */
 export function SignupHero({
@@ -17,6 +20,7 @@ export function SignupHero({
   prefs: Prefs;
   onPrefsChange: (next: Partial<Prefs>) => void;
 }) {
+  const t = useT();
   return (
     <aside className={styles.hero}>
       <div className={styles.heroTop}>
@@ -26,14 +30,14 @@ export function SignupHero({
 
       <div className={styles.heroCopy}>
         <h1 className={styles.heroTitle}>
-          Sua conta em
+          {t(m.heroLine1)}
           <br />
-          <span className={styles.heroTitleAccent}>2 passos simples.</span>
+          <span className={styles.heroTitleAccent}>{t(m.heroLine2)}</span>
         </h1>
-        <p className={styles.heroText}>Leva só 1 minuto. Depois, o Paggo monta com você um plano para o seu dinheiro.</p>
+        <p className={styles.heroText}>{t(m.heroText)}</p>
       </div>
 
-      <ol className={s.steps} aria-label="Etapas do cadastro">
+      <ol className={s.steps} aria-label={t(m.stepsLabel)}>
         {([1, 2] as Step[]).map((n) => {
           const state = n < step ? 'done' : n === step ? 'current' : 'todo';
           return (
@@ -44,8 +48,8 @@ export function SignupHero({
             >
               <b aria-hidden="true">{state === 'done' ? <LuCheck size={16} strokeWidth={3} /> : n}</b>
               <span>
-                {STEP_NAMES[n]}
-                <span className="sr-only">{state === 'done' ? ' (concluído)' : state === 'current' ? ' (passo atual)' : ''}</span>
+                {t(STEP_NAMES[n])}
+                <span className="sr-only">{state === 'done' ? t(m.stepDone) : state === 'current' ? t(m.stepCurrent) : ''}</span>
               </span>
             </li>
           );
@@ -57,14 +61,14 @@ export function SignupHero({
           <div className={`${styles.photo} ${s.photo}`}>
             <img src={photo} alt="" className={styles.photoImg} />
             <div className={`${styles.floatCard} ${s.cardDone}`}>
-              <span className={styles.cardLabel}>Conta criada</span>
+              <span className={styles.cardLabel}>{t(m.cardCreated)}</span>
               <strong className={s.cardStrong}>
-                <span className={s.cardCheck}>✓</span>Tudo certo!
+                <span className={s.cardCheck}>✓</span>{t(m.cardAllSet)}
               </strong>
             </div>
             <div className={`${styles.floatCard} ${s.cardPlan}`}>
-              <span className={styles.cardLabel}>Seu plano</span>
-              <strong className={s.cardStrong}>Pronto em 1 min</strong>
+              <span className={styles.cardLabel}>{t(m.cardPlan)}</span>
+              <strong className={s.cardStrong}>{t(m.cardPlanReady)}</strong>
             </div>
           </div>
         </div>
@@ -72,10 +76,10 @@ export function SignupHero({
 
       <ul className={styles.heroBadges}>
         <li>
-          <span aria-hidden="true">🔒</span> <strong>Dados protegidos</strong> pela LGPD
+          <span aria-hidden="true">🔒</span> <Rich msg={loginMsg.badgeData} tags={{ b: (x) => <strong>{x}</strong> }} />
         </li>
         <li>
-          <span aria-hidden="true">✅</span> <strong>Só maiores</strong> de 18 anos
+          <span aria-hidden="true">✅</span> <Rich msg={m.badgeAdults} tags={{ b: (x) => <strong>{x}</strong> }} />
         </li>
       </ul>
     </aside>

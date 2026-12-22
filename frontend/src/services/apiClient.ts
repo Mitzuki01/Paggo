@@ -1,4 +1,6 @@
 import { STORAGE_KEYS, readText, removeItem, writeText } from './storage';
+import { getLang, tr } from '../i18n';
+import { systemMsg } from '../i18n/messages/system';
 
 const rawBaseUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
 export const API_BASE_URL = rawBaseUrl ? rawBaseUrl.replace(/\/+$/, '') : '/api';
@@ -14,7 +16,7 @@ export class ApiError extends Error {
 }
 
 export class ApiUnavailableError extends Error {
-  constructor(message = 'Servidor indisponível no momento.') {
+  constructor(message = tr(systemMsg.serverDown)) {
     super(message);
     this.name = 'ApiUnavailableError';
   }
@@ -83,6 +85,8 @@ export async function apiRequest<T>(
         'Content-Type': 'application/json',
         // Diz ao servidor que é o app web: ele responde com cookie e aceita mudanças vindas do cookie
         'X-Paggo-Client': 'web',
+        // Idioma escolhido no app (#17): a API pode responder as mensagens nele
+        'Accept-Language': getLang() === 'en' ? 'en' : 'pt-BR',
         ...headers,
       },
     });
@@ -101,7 +105,7 @@ export async function apiRequest<T>(
   if (!response.ok) {
     const message =
       (data && typeof data.error === 'string' && data.error) ||
-      `Erro na requisição (${response.status}).`;
+      tr(systemMsg.requestError, { status: response.status });
     throw new ApiError(response.status, message);
   }
 

@@ -4,6 +4,9 @@ import { legalHref } from '../../Legal/legalRoute';
 import styles from '../AuthPage.module.css';
 import s from '../SignupPage.module.css';
 import type { FieldName, SignupFieldKit } from './signupTypes';
+import { useT } from '../../../i18n';
+import { Rich } from '../../../i18n/Rich';
+import { signupMsg as m } from '../../../i18n/messages/auth';
 
 /** Passo 2 do cadastro: nome completo, CPF, data de nascimento e o aceite dos termos. */
 export function AboutFields({
@@ -35,11 +38,12 @@ export function AboutFields({
   kit: SignupFieldKit;
 }) {
   const { touch, showError, boxState, renderError, describedBy } = kit;
+  const t = useT();
   return (
     <>
       {/* Nome completo */}
       <div className={styles.field}>
-        <label htmlFor="signup-name">Nome completo</label>
+        <label htmlFor="signup-name">{t(m.nameLabel)}</label>
         <div className={`${styles.inputBox} ${boxState('name', name)}`}>
           <LuUser size={20} aria-hidden="true" />
           <input
@@ -47,7 +51,7 @@ export function AboutFields({
             type="text"
             autoComplete="name"
             autoCapitalize="words"
-            placeholder="Como está no seu documento"
+            placeholder={t(m.namePlaceholder)}
             value={name}
             onChange={(e) => setName(e.target.value)}
             onBlur={() => name && touch('name')}
@@ -58,7 +62,7 @@ export function AboutFields({
         {renderError('name') ?? (
           <span id={describedBy('name')} className={s.hint}>
             <LuInfo size={15} aria-hidden="true" />
-            Nome e sobrenome, como no documento. Vamos te chamar pelo primeiro nome.
+            {t(m.nameHint)}
           </span>
         )}
       </div>
@@ -66,7 +70,7 @@ export function AboutFields({
       <div className={s.row2}>
         {/* CPF */}
         <div className={styles.field}>
-          <label htmlFor="signup-cpf">CPF</label>
+          <label htmlFor="signup-cpf">{t(m.cpfLabel)}</label>
           <div className={`${styles.inputBox} ${boxState('cpf', cpf)}`}>
             <LuIdCard size={20} aria-hidden="true" />
             <input
@@ -92,21 +96,21 @@ export function AboutFields({
               <>
                 {' '}
                 <button type="button" className={styles.linkBtn} onClick={() => onGoToLogin()}>
-                  Quer entrar?
+                  {t(m.cpfTakenLogin)}
                 </button>
               </>
             ),
           ) ?? (
             <span id={describedBy('cpf')} className={s.hint}>
               <LuShield size={15} aria-hidden="true" />
-              Confirma que a conta é sua. Fica guardado em segurança. Só você vê.
+              {t(m.cpfHint)}
             </span>
           )}
         </div>
 
         {/* Data de nascimento */}
         <div className={styles.field}>
-          <label htmlFor="signup-birth">Data de nascimento</label>
+          <label htmlFor="signup-birth">{t(m.birthLabel)}</label>
           <div className={`${styles.inputBox} ${boxState('birth', birth)}`}>
             <LuCalendar size={20} aria-hidden="true" />
             <input
@@ -114,7 +118,7 @@ export function AboutFields({
               type="text"
               inputMode="numeric"
               autoComplete="bday"
-              placeholder="dd/mm/aaaa"
+              placeholder={t(m.birthPlaceholder)}
               maxLength={10}
               value={birth}
               onChange={(e) => setBirth(maskDate(e.target.value))}
@@ -125,7 +129,8 @@ export function AboutFields({
           </div>
           {renderError('birth') ?? (
             <span id={describedBy('birth')} className={s.hint}>
-              <LuInfo size={15} aria-hidden="true" />O Paggo é só para maiores de 18 anos.
+              <LuInfo size={15} aria-hidden="true" />
+              {t(m.birthHint)}
             </span>
           )}
         </div>
@@ -149,15 +154,13 @@ export function AboutFields({
             <LuCheck size={16} strokeWidth={3} />
           </span>
           <span>
-            Li e aceito os{' '}
-            <a href={legalHref('termos')}>
-              Termos de Uso
-            </a>{' '}
-            e a{' '}
-            <a href={legalHref('privacidade')}>
-              Política de Privacidade
-            </a>{' '}
-            do Paggo.
+            <Rich
+              msg={m.terms}
+              tags={{
+                terms: (x) => <a href={legalHref('termos')}>{x}</a>,
+                privacy: (x) => <a href={legalHref('privacidade')}>{x}</a>,
+              }}
+            />
           </span>
         </label>
         {renderError('terms')}

@@ -2,6 +2,8 @@ import React from 'react';
 import { LuContrast, LuMoon } from 'react-icons/lu';
 import { FONT_STEPS } from '../../constants/palettes';
 import type { Prefs } from '../../types/prefs';
+import { useT } from '../../i18n';
+import { commonMsg as c } from '../../i18n/messages/common';
 import styles from './AuthPage.module.css';
 
 /** Logo do Google (cores oficiais), usada nos botões "Entrar/Cadastrar com Google". */
@@ -21,19 +23,21 @@ export const AccessibilityBar: React.FC<{
   variant: 'page' | 'hero' | 'inline';
   prefs: Prefs;
   onChange: (next: Partial<Prefs>) => void;
-}> = ({ variant, prefs, onChange }) => (
+}> = ({ variant, prefs, onChange }) => {
+  const t = useT();
+  return (
   <div
     className={`${styles.a11yBar} ${variant === 'hero' ? styles.a11yHero : variant === 'page' ? styles.a11yPage : ''}`}
     role="toolbar"
-    aria-label="Acessibilidade"
+    aria-label={t(c.a11yToolbar)}
   >
     <button
       type="button"
       className={styles.a11yBtn}
       onClick={() => onChange({ fontStep: Math.max(0, prefs.fontStep - 1) })}
       disabled={prefs.fontStep === 0}
-      aria-label="Diminuir tamanho do texto"
-      title="Diminuir texto"
+      aria-label={t(c.fontDown)}
+      title={t(c.fontDownTitle)}
     >
       A−
     </button>
@@ -42,8 +46,8 @@ export const AccessibilityBar: React.FC<{
       className={styles.a11yBtn}
       onClick={() => onChange({ fontStep: Math.min(FONT_STEPS.length - 1, prefs.fontStep + 1) })}
       disabled={prefs.fontStep === FONT_STEPS.length - 1}
-      aria-label="Aumentar tamanho do texto"
-      title="Aumentar texto"
+      aria-label={t(c.fontUp)}
+      title={t(c.fontUpTitle)}
     >
       A+
     </button>
@@ -52,8 +56,8 @@ export const AccessibilityBar: React.FC<{
       className={`${styles.a11yBtn} ${prefs.contrast ? styles.a11yOn : ''}`}
       onClick={() => onChange({ contrast: !prefs.contrast })}
       aria-pressed={prefs.contrast}
-      aria-label="Alto contraste"
-      title="Alto contraste"
+      aria-label={t(c.contrast)}
+      title={t(c.contrast)}
     >
       <LuContrast size={18} />
     </button>
@@ -62,11 +66,12 @@ export const AccessibilityBar: React.FC<{
       className={`${styles.a11yBtn} ${styles.a11yTheme} ${prefs.dark ? styles.a11yThemeOn : ''}`}
       onClick={() => onChange({ dark: !prefs.dark })}
       aria-pressed={prefs.dark}
-      aria-label="Modo escuro"
-      title="Modo escuro"
+      aria-label={t(c.darkMode)}
+      title={t(c.darkMode)}
     >
       <LuMoon size={17} />
-      <span className={styles.a11yThemeLabel}>{prefs.dark ? 'Escuro ativo' : 'Escuro'}</span>
+      <span className={styles.a11yThemeLabel}>{t(prefs.dark ? c.darkOn : c.dark)}</span>
     </button>
   </div>
-);
+  );
+};

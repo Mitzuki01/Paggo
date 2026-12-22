@@ -23,6 +23,11 @@ import { STEP_NAMES, type FieldName, type SignupFieldKit, type Step } from './co
 import { SignupHero } from './components/SignupHero';
 import { PasswordFields } from './components/PasswordFields';
 import { AboutFields } from './components/AboutFields';
+import { useT } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
+import { LanguageLinks } from '../../components/ui/LanguageLinks';
+import { commonMsg as c } from '../../i18n/messages/common';
+import { loginMsg, signupMsg as m, validationMsg as v } from '../../i18n/messages/auth';
 
 
 interface SignupPageProps {
@@ -43,6 +48,7 @@ interface SignupPageProps {
  */
 export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, onGoToLogin, googleProfile }) => {
   const { register, loginWithGoogle } = useAuth();
+  const t = useT();
 
   const [step, setStep] = useState<Step>(googleProfile ? 2 : 1);
   const [google, setGoogle] = useState<GoogleProfile | null>(googleProfile ?? null);
@@ -86,20 +92,20 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
 
   const errors: Record<FieldName, string | null> = {
     email: !cleanEmail
-      ? 'Digite seu e-mail.'
+      ? t(v.emailEmpty)
       : !isValidEmail(cleanEmail)
-        ? 'Digite um e-mail válido, por exemplo: nome@email.com.'
+        ? t(v.emailInvalid)
         : (serverError.email ?? null),
     password: !password
-      ? 'Crie uma senha.'
+      ? t(v.passwordEmpty)
       : !isPasswordValid(password)
-        ? 'A senha precisa ter 8 caracteres ou mais, com letra e número.'
+        ? t(v.passwordWeak)
         : null,
-    confirm: !confirm ? 'Repita a senha.' : confirm !== password ? 'As senhas não são iguais.' : null,
+    confirm: !confirm ? t(v.confirmEmpty) : confirm !== password ? t(v.confirmDiff) : null,
     name: validateFullName(name),
     cpf: validateCpf(cpf) ?? serverError.cpf ?? null,
     birth: validateBirthDate(birth),
-    terms: terms ? null : 'Para criar a conta, você precisa aceitar os termos.',
+    terms: terms ? null : t(v.termsMissing),
   };
 
   const STEP_FIELDS: Record<Step, FieldName[]> = {
@@ -184,7 +190,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
     } catch (err) {
       setAlert({
         type: 'error',
-        text: err instanceof Error ? err.message : 'Não foi possível criar sua conta agora.',
+        text: err instanceof Error ? err.message : t(m.createFailed),
       });
     } finally {
       setSubmitting(false);
@@ -232,7 +238,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
         <div className={`${styles.formWrap} ${s.formWrap}`}>
           <div className={s.progress}>
             <span className={s.progressLabel}>
-              Passo <b>{step} de 2</b> · {STEP_NAMES[step]}
+              <Rich msg={m.progress} vars={{ step, name: t(STEP_NAMES[step]) }} tags={{ b: (x) => <b>{x}</b> }} />
             </span>
             <div className={s.bars} aria-hidden="true">
               <i className={s.barOn} />
@@ -241,12 +247,10 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
           </div>
 
           <h2 className={styles.title} ref={titleRef} tabIndex={-1}>
-            {step === 1 ? 'Crie sua conta grátis' : 'Agora, conte um pouco sobre você'}
+            {t(step === 1 ? m.title1 : m.title2)}
           </h2>
           <p className={styles.subtitle}>
-            {step === 1
-              ? 'Use o Google ou seu e-mail. É com eles que você vai entrar no Paggo.'
-              : 'Esses dados deixam sua conta segura. Só você vê.'}
+            {t(step === 1 ? m.subtitle1 : m.subtitle2)}
           </p>
 
           {alert && (
@@ -269,17 +273,17 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
                 aria-busy={googleLoading}
               >
                 {googleLoading ? <LuLoader className={styles.spin} size={20} /> : <GoogleIcon />}
-                Cadastrar com Google
+                {t(m.google)}
               </button>
 
               <div className={styles.divider}>
-                <span>ou crie com seu e-mail</span>
+                <span>{t(m.orEmail)}</span>
               </div>
 
               <form onSubmit={handleStep1} noValidate className={styles.form}>
                 {/* E-mail */}
                 <div className={styles.field}>
-                  <label htmlFor="signup-email">E-mail</label>
+                  <label htmlFor="signup-email">{t(loginMsg.email)}</label>
                   <div className={`${styles.inputBox} ${boxState('email', email)}`}>
                     <LuMail size={20} aria-hidden="true" />
                     <input
@@ -287,7 +291,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
                       type="email"
                       inputMode="email"
                       autoComplete="email"
-                      placeholder="seu.nome@email.com"
+                      placeholder={t(loginMsg.emailPlaceholder)}
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value);
@@ -304,14 +308,14 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
                       <>
                         {' '}
                         <button type="button" className={styles.linkBtn} onClick={() => onGoToLogin(cleanEmail)}>
-                          Entrar com ele
+                          {t(m.emailTakenLogin)}
                         </button>
                       </>
                     ),
                   ) ?? (
                     <span id={describedBy('email')} className={s.hint}>
                       <LuInfo size={15} aria-hidden="true" />
-                      Você vai usar esse e-mail para entrar e receber avisos importantes.
+                      {t(m.emailHint)}
                     </span>
                   )}
                 </div>
@@ -330,14 +334,14 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
 
                 <button type="submit" className={styles.submitBtn} disabled={submitting}>
                   {submitting ? <LuLoader className={styles.spin} size={20} /> : null}
-                  Continuar <LuArrowRight size={20} aria-hidden="true" />
+                  {t(m.continue)} <LuArrowRight size={20} aria-hidden="true" />
                 </button>
               </form>
 
               <p className={styles.switchText}>
-                Já tem conta?{' '}
+                {t(m.haveAccount)}{' '}
                 <button type="button" className={styles.linkBtn} onClick={() => onGoToLogin()}>
-                  Entrar
+                  {t(m.login)}
                 </button>
               </p>
             </>
@@ -347,7 +351,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
                 <div className={s.googleChip}>
                   <GoogleIcon />
                   <span>
-                    Conta Google: <b>{google.email}</b>
+                    <Rich msg={m.googleAccount} vars={{ email: google.email }} tags={{ b: (x) => <b>{x}</b> }} />
                   </span>
                 </div>
               )}
@@ -369,11 +373,11 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
 
               <div className={s.buttons}>
                 <button type="button" className={s.backBtn} onClick={handleBack}>
-                  <LuArrowLeft size={18} aria-hidden="true" /> Voltar
+                  <LuArrowLeft size={18} aria-hidden="true" /> {t(m.back)}
                 </button>
                 <button type="submit" className={`${styles.submitBtn} ${s.createBtn}`} disabled={submitting}>
                   {submitting ? <LuLoader className={styles.spin} size={20} /> : null}
-                  Criar minha conta <LuArrowRight size={20} aria-hidden="true" />
+                  {t(m.create)} <LuArrowRight size={20} aria-hidden="true" />
                 </button>
               </div>
             </form>
@@ -382,11 +386,12 @@ export const SignupPage: React.FC<SignupPageProps> = ({ prefs, onPrefsChange, on
 
         <footer className={styles.footer}>
           <LuShield size={15} aria-hidden="true" />
-          <span>Conexão segura</span>
+          <span>{t(c.secure)}</span>
           <span aria-hidden="true">·</span>
-          <a href={legalHref('termos')}>Termos</a>
+          <a href={legalHref('termos')}>{t(c.terms)}</a>
           <span aria-hidden="true">·</span>
-          <a href={legalHref('privacidade')}>Privacidade</a>
+          <a href={legalHref('privacidade')}>{t(c.privacy)}</a>
+          <LanguageLinks className={styles.footerLang} />
         </footer>
       </main>
     </div>

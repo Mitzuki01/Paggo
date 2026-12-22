@@ -1,10 +1,14 @@
+import { useT, type Msg } from '../../i18n';
+import { commonMsg } from '../../i18n/messages/common';
+
 export interface LoadingScreenProps {
   /** Texto mostrado no centro da tela. */
-  message?: string;
+  message?: Msg;
 }
 
 /** Tela cheia de "carregando", usada enquanto o app descobre quem está logado. */
-export function LoadingScreen({ message = 'Carregando Paggo...' }: LoadingScreenProps) {
+export function LoadingScreen({ message = commonMsg.loading }: LoadingScreenProps) {
+  const t = useT();
   return (
     <div
       role="status"
@@ -20,7 +24,7 @@ export function LoadingScreen({ message = 'Carregando Paggo...' }: LoadingScreen
         fontWeight: 600,
       }}
     >
-      {message}
+      {t(message)}
     </div>
   );
 }
