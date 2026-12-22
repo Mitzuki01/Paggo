@@ -172,12 +172,27 @@
   color: var(--link);
 }
 
+/* Linha de cima: nome à esquerda e selo à direita. Quando os dois não cabem (letra grande no celular),
+   o selo desce para baixo do nome, em vez de a coluna do nome sumir e o valor ficar por baixo dele (#57) */
+.limitTop {
+  grid-column: 2 / 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3em 1em;
+  min-width: 0;
+}
+
 .limitName {
+  /* Divide a linha com o selo enquanto couber a menor parte do texto ("Alimentação", "R$ 466,00 de");
+     o valor quebra em duas linhas antes de o selo descer */
+  flex: 1 1 0%;
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0 0.6em;
-  min-width: 0;
+  min-width: min-content;
 }
 
 .limitName b {
@@ -194,9 +209,17 @@
   color: var(--text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* "R$ 500" nunca quebra no meio */
+.amount {
+  white-space: nowrap;
 }
 
 .limitPct {
+  /* Pode encolher até o tamanho do selo: aí o percentual desce (só com a letra muito grande) */
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -571,6 +594,10 @@
     padding: 0.75em 0.3em;
   }
 
+  .limitTop {
+    column-gap: 0.65em;
+  }
+
   .limitIcon {
     width: 2.4em;
     height: 2.4em;
@@ -580,12 +607,14 @@
     flex-direction: column;
   }
 
+  /* Cabe numa linha quando dá; com a letra grande quebra entre "R$ 466,00" e "de R$ 500" (#57) */
   .limitName > span {
-    white-space: nowrap;
     font-size: 0.82em;
   }
 
   .limitPct {
+    flex-wrap: wrap;
+    row-gap: 0.2em;
     padding-right: 0;
     font-size: 1em;
   }
