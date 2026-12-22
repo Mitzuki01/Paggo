@@ -285,6 +285,8 @@
 
 .seg {
   display: flex;
+  /* Com a letra no máximo os botões não cabem numa linha: a fileira quebra em vez de passar da tela (#52) */
+  flex-wrap: wrap;
   padding: 0.25em;
   gap: 0.15em;
   border-radius: 0.8em;
@@ -293,7 +295,8 @@
 
 .seg button {
   flex: 1;
-  min-width: 0;
+  /* Nunca menor que o próprio texto (antes o texto vazava do botão e alargava a página, #52) */
+  min-width: max-content;
   padding: 0.5em 0.9em;
   border: none;
   border-radius: 0.6em;

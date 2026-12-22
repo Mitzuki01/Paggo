@@ -546,6 +546,8 @@
 
   .cta {
     width: 100%;
+    /* Com a letra no máximo "Pedir plano à IA" desce para a linha de baixo em vez de passar da tela (#52) */
+    flex-wrap: wrap;
   }
 
   .btnPrimary,
