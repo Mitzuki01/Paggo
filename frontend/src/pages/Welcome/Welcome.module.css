@@ -135,8 +135,10 @@ main {
   top: 0;
   z-index: 10;
   display: flex;
+  /* Letra grande em tela estreita (#65): os botões descem para a linha de baixo em vez de sair da tela */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1.5em;
+  gap: 0.6em 1.5em;
   padding: 0.9em clamp(1.25em, 4.5vw, 4em);
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(10px);
@@ -168,9 +170,11 @@ main {
 }
 
 .topActions {
-  margin-left: auto;
+  flex: 1 1 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.75em;
 }
 
@@ -556,7 +560,8 @@ main {
 /* ---------- Funcionalidades ---------- */
 .features {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+  /* min(100%, …): com a letra máxima num celular estreito, o cartão cabe na tela (#65) */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16em), 1fr));
   gap: 1em;
   margin: 0;
   padding: 0;
@@ -1214,6 +1219,20 @@ main {
 @media (max-width: 380px) {
   .miniGrid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Logo + Entrar + Criar conta cabem em uma linha com a letra normal (com a letra grande, descem; #65) */
+  .top {
+    padding-inline: 0.85em;
+  }
+
+  .topActions {
+    gap: 0.4em;
+  }
+
+  .btnLogin,
+  .btnTop {
+    padding: 0 0.7em;
   }
 }
 
