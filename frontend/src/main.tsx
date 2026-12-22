@@ -4,10 +4,12 @@ import '@fontsource-variable/manrope'
 import '@fontsource-variable/lexend'
 import './index.css'
 import { App } from './App.tsx'
-import { removeLegacyKeys } from './services/storage'
+import { removeLegacyKeys, removeStoredPersonalData } from './services/storage'
 
 // Apaga as chaves com o nome antigo (consumiq_*) que ficaram no navegador de quem testou antes.
 removeLegacyKeys()
+// Apaga CPF e data de nascimento que versões antigas guardavam no navegador (#36).
+removeStoredPersonalData()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

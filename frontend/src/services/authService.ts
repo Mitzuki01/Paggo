@@ -13,9 +13,13 @@ import { STORAGE_KEYS, clearSensitiveLocalData, readJson, removeItem, writeJson 
 
 /**
  * Camada de autenticação e perfil do Paggo.
- * Usa a API Node.js + PostgreSQL quando disponível e mantém fallback em localStorage
- * caso o protótipo seja aberto sem servidor rodando.
+ * Entrar e criar conta exigem o servidor (API Node.js + PostgreSQL): sem ele, a tela mostra
+ * "Sem conexão" e ninguém entra (#30). A única conta que abre sem servidor é a demonstração.
+ * O navegador guarda só um cache das contas que já entraram (sem CPF nem data de nascimento, #36).
  */
+
+/** Mensagem de login/cadastro quando o servidor não responde. */
+export const OFFLINE_MESSAGE = 'Sem conexão. Tente de novo em instantes.';
 
 const sameEmail = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -49,7 +53,7 @@ export function writeActiveUser(user: AuthUser | null) {
 
 export const hasBackendToken = (): boolean => Boolean(readAuthToken());
 
-// ---------- Contas cadastradas (fallback local) ----------
+// ---------- Cache das contas que já entraram pela API ----------
 
 export const readAccounts = (): AuthUser[] => readJson<AuthUser[]>(STORAGE_KEYS.accounts, []);
 
@@ -63,26 +67,6 @@ function cacheAccount(user: AuthUser) {
 
 export const findAccountByEmail = (email: string) => readAccounts().find((acc) => sameEmail(acc.email, email));
 
-
-export function createAccount(name: string, email: string, details?: SignupDetails): AuthUser {
-  const newUser: AuthUser = {
-    id: `usr_${Date.now()}`,
-    name,
-    email,
-    isConfigured: false,
-    ...(details ?? {}),
-    profile: {
-      salary: 0,
-      extraIncome: 0,
-      fixedBills: [],
-      subscriptions: [],
-      categoryBudgets: [],
-      piggyBanks: [],
-    },
-  };
-  writeAccounts([...readAccounts().filter((a) => a.email !== email), newUser]);
-  return newUser;
-}
 
 export function saveProfile(user: AuthUser, profile: UserFinancialProfile): AuthUser {
   const updatedUser: AuthUser = { ...user, isConfigured: true, profile };
@@ -135,11 +119,8 @@ export async function loginRemote(email: string, password: string): Promise<Auth
     if (err instanceof ApiError && (err.status === 400 || err.status === 401)) {
       return null;
     }
-    if (err instanceof ApiUnavailableError) {
-      const found = findAccountByEmail(email);
-      if (found) return found;
-      return null;
-    }
+    // Sem servidor não há como conferir a senha: não entra (antes entrava só com o e-mail, #30).
+    if (err instanceof ApiUnavailableError) throw new ApiUnavailableError(OFFLINE_MESSAGE);
     throw err;
   }
 }
@@ -187,9 +168,8 @@ export async function registerRemote(
     cacheAccount(res.user);
     return res.user;
   } catch (err) {
-    if (err instanceof ApiUnavailableError) {
-      return createAccount(name, email, details);
-    }
+    // Sem servidor não cria conta: antes ela era criada só no navegador, com o CPF em texto puro (#30, #36).
+    if (err instanceof ApiUnavailableError) throw new ApiUnavailableError(OFFLINE_MESSAGE);
     throw err;
   }
 }

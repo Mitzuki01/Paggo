@@ -86,6 +86,25 @@ export function removeLegacyKeys() {
 }
 
 /**
+ * CPF e data de nascimento não podem ficar no navegador (LGPD, #36). Versões antigas guardavam
+ * os dois na conta criada sem servidor; isto apaga o que tiver sobrado. Roda ao abrir o app.
+ */
+export function removeStoredPersonalData() {
+  const strip = (item: unknown): boolean => {
+    if (!item || typeof item !== 'object') return false;
+    const obj = item as Record<string, unknown>;
+    const had = 'cpf' in obj || 'birthDate' in obj;
+    delete obj.cpf;
+    delete obj.birthDate;
+    return had;
+  };
+  const accounts = readJson<unknown>(STORAGE_KEYS.accounts, null);
+  if (Array.isArray(accounts) && accounts.map(strip).some(Boolean)) writeJson(STORAGE_KEYS.accounts, accounts);
+  const active = readJson<unknown>(STORAGE_KEYS.activeUser, null);
+  if (strip(active)) writeJson(STORAGE_KEYS.activeUser, active);
+}
+
+/**
  * Dados sensíveis que NÃO podem sobrar no navegador depois do logout:
  * contas cadastradas localmente (perfis com salário, boletos, metas) e os
  * caches por usuário (transações, rascunho do onboarding). Em computador
