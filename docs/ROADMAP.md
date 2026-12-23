@@ -161,7 +161,7 @@ gantt
   - [x] Implementar middleware com as regras Freemium (Slide 8):
     - **Grátis (R$ 0):** Até 3 limites, 1 cofrinho, 1 plano de IA/mês, 10 perguntas ao assistente.
     - **Premium (R$ 14,90/mês):** Limites ilimitados, IA ilimitada, histórico completo.
-  - [ ] Deploy do Backend (Render / Railway / Fly.io) e Banco de Dados gerenciado. _(render.yaml pronto; pendente de credenciais)_
+  - [x] Deploy do Backend (Render / Railway / Fly.io) e Banco de Dados gerenciado. _(Render: paggo-api no ar, Postgres conectado — health 200)_
   - [x] Configuração de CORS, variáveis de produção e SSL. _(CORS por env com múltiplas origens; SSL vem do Render/Vercel)_
 - **Pessoa 2 (Front-end, Design & Acessibilidade):**
   - [x] Modal/Banner de Upgrade para o Paggo Premium (R$ 14,90/mês). _(trava de cofrinho na aba Metas + aviso de cota da IA no modal do plano e no chat)_
@@ -193,8 +193,8 @@ gantt
 
 #### ☀️ Dia 9 — Ensaio do Pitch, Slides e Entrega Final
 - **Pessoa 1 (Suporte Técnico & Validação):**
-  - [ ] Monitoramento dos logs da aplicação e banco de dados.
-  - [ ] Preparar respostas para perguntas técnicas da banca: arquitetura (React + Node.js + PostgreSQL + Gemini), LGPD e custos de escala.
+  - [x] Monitoramento dos logs da aplicação e banco de dados. _(requestLog por requisição + guia de monitoramento no BANCA.md)_
+  - [x] Preparar respostas para perguntas técnicas da banca: arquitetura (React + Node.js + PostgreSQL + Gemini), LGPD e custos de escala. _(BANCA.md)_
 - **Pessoa 2 (Apresentação & Pitch):**
   - [ ] Ensaio do Pitch de 3 minutos:
     - **Minuto 1: O Problema** (História da Júlia, termos difíceis, planilhas cansativas).

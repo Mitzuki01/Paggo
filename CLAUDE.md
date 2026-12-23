@@ -22,6 +22,8 @@ Carlos (38, metas), Seu Roberto (idoso, boletos e acessibilidade), Ana (MEI), Ma
 - API (`backend/`): Node + Express 5 + Prisma 6 + Zod + JWT. Rotas em `backend/src/routes/`.
 - IA: Gemini via REST em `backend/src/utils/ai.ts`, com respostas locais de reserva sem chave.
 - WhatsApp: Nvoip (`backend/src/utils/nvoip.ts`, `billReminderScheduler.ts`), opcional.
+- CPF: validado na Receita via Serpro (`backend/src/utils/serpro.ts`), opcional —
+  sem credenciais vale o dígito verificador local.
 - Deploy: API + banco no Render (`render.yaml`, pasta `backend`), app na Vercel (`frontend/vercel.json`, Root Directory = `frontend`).
   Alternativa: Oracle Cloud com Docker + Caddy (`docs/DEPLOY_OCI.md`).
 

@@ -14,6 +14,7 @@ import { createAiRouter } from './routes/ai.js';
 import { createMarketRouter } from './routes/market.js';
 import { createRemindersRouter } from './routes/reminders.js';
 import { authRateLimit } from './middleware/rateLimit.js';
+import { requestLog } from './middleware/requestLog.js';
 import { sessionCookieForWeb } from './middleware/sessionCookie.js';
 
 export function createApp(store: UserStore, transactions: TransactionStore = new InMemoryTransactionStore()) {
@@ -31,6 +32,7 @@ export function createApp(store: UserStore, transactions: TransactionStore = new
     }),
   );
   app.use(express.json({ limit: '1mb' }));
+  app.use(requestLog);
 
   app.use('/api', createHealthRouter(store));
   app.use('/api/auth', authRateLimit, sessionCookieForWeb, createAuthRouter(store));

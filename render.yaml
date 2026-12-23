@@ -72,6 +72,11 @@ services:
         sync: false
       - key: NVOIP_TEMPLATE_VERIFY_ID
         sync: false
+      # Serpro (validação de CPF na Receita). Vazio = cadastro usa só o dígito verificador.
+      - key: SERPRO_CONSUMER_KEY
+        sync: false
+      - key: SERPRO_CONSUMER_SECRET
+        sync: false
 
 databases:
   - name: paggo-db

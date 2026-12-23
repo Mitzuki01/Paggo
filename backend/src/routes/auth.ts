@@ -18,6 +18,7 @@ import {
 } from '../utils/jwt.js';
 import { encryptSensitive, hashIdentifier, hashPassword, verifyPassword } from '../utils/lgpd.js';
 import { resetPasswordLink, sendMail, verifyEmailLink } from '../utils/mailer.js';
+import { consultCpf } from '../utils/serpro.js';
 
 /** CPF: 11 dígitos + dígitos verificadores (rejeita 111.111.111-11 e sequências). */
 function isValidCpf(digits: string): boolean {
@@ -169,6 +170,21 @@ export function createAuthRouter(store: UserStore): Router {
           res.status(401).json({ error: 'Sessão de cadastro expirada. Entre com Google de novo.' });
           return;
         }
+      }
+
+      // Validação oficial na Receita via Serpro — a v3 confere CPF + nascimento juntos.
+      // Sem credenciais ou com o Serpro fora, vale o dígito verificador: o cadastro não trava.
+      const serpro = await consultCpf(data.cpf, data.birthDate);
+      if (serpro.status === 'not_found') {
+        res.status(400).json({ error: 'CPF e data de nascimento não conferem na Receita Federal. Confere os dados?' });
+        return;
+      }
+      if (serpro.status === 'irregular') {
+        res.status(400).json({ error: 'Esse CPF está com pendência na Receita Federal.' });
+        return;
+      }
+      if (serpro.status === 'unavailable' && env.serproConsumerKey) {
+        console.warn('[paggo-backend] Serpro indisponível — CPF validado só pelo dígito verificador.');
       }
 
       // E-mail ou CPF já usado: a mesma resposta para os dois casos, sem dizer qual dado já existe

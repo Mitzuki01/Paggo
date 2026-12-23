@@ -32,6 +32,9 @@ export interface EnvConfig {
   nvoipTemplateBillId: string;
   nvoipTemplateSavingId: string;
   nvoipTemplateVerifyId: string;
+  /** Serpro (validação de CPF na Receita): consumer key/secret do contrato. */
+  serproConsumerKey: string;
+  serproConsumerSecret: string;
 }
 
 const DEV_DEFAULTS = {
@@ -65,6 +68,8 @@ const rawSchema = z.object({
   NVOIP_TEMPLATE_BILL_ID: z.string().trim().optional(),
   NVOIP_TEMPLATE_SAVING_ID: z.string().trim().optional(),
   NVOIP_TEMPLATE_VERIFY_ID: z.string().trim().optional(),
+  SERPRO_CONSUMER_KEY: z.string().trim().optional(),
+  SERPRO_CONSUMER_SECRET: z.string().trim().optional(),
 });
 
 /** Segredos que precisam ser explícitos, fortes e únicos em produção. */
@@ -163,6 +168,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
     nvoipTemplateBillId: raw.NVOIP_TEMPLATE_BILL_ID ?? '',
     nvoipTemplateSavingId: raw.NVOIP_TEMPLATE_SAVING_ID ?? '',
     nvoipTemplateVerifyId: raw.NVOIP_TEMPLATE_VERIFY_ID ?? '',
+    serproConsumerKey: raw.SERPRO_CONSUMER_KEY ?? '',
+    serproConsumerSecret: raw.SERPRO_CONSUMER_SECRET ?? '',
   };
 }
 
@@ -196,6 +203,15 @@ if (nvoipKeys.some(Boolean) && !nvoipKeys.every(Boolean)) {
   console.warn(
     '[env] Nvoip parcialmente configurado — lembretes de WhatsApp desligados. ' +
       'Defina NVOIP_CLIENT_ID, NVOIP_CLIENT_SECRET e NVOIP_INSTANCE juntos.',
+  );
+}
+
+// Serpro também: sem as 2 credenciais a validação de CPF fica só no dígito verificador.
+const serproKeys = [loadedEnv.serproConsumerKey, loadedEnv.serproConsumerSecret];
+if (serproKeys.some(Boolean) && !serproKeys.every(Boolean)) {
+  console.warn(
+    '[env] Serpro parcialmente configurado — validação de CPF na Receita desligada. ' +
+      'Defina SERPRO_CONSUMER_KEY e SERPRO_CONSUMER_SECRET juntos.',
   );
 }
 
