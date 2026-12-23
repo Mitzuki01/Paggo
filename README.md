@@ -4,7 +4,7 @@
 
 **App no ar:** https://paggo-roan.vercel.app · **API:** https://paggo-api-15j6.onrender.com
 
-App de finanças pessoais criado para o hackathon (Trilha 05 · Pagamentos & Finanças): dashboard claro, limites por categoria, boletos e assinaturas, cofrinhos com aporte real, plano do mês e assistente com IA — tudo em linguagem simples e acessível.
+App de finanças pessoais criado para o hackathon (Trilha 05 · Pagamentos & Finanças): dashboard claro, limites por categoria, boletos e assinaturas, cofrinhos com aporte real, plano do mês, assistente com IA e lembretes de boletos por e-mail/WhatsApp — tudo em linguagem simples e acessível.
 
 ## Stack
 
@@ -75,6 +75,11 @@ local (localStorage) — útil para demo offline.
 | `GOOGLE_CLIENT_ID` / `ALLOW_GOOGLE_MOCK` | OAuth real / mock |
 | `CORS_ORIGIN` | Origens permitidas (separadas por vírgula) |
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | IA real; sem chave, responde com fallback local |
+| `APP_URL` | URL pública do app — base dos links enviados por e-mail (obrigatória em produção) |
+| `SMTP_URL` / `MAIL_FROM` | Envio de e-mails: verificação, reset de senha e lembretes de boletos (`SMTP_URL` obrigatória em produção) |
+| `NVOIP_CLIENT_ID` / `NVOIP_CLIENT_SECRET` / `NVOIP_INSTANCE` / `NVOIP_TEMPLATE_*_ID` | Lembretes de boletos por WhatsApp — opcional; sem credenciais, os lembretes vão só por e-mail |
+| `ENABLE_DEMO` / `DEMO_PASSWORD` | Conta de demonstração somente leitura (desligada por padrão) |
+| `FIRECRAWL_API_KEY` | Cotações reais de mercado — opcional, há fallback local |
 
 > Os valores dos exemplos são apenas para desenvolvimento — troque tudo em produção.
 
@@ -105,6 +110,7 @@ testes + build do backend (Node LTS, cache de npm, sem banco — os testes usam 
 | `GOOGLE_CLIENT_ID` | O mesmo Client ID do front |
 | `SMTP_URL` | `smtps://usuario:senha@servidor` — obrigatória para verificação de e-mail e reset de senha |
 | `MAIL_FROM` | Remetente, ex.: `Paggo <noreply@seudominio.com>` |
+| `NVOIP_*` | Opcional — lembretes de boletos por WhatsApp (sem elas, só e-mail) |
 
 **Google Cloud Console**: no Client ID, cadastrar `https://paggo-roan.vercel.app`
 em *Origens JavaScript autorizadas* (e `http://localhost:5173` para dev).
