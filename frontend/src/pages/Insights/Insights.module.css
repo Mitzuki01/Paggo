@@ -1,0 +1,507 @@
+/* Aba Insights, versão simples: um resumo grande, cartões claros e letras maiores.
+   As cores vêm das variáveis do HomeLayout e do roxo da marca. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4em;
+  width: 100%;
+  max-width: 62em;
+  margin: 0 auto;
+  padding: 0.6em 0 2em;
+  font-size: 1.05em;
+}
+
+.title {
+  font-size: 2em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  margin-top: 0.25em;
+  color: var(--muted);
+  font-size: 1.1em;
+}
+
+.sectionTitle {
+  margin-bottom: 0.7em;
+  font-size: 1.35em;
+  font-weight: 800;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* ---------- Resumo do mês ---------- */
+.hero {
+  padding: 1.6em 1.7em;
+  border-radius: 1.3em;
+  color: var(--branco);
+  background:
+    radial-gradient(circle at 92% 0%, rgb(var(--pink-500-rgb) / 0.38), transparent 50%),
+    linear-gradient(135deg, var(--violet-900), var(--violet-700) 55%, var(--purple-600));
+}
+
+.heroLabel {
+  font-size: 1.1em;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.heroValue {
+  margin-top: 0.1em;
+  font-size: 2.6em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Duas colunas quando cabe; com letra grande no celular, uma embaixo da outra (sem sobrepor) */
+.heroRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr));
+  gap: 0.8em;
+  margin: 1em 0;
+}
+
+.heroRow > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  padding: 0.8em 1em;
+  border-radius: 1em;
+  background: rgb(var(--branco-rgb) / 0.14);
+}
+
+.heroRow span {
+  font-size: 0.95em;
+  opacity: 0.9;
+}
+
+.heroRow b {
+  font-size: 1.3em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroTip {
+  font-size: 1.05em;
+  font-weight: 600;
+}
+
+/* Cartão roxo em duas colunas: números à esquerda, gráfico à direita */
+.hero {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 1.8em;
+  align-items: stretch;
+}
+
+.heroMain {
+  min-width: 0;
+}
+
+.chartBox {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 1em 1.1em 0.9em;
+  border-radius: 1.1em;
+  background: rgb(var(--branco-rgb) / 0.1);
+}
+
+.chartTitle {
+  font-size: 0.95em;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.chart {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75em;
+  min-height: 9.5em;
+  margin-top: 0.8em;
+}
+
+.chartCol {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35em;
+}
+
+.chartTrack {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35em;
+}
+
+.chartCol i {
+  flex: none;
+  display: block;
+  width: 100%;
+  max-width: 3.4em;
+  border-radius: 0.55em 0.55em 0.2em 0.2em;
+  background: rgb(var(--branco-rgb) / 0.3);
+}
+
+.chartCol em {
+  font-style: normal;
+  font-size: 0.75em;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+.chartCol small {
+  font-size: 0.8em;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.chartNow i {
+  background: var(--branco);
+}
+
+.chartNow em,
+.chartNow small {
+  opacity: 1;
+}
+
+.chartCol i.chartNeg {
+  background: var(--rose-300);
+}
+
+/* ---------- Comparação e onde mais gastou ---------- */
+.duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.9em;
+}
+
+.card.panel {
+  flex-direction: column;
+  /* o .card base usa align-items:flex-start (linha com selo) e vem depois no arquivo;
+     em coluna o certo é esticar, senão filhos como a tabela sobredimensionam o cartão */
+  align-items: stretch;
+  gap: 0.5em;
+}
+
+.panelTitle {
+  font-size: 1.25em;
+  font-weight: 800;
+}
+
+/* A tabela rola dentro do cartão quando não cabe (fonte grande/tela estreita) */
+.tableScroll {
+  overflow-x: auto;
+  margin: 0 -0.4em;
+  padding: 0 0.4em;
+}
+
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare th {
+  padding-bottom: 0.5em;
+  color: var(--muted);
+  font-size: 0.85em;
+  font-weight: 700;
+  text-align: right;
+}
+
+.compare td {
+  padding: 0.65em 0;
+  border-top: 1px solid var(--border);
+}
+
+.compare td + td {
+  text-align: right;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.compare td:nth-child(2) {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.compareNote {
+  font-size: 0.92em;
+  font-weight: 700;
+}
+
+.topList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85em;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topRow {
+  display: flex;
+  justify-content: space-between;
+  /* fonte grande/tela estreita: o valor desce para baixo do nome */
+  flex-wrap: wrap;
+  gap: 0.1em 1em;
+  font-weight: 700;
+}
+
+.topRow b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.topList .meter {
+  margin: 0.45em 0 0;
+}
+
+/* ---------- Cartões ---------- */
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9em;
+  padding: 1.2em 1.3em;
+  border: 1px solid var(--border);
+  border-radius: 1.2em;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  line-height: 1.5;
+}
+
+.badge {
+  --cat: #7c3aed;
+  flex: none;
+  width: 2.7em;
+  height: 2.7em;
+  display: grid;
+  place-items: center;
+  border-radius: 0.9em;
+  color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 14%, transparent);
+}
+
+.badgeOk {
+  --cat: var(--ok);
+}
+
+.badgeWarn {
+  --cat: var(--warn);
+}
+
+.badgeTip {
+  --cat: #f59e0b;
+}
+
+.calm {
+  align-items: center;
+  font-size: 1.05em;
+}
+
+.alerts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9em;
+}
+
+.alert {
+  border-left-width: 0.35em;
+}
+
+.alertBad {
+  border-left-color: var(--bad);
+}
+
+.alertWarn {
+  border-left-color: var(--warn);
+}
+
+.alertBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.alertBody h3 {
+  font-size: 1.15em;
+  font-weight: 800;
+}
+
+.alertBody p {
+  margin-top: 0.15em;
+}
+
+.alertBad .alertBody p {
+  color: var(--bad);
+}
+
+.alertBody small {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.meter {
+  height: 0.6em;
+  margin: 0.6em 0 0.3em;
+  border-radius: 99px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--warn);
+}
+
+.alertBad .meter span {
+  background: var(--bad);
+}
+
+/* ---------- Semana ---------- */
+.week {
+  align-items: center;
+}
+
+.weekTitle {
+  font-size: 1.2em;
+  font-weight: 800;
+}
+
+.okText {
+  color: var(--ok);
+}
+
+.warnText {
+  color: var(--warn);
+}
+
+/* ---------- Dicas ---------- */
+.tips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tips li {
+  align-items: center;
+  /* fonte grande/tela estreita: o link desce para baixo do texto */
+  flex-wrap: wrap;
+  font-size: 1.02em;
+}
+
+.tips a {
+  color: var(--link);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+}
+
+.skeleton i {
+  height: 3.4em;
+  border-radius: 1.2em;
+  background: linear-gradient(90deg, var(--soft) 25%, var(--track) 50%, var(--soft) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.a11y {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.95em;
+}
+
+.a11y button {
+  min-width: 3em;
+  min-height: 2.4em;
+  border: 1px solid var(--border);
+  border-radius: 0.6em;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.a11y button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page button:focus-visible,
+.page a:focus-visible {
+  outline: 3px solid var(--violet-500);
+  outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+  .hero,
+  .duo,
+  .alerts {
+    /* minmax(0,1fr): o min-content da tabela de comparação não pode alargar o cartão */
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .chart {
+    gap: 0.4em;
+  }
+
+  .chartCol em {
+    font-size: 0.66em;
+  }
+
+  .title {
+    font-size: 1.7em;
+  }
+
+  .heroValue {
+    font-size: 2.2em;
+  }
+
+  .heroRow b {
+    font-size: 1.1em;
+  }
+}
+
+/* Celular: só o título da tela (o subtítulo repetia o que a tela já mostra e empurrava o conteúdo para baixo) */
+@media (max-width: 620px) {
+  .subtitle {
+    display: none;
+  }
+}

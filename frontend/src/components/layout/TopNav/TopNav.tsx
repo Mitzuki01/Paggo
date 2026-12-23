@@ -1,0 +1,288 @@
+import { useMemo, useRef, useState } from 'react';
+import { MdBarChart, MdSwapHoriz, MdLightbulbOutline, MdOutlineDarkMode } from 'react-icons/md';
+import { LuPiggyBank, LuLogOut, LuEllipsis, LuX } from 'react-icons/lu';
+import { IoMdNotificationsOutline } from 'react-icons/io';
+import { GoGear } from 'react-icons/go';
+import { FaCalendar } from 'react-icons/fa';
+import { FiChevronDown } from 'react-icons/fi';
+import { CiUser } from 'react-icons/ci';
+import { useAuth } from '../../../context/AuthContext';
+import { isDemoSession } from '../../../services/apiClient';
+import { ProfileDialogs, type ProfileDialog } from './ProfileDialogs';
+import { useFinance } from '../../../context/FinanceContext';
+import { REMIND_DAYS, billView, currentMonthKey, stateLabel } from '../../../utils/billUtils';
+import { brl } from '../../../utils/format';
+import { useDismiss } from '../../../hooks/useDismiss';
+import { MONTH_NAMES, MONTHS_SHORT, parseMonthLabel } from '../../../utils/dates';
+import { MonthGrid } from '../../ui/MonthGrid';
+import logoLight from '../../../assets/images/paggo-logo.png';
+import logoDark from '../../../assets/images/paggo-logo-escura.png';
+import styles from './TopNav.module.css';
+
+/** Abas do menu principal. Só Dashboard e Transações têm tela por enquanto. */
+/** Abas do topo + Configurações (abre pela engrenagem e pelo menu do perfil, sem aba própria, #12). */
+export type PageId = 'Dashboard' | 'Transações' | 'Metas' | 'Insights' | 'Configurações';
+
+const TABS: { label: PageId; icon: typeof MdBarChart }[] = [
+  { label: 'Dashboard', icon: MdBarChart },
+  { label: 'Transações', icon: MdSwapHoriz },
+  { label: 'Metas', icon: LuPiggyBank },
+  { label: 'Insights', icon: MdLightbulbOutline },
+];
+
+/** Paletas de acessibilidade (Slide 7): cores para daltônicos e alto contraste. */
+
+interface TopNavProps {
+  dark: boolean;
+  onToggleTheme: () => void;
+  month: string;
+  onMonthChange: (month: string) => void;
+  active: PageId;
+  onNavigate: (page: PageId) => void;
+}
+
+export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNavigate }: TopNavProps) {
+  const { user, logout } = useAuth();
+  const [monthOpen, setMonthOpen] = useState(false);
+  const monthRef = useRef<HTMLDivElement>(null);
+  // Menu do perfil: sair e excluir a conta (LGPD)
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+  // Sino: boletos vencidos ou vencendo em 3 dias. Calculado dos boletos do perfil (mesma regra do
+  // GET /reminders), então "Já paguei" tira o aviso na hora, sem recarregar a página.
+  const [bellOpen, setBellOpen] = useState(false);
+  const bellRef = useRef<HTMLDivElement>(null);
+  const { fixedBills } = useFinance();
+  const reminders = useMemo(() => {
+    const key = currentMonthKey();
+    return fixedBills
+      .map((b) => billView(b, key))
+      .filter((v) => v.state === 'late' || v.state === 'today' || (v.state === 'soon' && v.daysUntil <= REMIND_DAYS))
+      .sort((a, b) => a.daysUntil - b.daysUntil)
+      .map((v) => ({ id: v.bill.id, title: v.bill.title, value: v.bill.value, label: stateLabel(v), code: v.state }));
+  }, [fixedBills]);
+
+  const now = new Date();
+  const thisYear = now.getFullYear();
+  const { y: selYear, m: selMonth } = parseMonthLabel(month);
+  const displayName = user?.name || 'Visitante';
+
+  // Fecha o seletor de meses ao clicar fora ou apertar Esc
+  useDismiss(monthOpen, [monthRef], () => setMonthOpen(false), { escape: true });
+  useDismiss(profileOpen, [profileRef], () => setProfileOpen(false), { escape: true });
+  useDismiss(bellOpen, [bellRef], () => setBellOpen(false), { escape: true });
+  // Celular: os ícones do topo (mês, sino, acessibilidade, tema, perfil, sair) ficam num balão
+  // que abre no botão "…"; no computador eles continuam sempre à vista
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  useDismiss(actionsOpen, [actionsRef], () => setActionsOpen(false), { escape: true });
+
+  // Janelas do menu do perfil (renda, senha, excluir conta)
+  const [dialog, setDialog] = useState<ProfileDialog>(null);
+  const openDialog = (d: ProfileDialog) => {
+    setProfileOpen(false);
+    setDialog(d);
+  };
+  // A conta demo é compartilhada com a banca: não troca senha nem é excluída
+  const demo = isDemoSession();
+
+  const monthBtnRef = useRef<HTMLButtonElement>(null);
+  const closePicker = () => {
+    setMonthOpen(false);
+    monthBtnRef.current?.focus();
+  };
+
+  return (
+    <header className={styles.topNav}>
+      <img src={dark ? logoLight : logoDark} alt="Paggo" className={styles.logo} />
+
+      <nav className={styles.tabs} aria-label="Navegação principal">
+        {TABS.map(({ label, icon: Icon }) => (
+          <button
+            key={label}
+            type="button"
+            className={`${styles.tab} ${active === label ? styles.tabActive : ''}`}
+            aria-current={active === label ? 'page' : undefined}
+            // No celular só o ícone aparece: o nome continua para leitores de tela
+            aria-label={label}
+            onClick={() => onNavigate(label)}
+          >
+            <Icon size={18} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <div className={styles.actionsWrap} ref={actionsRef}>
+        <button
+          type="button"
+          className={`${styles.iconBtn} ${styles.menuToggle} ${actionsOpen ? styles.menuToggleOn : ''}`}
+          onClick={() => setActionsOpen((o) => !o)}
+          aria-expanded={actionsOpen}
+          aria-controls="topnav-actions"
+          aria-label={actionsOpen ? 'Fechar opções' : 'Abrir opções: mês, avisos, configurações, tema e perfil'}
+        >
+          {actionsOpen ? <LuX size={20} /> : <LuEllipsis size={20} />}
+          {!actionsOpen && reminders.length > 0 && <span className={styles.dot} />}
+        </button>
+        <div id="topnav-actions" className={`${styles.actions} ${actionsOpen ? styles.actionsOpen : ''}`}>
+          <div className={styles.monthWrap} ref={monthRef}>
+            <button
+              ref={monthBtnRef}
+              type="button"
+              className={styles.iconBtn}
+              onClick={() => setMonthOpen((o) => !o)}
+              aria-haspopup="dialog"
+              aria-expanded={monthOpen}
+            >
+              <FaCalendar size={14} className={styles.calendarIcon} />
+              <span className={`${styles.monthLabel} ${styles.monthLong}`}>{month}</span>
+              <span className={`${styles.monthLabel} ${styles.monthShort}`}>
+                {MONTHS_SHORT[selMonth]} {selYear}
+              </span>
+              <FiChevronDown size={16} className={monthOpen ? styles.chevronOpen : ''} />
+            </button>
+
+            {monthOpen && (
+              <div className={styles.picker} role="dialog" aria-label="Escolher mês">
+                {/* Mês que a tela mostra: até o mês atual (o futuro ainda não tem lançamentos) */}
+                <MonthGrid
+                  value={{ y: selYear, m: selMonth }}
+                  max={{ y: thisYear, m: now.getMonth() }}
+                  today={{ y: thisYear, m: now.getMonth() }}
+                  labels={MONTHS_SHORT}
+                  classes={{
+                    head: styles.pickerHead,
+                    nav: styles.pickerNav,
+                    year: styles.pickerYear,
+                    grid: styles.pickerGrid,
+                    month: styles.pickerMonth,
+                    on: styles.pickerSelected,
+                    now: styles.pickerNow,
+                  }}
+                  onPick={(y, m) => {
+                    onMonthChange(`${MONTH_NAMES[m]} ${y}`);
+                    closePicker();
+                  }}
+                  onClose={closePicker}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className={styles.monthWrap} ref={bellRef}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              title="Notificações"
+              aria-label={reminders.length ? `${reminders.length} lembretes de boleto` : 'Notificações'}
+              aria-expanded={bellOpen}
+              aria-haspopup="menu"
+              onClick={() => setBellOpen((v) => !v)}
+            >
+              <IoMdNotificationsOutline size={21} />
+              {reminders.length > 0 && <span className={styles.dot} />}
+            </button>
+            {bellOpen && (
+              <div className={styles.monthMenu} role="menu" aria-label="Lembretes de boletos">
+                {reminders.length === 0 ? (
+                  <span className={styles.reminderEmpty}>Nenhum boleto pedindo atenção.</span>
+                ) : (
+                  reminders.map((r) => (
+                    <span key={r.id} className={`${styles.reminderItem} ${r.code === 'late' ? styles.reminderBad : ''}`}>
+                      <b>{r.title}</b> · {brl(r.value)} — {r.label}
+                    </span>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+          {/* Configurações: tema, letra, cores, renda, avisos e conta numa página só (#12) */}
+          <button
+            type="button"
+            className={`${styles.iconBtn} ${active === 'Configurações' ? styles.iconBtnOn : ''}`}
+            title="Configurações"
+            aria-label="Configurações"
+            aria-current={active === 'Configurações' ? 'page' : undefined}
+            onClick={() => {
+              setActionsOpen(false);
+              onNavigate('Configurações');
+            }}
+          >
+            <GoGear size={19} />
+          </button>
+          <button
+            type="button"
+            className={`${styles.iconBtn} ${dark ? styles.iconBtnOn : ''}`}
+            title="Modo escuro"
+            aria-label="Modo escuro"
+            aria-pressed={dark}
+            onClick={onToggleTheme}
+          >
+            <MdOutlineDarkMode size={20} />
+          </button>
+          <div className={styles.monthWrap} ref={profileRef}>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${styles.profileBtn}`}
+              title={`${displayName} · Perfil`}
+              aria-label={`Perfil de ${displayName}`}
+              aria-expanded={profileOpen}
+              aria-haspopup="menu"
+              onClick={() => setProfileOpen((v) => !v)}
+            >
+              <CiUser size={22} />
+            </button>
+            {profileOpen && (
+              <div className={styles.monthMenu} role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={styles.profileMenuItem}
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setActionsOpen(false);
+                    onNavigate('Configurações');
+                  }}
+                >
+                  Configurações
+                </button>
+                <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('income')}>
+                  Minha renda por mês
+                </button>
+                {!demo && (
+                  <>
+                    <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('whatsapp')}>
+                      Lembretes no WhatsApp
+                    </button>
+                    <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('password')}>
+                      Trocar senha
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={`${styles.profileMenuItem} ${styles.profileDanger}`}
+                      onClick={() => openDialog('delete')}
+                    >
+                      Excluir minha conta
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className={`${styles.iconBtn} ${styles.logout}`}
+            title="Sair da conta"
+            aria-label="Sair da conta"
+            onClick={logout}
+          >
+            <LuLogOut size={18} />
+          </button>
+        </div>
+      </div>
+      <ProfileDialogs open={dialog} onClose={() => setDialog(null)} />
+    </header>
+  );
+}

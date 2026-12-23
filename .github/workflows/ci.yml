@@ -9,6 +9,9 @@ jobs:
   frontend:
     name: Frontend (lint, typecheck, build)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
 
@@ -16,6 +19,7 @@ jobs:
         with:
           node-version: 'lts/*'
           cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Instalar dependências
         run: npm ci
@@ -39,20 +43,20 @@ jobs:
         with:
           node-version: 'lts/*'
           cache: npm
-          cache-dependency-path: server/package-lock.json
+          cache-dependency-path: backend/package-lock.json
 
       - name: Instalar dependências
-        working-directory: server
+        working-directory: backend
         run: npm ci
 
       - name: Gerar cliente Prisma (typecheck depende dos tipos gerados)
-        working-directory: server
+        working-directory: backend
         run: npx prisma generate
 
       - name: Testes (InMemory, sem banco)
-        working-directory: server
+        working-directory: backend
         run: npm test
 
       - name: Build
-        working-directory: server
+        working-directory: backend
         run: npm run build

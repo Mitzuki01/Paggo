@@ -1,0 +1,1176 @@
+/* Tela de Transações. As cores vêm de HomeLayout.module.css (tema e paletas de daltonismo).
+   Os tamanhos usam "em" para acompanhar o A−/A+ (a fonte base fica no .page). */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 1.5em;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.9em;
+  line-height: 1.45;
+}
+
+/* ---------- Cabeçalho ---------- */
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1em;
+  flex-wrap: wrap;
+  margin: 0.6em 0 1.3em;
+}
+
+.title {
+  font-size: 1.9em;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.subtitle {
+  margin-top: 0.25em;
+  color: var(--muted);
+}
+
+.cta {
+  display: flex;
+  gap: 0.6em;
+}
+
+/* Menu "⋮" de Transações (#48): só aparece no celular, onde os botões do topo somem */
+.txMenu {
+  display: none;
+  position: relative;
+}
+
+.txMenuBtn {
+  display: grid;
+  place-items: center;
+  width: 2.75em;
+  height: 2.75em;
+  border-radius: 0.8em;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.txMenuList {
+  position: absolute;
+  top: calc(100% + 0.5em);
+  right: 0;
+  z-index: 30;
+  /* Com A+ no máximo o menu não passa da tela: fica do tamanho dela e o texto quebra linha */
+  width: max-content;
+  min-width: min(17.5em, calc(100vw - 2 * var(--side, 20px)));
+  max-width: calc(100vw - 2 * var(--side, 20px));
+  padding: 0.375em;
+  border-radius: 0.875em;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 18px 44px rgb(var(--paggo-tinta-rgb) / 0.18);
+  display: flex;
+  flex-direction: column;
+}
+
+.txMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 2.9em;
+  padding: 0.45em 0.75em;
+  border: 0;
+  border-radius: 0.625em;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.95em;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.txMenuItem svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.txMenuItem:hover {
+  background: var(--soft);
+}
+
+/* Botões: components/ui/Button (#20). Aqui ficam só os ajustes desta tela. */
+.btnIncome {
+  color: var(--ok);
+}
+
+.page button:focus-visible,
+.page input:focus-visible,
+.catGrid:focus-visible {
+  outline: 3px solid var(--violet-500);
+  outline-offset: 2px;
+}
+
+/* ---------- Cartões ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.3em;
+  box-shadow: var(--card-shadow);
+  min-width: 0;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* fonte grande/tela estreita: o link "ver todos" desce em vez de estourar o cartão */
+  flex-wrap: wrap;
+  gap: 0.2em 0.6em;
+}
+
+.cardHead h2 {
+  font-size: 1.1em;
+  font-weight: 800;
+}
+
+.badge {
+  font-size: 0.74em;
+  font-weight: 800;
+  padding: 0.3em 0.7em;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--link);
+}
+
+.linkStatic {
+  color: var(--link);
+  font-weight: 700;
+  font-size: 0.86em;
+}
+
+.link {
+  border: none;
+  background: none;
+  color: var(--link);
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.92em;
+}
+
+/* ---------- Resumo ---------- */
+.kpis {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr 1.15fr;
+  gap: 1em;
+  margin-bottom: 1.1em;
+}
+
+/* Os cartões vêm de components/finance (SummaryCard). Aqui só a posição deles nesta tela. */
+/* ---------- Corpo ---------- */
+.grid {
+  display: grid;
+  /* Lista à esquerda, coluna lateral (registro rápido / editor de limite) mais larga à direita */
+  grid-template-columns: minmax(0, 1.6fr) minmax(22em, 1fr);
+  gap: 1.25em;
+  align-items: start;
+}
+
+.list {
+  padding: 1.1em 1.25em 0.6em;
+}
+
+.toolbar {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.search {
+  flex: 1 1 16em;
+  /* sem min-width:0 o min-content do input (~16em) impede o flex de encolher e estoura a tela */
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 2.75em;
+  padding: 0 0.9em;
+  border: 1px solid var(--border);
+  border-radius: 0.8em;
+  background: var(--soft);
+  color: var(--muted);
+}
+
+.search:focus-within {
+  border-color: var(--violet-500);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none !important;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.93em;
+}
+
+.seg {
+  display: flex;
+  /* Com a letra no máximo os botões não cabem numa linha: a fileira quebra em vez de passar da tela (#52) */
+  flex-wrap: wrap;
+  padding: 0.25em;
+  gap: 0.15em;
+  border-radius: 0.8em;
+  background: var(--soft);
+}
+
+.seg button {
+  flex: 1;
+  /* Nunca menor que o próprio texto (antes o texto vazava do botão e alargava a página, #52) */
+  min-width: max-content;
+  padding: 0.5em 0.9em;
+  border: none;
+  border-radius: 0.6em;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.88em;
+  cursor: pointer;
+}
+
+.seg .segOn {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgb(var(--paggo-tinta-rgb) / 0.1);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin: 0.9em 0 0.2em;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.45em 0.8em;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.85em;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  border-color: var(--violet-500);
+}
+
+.chipImpulse {
+  color: var(--warn);
+}
+
+.chip.chipOn {
+  background: var(--soft);
+  border-color: var(--violet-400);
+  color: var(--link);
+}
+
+.dayGroup + .dayGroup {
+  margin-top: 0.2em;
+}
+
+.day {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  margin: 1em 0.25em 0.35em;
+  font-size: 0.78em;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.day span:last-child {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.8em 0.85em;
+  border-radius: 1em;
+  transition: background-color 0.15s;
+}
+
+.row {
+  position: relative;
+}
+
+/* Linha fina entre as transações (some ao passar o mouse) */
+.row + .row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0.75em;
+  right: 0.75em;
+  border-top: 1px solid var(--border);
+}
+
+.row:hover,
+.row:focus-within {
+  background: var(--soft);
+}
+
+.row:hover::before,
+.row:focus-within::before,
+.row:hover + .row::before,
+.row:focus-within + .row::before {
+  display: none;
+}
+
+.rowOpen {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.deleteLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  width: 100%;
+  margin-top: 0.8em;
+  padding: 0.5em;
+  border: none;
+  background: none;
+  color: var(--bad);
+  font-weight: 700;
+  font-size: 0.88em;
+  cursor: pointer;
+}
+
+.rowIcon {
+  flex: none;
+  width: 2.6em;
+  height: 2.6em;
+  border-radius: 0.8em;
+  display: grid;
+  place-items: center;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowText b {
+  display: block;
+  font-size: 0.97em;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowText > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2em 0.5em;
+  margin-top: 0.2em;
+  font-size: 0.84em;
+  color: var(--muted);
+}
+
+.method {
+  white-space: nowrap;
+}
+
+.tag {
+  font-style: normal;
+  font-size: 0.86em;
+  font-weight: 800;
+  padding: 0.1em 0.6em;
+  border-radius: 99px;
+  background: rgb(var(--amber-500-rgb) / 0.16);
+  color: var(--warn);
+  white-space: nowrap;
+}
+
+.amount {
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.amountIn {
+  color: var(--ok);
+}
+
+/* Editar/excluir aparecem ao passar o mouse ou com o Tab; no celular ficam sempre visíveis */
+.rowActions {
+  display: flex;
+  gap: 0.35em;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.row:hover .rowActions,
+.row:focus-within .rowActions {
+  opacity: 1;
+}
+
+.rowActions button {
+  width: 2.1em;
+  height: 2.1em;
+  display: grid;
+  place-items: center;
+  border-radius: 0.65em;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.rowActions button:hover {
+  border-color: var(--violet-500);
+  color: var(--text);
+}
+
+.rowActions .del {
+  color: var(--bad);
+}
+
+@media (hover: none) {
+  .rowActions {
+    opacity: 1;
+  }
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  width: 100%;
+  padding: 0.8em 0 0.7em;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-weight: 700;
+  font-size: 0.92em;
+  cursor: pointer;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  padding: 2.5em 1em;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty b {
+  color: var(--text);
+}
+
+.emptyIcon {
+  width: 3em;
+  height: 3em;
+  display: grid;
+  place-items: center;
+  border-radius: 1em;
+  background: var(--soft);
+  color: var(--link);
+  margin-bottom: 0.3em;
+}
+
+/* ---------- Coluna direita ---------- */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1em;
+}
+
+.quick,
+.where {
+  padding: 1.25em;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.steps3 {
+  display: flex;
+  gap: 0.4em;
+  margin: 0.75em 0 0.9em;
+}
+
+.steps3 span {
+  flex: 1;
+  height: 0.32em;
+  border-radius: 9px;
+  background: var(--track);
+  transition: background 0.2s;
+}
+
+.steps3 .stepOn {
+  background: linear-gradient(90deg, var(--violet-600), var(--purple-400));
+}
+
+.kindSwitch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.4em;
+  padding: 0.25em;
+  border-radius: 0.9em;
+  background: var(--soft);
+}
+
+.kindSwitch button {
+  min-width: 0;
+  padding: 0.55em;
+  border: none;
+  border-radius: 0.7em;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.kindSwitch .kindIncome,
+.kindSwitch .kindExpense {
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgb(var(--paggo-tinta-rgb) / 0.1);
+}
+
+.kindSwitch .kindIncome {
+  color: var(--ok);
+}
+
+.kindSwitch .kindExpense {
+  color: var(--bad);
+}
+
+.errorText {
+  margin: 0.2em 0 0;
+  color: var(--bad);
+  font-size: 0.82em;
+  font-weight: 600;
+}
+
+.label {
+  margin: 0.8em 0 0.5em;
+  font-size: 0.84em;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.labelHint {
+  font-weight: 500;
+  font-style: italic;
+  color: var(--link);
+}
+
+.catGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.3em, 1fr));
+  gap: 0.45em;
+  border-radius: 0.9em;
+}
+
+.catGridIncome {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.catBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.6em 0.2em;
+  border-radius: 0.9em;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.74em;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.catBtn:hover {
+  border-color: var(--violet-400);
+}
+
+.catBtn.catBtnOn {
+  border: 2px solid var(--violet-600);
+  padding: calc(0.6em - 1px) calc(0.2em - 1px);
+  background: var(--soft);
+  color: var(--link);
+}
+
+.catIcon {
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 0.75em;
+  display: grid;
+  place-items: center;
+  font-size: 1.15em;
+}
+
+.metaRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5em;
+  margin-top: 0.75em;
+}
+
+.metaField {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 2.75em;
+  padding: 0 0.75em;
+  border: 1px solid var(--border);
+  border-radius: 0.8em;
+  color: var(--muted);
+  font-size: 0.86em;
+  font-weight: 600;
+  background: var(--surface);
+}
+
+.form > .metaField {
+  margin-top: 0.5em;
+}
+
+.metaField:focus-within {
+  border-color: var(--violet-500);
+}
+
+.metaField input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none !important;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+}
+
+.impulseBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  margin-top: 0.65em;
+  padding: 0.7em 0.8em;
+  border-radius: 0.9em;
+  background: rgb(var(--amber-500-rgb) / 0.12);
+  cursor: pointer;
+}
+
+.impulseBox b {
+  display: block;
+  font-size: 0.9em;
+}
+
+.impulseBox small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78em;
+}
+
+.impulseIcon {
+  flex: none;
+  width: 2.1em;
+  height: 2.1em;
+  border-radius: 0.7em;
+  display: grid;
+  place-items: center;
+  color: var(--warn);
+  background: rgb(var(--amber-500-rgb) / 0.16);
+}
+
+.impulseBox input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.switch {
+  flex: none;
+  margin-left: auto;
+  width: 2.75em;
+  height: 1.6em;
+  border-radius: 99px;
+  background: var(--track);
+  border: 1px solid var(--border);
+  position: relative;
+  transition: background 0.2s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 0.15em;
+  left: 0.15em;
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 50%;
+  background: var(--branco);
+  box-shadow: 0 1px 3px rgb(var(--preto-rgb) / 0.25);
+  transition: left 0.2s;
+}
+
+.impulseBox input:checked + .switch {
+  background: var(--amber-600);
+  border-color: var(--amber-600);
+}
+
+.impulseBox input:checked + .switch::after {
+  left: 1.3em;
+}
+
+.impulseBox input:focus-visible + .switch {
+  outline: 3px solid var(--violet-500);
+  outline-offset: 2px;
+}
+
+.formActions {
+  display: flex;
+  gap: 0.6em;
+  margin-top: 0.9em;
+}
+
+.formActions > * {
+  flex: 1;
+}
+
+.btnSave {
+  min-height: 3.1em;
+  font-size: 0.98em;
+}
+
+/* Rosca */
+.donut {
+  display: flex;
+  align-items: center;
+  /* tela estreita/fonte grande: a legenda desce para baixo do gráfico em vez de estourar */
+  flex-wrap: wrap;
+  gap: 0.6em 1.1em;
+  margin-top: 0.9em;
+}
+
+.donut svg {
+  flex: none;
+  width: 8.2em;
+  height: 8.2em;
+}
+
+.donutSmall {
+  font-size: 3.4px;
+  font-weight: 600;
+  fill: var(--muted);
+}
+
+.donutBig {
+  font-size: 4.4px;
+  font-weight: 800;
+  fill: var(--text);
+}
+
+.legend {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.86em;
+  font-weight: 600;
+}
+
+.legend i {
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 3px;
+  flex: none;
+}
+
+.legend span {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.limitNote {
+  display: flex;
+  gap: 0.6em;
+  align-items: flex-start;
+  margin-top: 0.9em;
+  padding: 0.7em 0.8em;
+  border-radius: 0.9em;
+  background: var(--soft);
+  font-size: 0.86em;
+  line-height: 1.4;
+}
+
+.limitNote svg {
+  flex: none;
+  margin-top: 0.1em;
+  color: var(--link);
+}
+
+.limitNote b {
+  color: var(--link);
+}
+
+.limitOver {
+  background: var(--bad-bg);
+}
+
+.limitOver svg,
+.limitOver b {
+  color: var(--bad);
+}
+
+/* A−/A+ */
+.a11y {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.2em;
+  color: var(--muted);
+  font-size: 0.82em;
+}
+
+.a11y button {
+  min-width: 2.6em;
+  padding: 0.35em 0.7em;
+  border: 1px solid var(--border);
+  border-radius: 0.6em;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.a11y button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Botão flutuante (só celular/tablet) */
+/* Celular e tablet: botão "Novo lançamento" embaixo à esquerda. O assistente fica à direita, e a largura
+   máxima deixa espaço para ele, mesmo com a letra grande (antes os dois ficavam um em cima do outro, #53) */
+.fab {
+  --fab-margin: 1.375em;
+  display: none;
+  position: fixed;
+  left: var(--fab-margin);
+  bottom: var(--fab-margin);
+  z-index: 20;
+  max-width: calc(100vw - 2 * var(--fab-margin) - 3.5em - 0.75em);
+  min-height: 3.5em;
+  padding: 0.5em 1.25em 0.5em 1em;
+  border: none;
+  border-radius: 999px;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--branco);
+  background: linear-gradient(135deg, var(--violet-700), var(--purple-500));
+  box-shadow: 0 12px 26px rgb(var(--violet-600-rgb) / 0.45);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fab svg {
+  flex: none;
+}
+
+.confirm .muted {
+  margin: 0.7em 0 0;
+}
+
+.confirmItem {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.8em 0.9em;
+  border-radius: 0.9em;
+  background: var(--soft);
+  font-weight: 700;
+}
+
+.confirmItem span {
+  white-space: nowrap;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* Aviso que aparece embaixo depois de salvar ou excluir */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5em;
+  z-index: 60;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  max-width: calc(100vw - 2em);
+  padding: 0.625em 0.625em 0.625em 1em;
+  border-radius: 0.9em;
+  background: var(--paggo-tinta);
+  color: var(--branco);
+  font-size: 0.875em;
+  font-weight: 600;
+  box-shadow: 0 16px 40px rgb(var(--paggo-tinta-rgb) / 0.35);
+  animation: popIn 0.18s ease-out;
+}
+
+.toast button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375em;
+  padding: 0.375em 0.625em;
+  border: none;
+  border-radius: 0.55em;
+  background: rgb(var(--branco-rgb) / 0.12);
+  color: var(--purple-200);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.toast .toastClose {
+  padding: 0.375em;
+  color: var(--branco);
+  background: transparent;
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1280px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Tablet e celular: lista em cima, gráfico embaixo, registro rápido no botão "+" */
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quick {
+    display: none;
+  }
+
+  .fab {
+    display: flex;
+  }
+}
+
+@media (max-width: 620px) {
+  .head {
+    margin-top: 0.3em;
+    align-items: center;
+  }
+
+  /* margin-left: auto mantém o ⋮ à direita mesmo se a letra grande o jogar para a linha de baixo */
+  .txMenu {
+    display: block;
+    margin-left: auto;
+  }
+
+  .title {
+    font-size: 1.55em;
+  }
+
+  .cta {
+    display: none;
+  }
+
+  /* Cartões de resumo deslizam para o lado */
+  .kpis {
+    display: flex;
+    overflow-x: auto;
+    /* Prende aqui dentro os textos só para leitor de tela (sr-only) dos selos; sem isso eles
+       escapavam da rolagem e deixavam a página mais larga que o celular (#46) */
+    position: relative;
+    scroll-snap-type: x mandatory;
+    /* Sangra até a borda da tela: usa o mesmo recuo lateral da casca (--side = 20px aqui) */
+    margin: 0 calc(-1 * var(--side)) 1em;
+    padding: 0 var(--side) 4px;
+    scrollbar-width: none;
+  }
+
+  .kpis::-webkit-scrollbar {
+    display: none;
+  }
+
+  .kpi {
+    flex: 0 0 78%;
+    scroll-snap-align: start;
+    min-height: auto;
+  }
+
+  .list {
+    padding: 0.9em 0.75em 0.4em;
+  }
+
+  .seg {
+    width: 100%;
+  }
+
+  .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-right: -0.75em;
+    padding-right: 0.75em;
+    scrollbar-width: none;
+  }
+
+  .row {
+    gap: 0.7em;
+    padding: 0.65em 0.35em;
+  }
+
+  .method {
+    display: none;
+  }
+
+  /* No celular não existe "passar o mouse": tocar na linha abre a edição, e o excluir fica lá dentro */
+  .rowActions {
+    display: none;
+  }
+
+  .rowOpen {
+    gap: 0.7em;
+  }
+
+  .formActions > :first-child {
+    flex: 0 0 auto;
+  }
+
+  .formActions button {
+    white-space: nowrap;
+  }
+
+  .rowIcon {
+    width: 2.3em;
+    height: 2.3em;
+  }
+
+  /* Mesma distância da borda que o botão do assistente no celular */
+  .fab {
+    --fab-margin: 0.875em;
+  }
+
+  .toast {
+    bottom: 5.75em;
+  }
+}
+
+/* Enriquecimento de comerciante (Firecrawl) */
+.merchantBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: 0.75em;
+  font-weight: 700;
+  padding: 0.375em 0.625em;
+  border-radius: 0.5em;
+  border: 1px solid var(--insight-border, rgb(var(--violet-600-rgb) / .3));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.merchantBtn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.merchantFound {
+  margin: 0.375em 0 0;
+  font-size: 0.78em;
+  opacity: 0.85;
+}
+
+.merchantFound a {
+  color: inherit;
+}
+
+/* Celular: só o título da tela (o subtítulo repetia o que a tela já mostra e empurrava o conteúdo para baixo) */
+@media (max-width: 620px) {
+  .subtitle {
+    display: none;
+  }
+}
