@@ -2,7 +2,7 @@ import { env } from '../config/env.js';
 import type { UserStore } from '../repositories/userRepository.js';
 import type { StoredUserRecord } from '../types/domain.js';
 import { decryptSensitive } from './lgpd.js';
-import { hasMailer, sendMail } from './mailer.js';
+import { sendMail } from './mailer.js';
 import { nvoipConfigured, sendWhatsAppTemplate } from './nvoip.js';
 import { billReminderText, firstName, saoPauloTodayKey } from './reminders.js';
 
@@ -51,7 +51,7 @@ function defaultSenders(): BillReminderSenders {
               bodyVariables: [firstName(user.name), text],
             })
         : undefined,
-    email: hasMailer() ? sendBillReminderMail : undefined,
+    email: env.smtpUrl ? sendBillReminderMail : undefined,
   };
 }
 
@@ -88,7 +88,7 @@ export async function runBillReminderTick(
 }
 
 export function startBillReminderScheduler(store: UserStore): () => void {
-  if (!nvoipConfigured() && !hasMailer()) {
+  if (!nvoipConfigured() && !env.smtpUrl) {
     console.log('[reminders] Nem Nvoip nem SMTP configurados — lembretes diários desligados.');
     return () => undefined;
   }
