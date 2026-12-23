@@ -2,6 +2,8 @@
 
 **Seu dinheiro, simples de ver e fácil de planejar.**
 
+**App no ar:** https://paggo-roan.vercel.app · **API:** https://paggo-api-15j6.onrender.com
+
 App de finanças pessoais criado para o hackathon (Trilha 05 · Pagamentos & Finanças): dashboard claro, limites por categoria, boletos e assinaturas, cofrinhos com aporte real, plano do mês e assistente com IA — tudo em linguagem simples e acessível.
 
 ## Stack
@@ -84,7 +86,28 @@ testes + build do backend (Node LTS, cache de npm, sem banco — os testes usam 
 ## Deploy
 
 - `render.yaml`: blueprint do backend + Postgres gerenciado no Render.
-- `vercel.json`: build do front na Vercel (apontar `VITE_API_URL` para a API em produção).
+- `vercel.json`: build do front na Vercel (o rewrite `/api` já aponta para a API no Render).
+
+### Variáveis de produção
+
+**Vercel** (front, em *Project Settings → Environment Variables*):
+
+| Variável | Valor |
+|---|---|
+| `VITE_GOOGLE_CLIENT_ID` | Client ID do Google Cloud (OAuth · tipo "Aplicativo da Web") |
+
+**Render** (API, as `sync: false` do `render.yaml`):
+
+| Variável | Valor |
+|---|---|
+| `APP_URL` | `https://paggo-roan.vercel.app` (links enviados por e-mail) |
+| `CORS_ORIGIN` | `https://paggo-roan.vercel.app` |
+| `GOOGLE_CLIENT_ID` | O mesmo Client ID do front |
+| `SMTP_URL` | `smtps://usuario:senha@servidor` — obrigatória para verificação de e-mail e reset de senha |
+| `MAIL_FROM` | Remetente, ex.: `Paggo <noreply@seudominio.com>` |
+
+**Google Cloud Console**: no Client ID, cadastrar `https://paggo-roan.vercel.app`
+em *Origens JavaScript autorizadas* (e `http://localhost:5173` para dev).
 
 ## Estrutura
 
