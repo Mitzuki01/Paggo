@@ -230,7 +230,7 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
           <p style={{ fontSize: '0.9em', opacity: 0.85, margin: 0 }}>
             {user?.phoneMasked
               ? `WhatsApp atual: ${user.phoneMasked}. Digite um novo número para trocar, ou deixe vazio para remover.`
-              : 'Digite seu WhatsApp com DDD para receber lembretes de boletos e das suas metas.'}
+              : 'Digite seu WhatsApp com DDD para receber lembretes de boletos e das suas metas. Sem número cadastrado, os lembretes vão por e-mail.'}
           </p>
           <label className={txStyles.metaField}>
             WhatsApp com DDD

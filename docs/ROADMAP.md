@@ -160,17 +160,17 @@ gantt
 - **Pessoa 1 (Back-end & DevOps):**
   - [x] Implementar middleware com as regras Freemium (Slide 8):
     - **Grátis (R$ 0):** Até 3 limites, 1 cofrinho, 1 plano de IA/mês, 10 perguntas ao assistente.
-    - **Premium (R$ 14,90/mês):** Limites ilimitados, IA ilimitada, histórico completo.
+    - **Premium (R$ 23,90/mês):** Limites ilimitados, IA ilimitada, histórico completo.
   - [x] Deploy do Backend (Render / Railway / Fly.io) e Banco de Dados gerenciado. _(Render: paggo-api no ar, Postgres conectado — health 200)_
   - [x] Configuração de CORS, variáveis de produção e SSL. _(CORS por env com múltiplas origens; SSL vem do Render/Vercel)_
 - **Pessoa 2 (Front-end, Design & Acessibilidade):**
-  - [x] Modal/Banner de Upgrade para o Paggo Premium (R$ 14,90/mês). _(trava de cofrinho na aba Metas + aviso de cota da IA no modal do plano e no chat)_
+  - [x] Modal/Banner de Upgrade para o Paggo Premium (R$ 23,90/mês). _(trava de cofrinho na aba Metas + aviso de cota da IA no modal do plano e no chat)_
   - [x] Barra de ferramentas de **Acessibilidade** (Slide 7):
     - [x] Alternador de Modo Escuro / Claro.
     - [x] Seletor de tamanho de fonte (Padrão / Grande para Dona Lúcia).
     - [x] Filtro/modo de alto contraste e cores para daltônicos.
     - [x] Suporte à fonte amigável para dislexia (OpenDyslexic / Lexend).
-  - [ ] Deploy do Frontend (Vercel ou Netlify) conectado à API de produção. _(vercel.json pronto; pendente de credenciais)_
+  - [x] Deploy do Frontend (Vercel ou Netlify) conectado à API de produção. _(Vercel: paggo-roan.vercel.app → rewrite /api para a API no Render)_
 - 🤝 **Ponto de Sincronização (Fim do Dia 7):** Acessar o app em um link público HTTPS no celular e no computador e testar os recursos de acessibilidade.
 
 ---
@@ -199,7 +199,7 @@ gantt
   - [ ] Ensaio do Pitch de 3 minutos:
     - **Minuto 1: O Problema** (História da Júlia, termos difíceis, planilhas cansativas).
     - **Minuto 2: A Solução & Demo ao vivo** (Os 7 passos da demo rodando no app).
-    - **Minuto 3: Diferenciais, Modelo de Negócio e Acessibilidade** (Linguagem simples, Freemium R$ 14,90, inclusão de todas as idades, Open Finance futuro).
+    - **Minuto 3: Diferenciais, Modelo de Negócio e Acessibilidade** (Linguagem simples, Freemium R$ 23,90, inclusão de todas as idades, Open Finance futuro).
   - [ ] Submissão do link do repositório, link do app no ar e vídeo/slides na plataforma do Hackathon.
 
 ---

@@ -8,6 +8,13 @@ export type LimitStatus = 'ok' | 'warn' | 'bad';
 export const limitStatus = (used: number): LimitStatus => (used > 1 ? 'bad' : used >= WARN_AT ? 'warn' : 'ok');
 
 /**
+ * Depósito em cofrinho ("Cofrinho: <meta>"): sai do saldo, mas não é gasto —
+ * fica fora do gasto por categoria e dos limites (mesma regra do front em financeSummary.ts).
+ */
+export const isGoalDeposit = (t: { kind: string; category: string; description: string }) =>
+  t.kind === 'despesa' && t.category === 'outros' && t.description.startsWith('Cofrinho: ');
+
+/**
  * Mês "de hoje" no fuso do usuário (America/Sao_Paulo). UTC puro erra a virada:
  * entre 21h e 23:59 do último dia do mês em Brasília já seria o mês seguinte.
  */

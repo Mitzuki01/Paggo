@@ -2,12 +2,13 @@
 
 **Seu dinheiro, simples de ver e fácil de planejar.**
 
+
 App web de finanças pessoais feito para o Hackathon, **Trilha 05 · Pagamentos & Finanças**.
 O Paggo mostra para onde vai o dinheiro do mês (assinaturas esquecidas, boletos atrasados,
 gastos por impulso) com gráficos, cartões e cofrinhos, em linguagem simples e com
 acessibilidade forte, pensado também para pessoas mais velhas.
 
-> 🔗 **App no ar:** _(colocar aqui o link público da Vercel)_
+> 🔗 **App no ar:** https://paggo-roan.vercel.app · **API:** https://paggo-api-15j6.onrender.com
 > 🧪 **Conta de demonstração:** Júlia Mendes (Premium). A senha fica com a equipe.
 
 ---
@@ -24,7 +25,7 @@ acessibilidade forte, pensado também para pessoas mais velhas.
 | **Insights** | Quanto sobrou no mês (6 meses), comparação com o mês anterior **em reais**, onde mais gastou, alertas e dicas |
 | **Perfil** | Renda, WhatsApp para lembretes, trocar senha, excluir conta |
 | **IA** | Plano do mês e chat com o Paggo (Google Gemini, com respostas locais de reserva quando não há chave) |
-| **Lembretes por WhatsApp** | Aviso diário de boletos e lembrete de meta via Nvoip (opcional, só liga com as credenciais) |
+| **Lembretes por e-mail e WhatsApp** | Aviso diário de boletos e lembrete de meta — WhatsApp via Nvoip (opcional) ou e-mail para quem não cadastrou número |
 | **Termos e Privacidade** | Textos "sem juridiquês", abrem por cima da tela (`#termos` / `#privacidade`) |
 
 **Acessibilidade (grátis para todos):** modo escuro, paletas para daltônicos, letra maior ou menor (A- / A+) e tipo de letra (Aa).
@@ -135,6 +136,12 @@ repetir o valor de exemplo (`backend/src/config/env.ts`).
   As migrations rodam sozinhas ao subir.
 - **App na Vercel** (`frontend/vercel.json`): com **Root Directory = `frontend`** nas configurações do projeto, a Vercel faz o build do Vite e repassa `/api/*` para a API no Render.
 
+**Variáveis de produção (painel):**
+
+- **Vercel** → `VITE_GOOGLE_CLIENT_ID` = Client ID do Google Cloud (pede redeploy: var `VITE_*` entra no build)
+- **Render** (`paggo-api`, as `sync: false` do `render.yaml`) → `APP_URL` e `CORS_ORIGIN` = `https://paggo-roan.vercel.app` · `GOOGLE_CLIENT_ID` igual ao do front · `SMTP_URL` + `MAIL_FROM` (Brevo etc.) · `NVOIP_*` opcional
+- **Google Cloud Console** → no Client ID, cadastrar `https://paggo-roan.vercel.app` em *Origens JavaScript autorizadas* (e `http://localhost:5173` para dev)
+
 **Alternativa: Oracle Cloud (OCI)** em uma máquina só, com Docker + Caddy (HTTPS automático).
 O passo a passo está em [`docs/DEPLOY_OCI.md`](docs/DEPLOY_OCI.md) (`docker-compose.prod.yml`, `.env.production.example`).
 
@@ -144,6 +151,7 @@ O passo a passo está em [`docs/DEPLOY_OCI.md`](docs/DEPLOY_OCI.md) (`docker-com
 
 | Grupo | Rotas |
 |---|---|
+
 | Saúde | `GET /health` |
 | Conta | `POST /auth/register`, `/auth/login`, `/auth/google`, `/auth/demo`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/send-verification`, `/auth/verify-email` · `GET /auth/me` · `DELETE /auth/account` |
 | Onboarding | `POST /onboarding` |
@@ -165,6 +173,7 @@ cd backend && npm test
 Os testes não precisam de banco: usam armazenamento em memória.
 O GitHub Actions (`.github/workflows/ci.yml`) roda em cada push e PR: lint, checagem de tipos e
 build do app; testes e build da API.
+
 
 ---
 
@@ -197,7 +206,6 @@ docker-compose.prod.yml  Deploy completo na Oracle (Caddy + app + API + banco)
 - Pagamento do Premium
 - Avisos "Me avise ao chegar em 80%" e "Me lembre todo dia 5"
 - Categorias personalizadas (Pets, Beleza...)
-- Depósito no cofrinho virar transação
 
 ---
 

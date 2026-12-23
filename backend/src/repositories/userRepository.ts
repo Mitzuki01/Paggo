@@ -35,8 +35,8 @@ export interface UserStore {
   createAccount(userId: string, name: string, type: string): Promise<{ id: string; name: string; type: string }>;
   /** Grava (ou limpa, com null) o telefone criptografado usado nos lembretes de WhatsApp. */
   savePhone(userId: string, phoneEncrypted: string | null): Promise<boolean>;
-  /** Usuários com telefone cadastrado — base do envio de lembretes. */
-  listUsersWithPhone(): Promise<StoredUserRecord[]>;
+  /** Usuários que podem receber o lembrete diário de boletos (WhatsApp ou e-mail). */
+  listUsersForBillReminders(): Promise<StoredUserRecord[]>;
   /** Marca o dia ("aaaa-mm-dd", São Paulo) em que o lembrete de boletos foi enviado. */
   markBillReminderSent(userId: string, dateKey: string): Promise<void>;
 }
@@ -276,9 +276,10 @@ export class PrismaUserStore implements UserStore {
     }
   }
 
-  async listUsersWithPhone(): Promise<StoredUserRecord[]> {
+  async listUsersForBillReminders(): Promise<StoredUserRecord[]> {
+    // Só quem completou o onboarding pode ter boletos cadastrados no perfil.
     const rows = await this.prisma.user.findMany({
-      where: { phoneEncrypted: { not: null } },
+      where: { isConfigured: true },
       include: { categories: true },
     });
     return rows.map(mapPrismaUser);
@@ -502,8 +503,8 @@ export class InMemoryUserStore implements UserStore {
     return true;
   }
 
-  async listUsersWithPhone(): Promise<StoredUserRecord[]> {
-    return [...this.users.values()].filter((u) => Boolean(u.phoneEncrypted));
+  async listUsersForBillReminders(): Promise<StoredUserRecord[]> {
+    return [...this.users.values()].filter((u) => u.isConfigured);
   }
 
   async markBillReminderSent(userId: string, dateKey: string): Promise<void> {

@@ -136,7 +136,7 @@ export function createPiggyBanksRouter(users: UserStore, transactions: Transacti
         date,
         description: kind === 'deposit' ? `Cofrinho: ${goal.title}` : `Resgate do cofrinho: ${goal.title}`,
         category: kind === 'deposit' ? 'outros' : 'outrasEntradas',
-        method: 'pix',
+        method: 'deposito',
         impulse: false,
       });
 
