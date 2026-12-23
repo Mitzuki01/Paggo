@@ -31,7 +31,12 @@ self.addEventListener('fetch', (e) => {
     caches.match(e.request).then((hit) => {
       const fresh = fetch(e.request)
         .then((res) => {
-          if (res.ok) caches.open(SHELL).then((c) => c.put(e.request, res.clone()));
+          // Clona antes de devolver ao browser — depois o body já está consumido
+          // e res.clone() dentro do .then estoura "Response body is already used".
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(SHELL).then((c) => c.put(e.request, copy));
+          }
           return res;
         })
         .catch(() => hit);
